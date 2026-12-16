@@ -12,199 +12,48 @@
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
-            display: ['Montserrat', 'Manrope', 'system-ui', 'sans-serif'],
-          },
+          fontFamily: { sans: ['Manrope', 'Inter', 'system-ui', 'sans-serif'], display: ['Montserrat', 'Manrope', 'system-ui', 'sans-serif'] },
           colors: {
-            background: '#f8fafc',
-            foreground: '#0f172a',
-            card: '#ffffff',
-            primary: {
-              DEFAULT: '#0f172a',
-              foreground: '#ffffff',
-              hover: '#1e293b',
-            },
-            secondary: {
-              foreground: '#334155',
-            },
-            muted: {
-              DEFAULT: '#f1f5f9',
-              foreground: '#64748b',
-            },
-            subtle: '#94a3b8',
-            border: {
-              DEFAULT: '#e2e8f0',
-              strong: '#cbd5e1',
-            },
-            accent: {
-              DEFAULT: '#e2e8f0',
-              foreground: '#0f172a',
-            },
-            inverse: {
-              DEFAULT: '#09090b',
-              surface: '#18181b',
-              foreground: '#fafafa',
-              soft: '#d4d4d8',
-              muted: '#a1a1aa',
-              border: '#27272a',
-              'border-strong': '#3f3f46',
-            },
-            ring: '#0f172a',
+            background: '#f8fafc', foreground: '#0f172a', card: '#ffffff', subtle: '#94a3b8', ring: '#0f172a',
+            primary: { DEFAULT: '#0f172a', foreground: '#ffffff', hover: '#1e293b' },
+            secondary: { foreground: '#334155' }, muted: { DEFAULT: '#f1f5f9', foreground: '#64748b' },
+            border: { DEFAULT: '#e2e8f0', strong: '#cbd5e1' }, accent: { DEFAULT: '#e2e8f0', foreground: '#0f172a' },
+            inverse: { DEFAULT: '#09090b', surface: '#18181b', foreground: '#fafafa', soft: '#d4d4d8', muted: '#a1a1aa', border: '#27272a', 'border-strong': '#3f3f46' },
           },
         },
       },
     };
   </script>
   <style>
-    html, body { font-family: 'Manrope', 'Inter', system-ui, sans-serif; overflow-x: clip; }
-
-    /* VIZION Editorial Dark Olive-Charcoal Hero */
-    .hero-vizion {
-      background:
-        radial-gradient(ellipse 64% 72% at 62% 24%, rgba(166, 170, 148, 0.16) 0%, rgba(42, 44, 37, 0.28) 42%, rgba(8, 9, 8, 0.96) 78%),
-        radial-gradient(circle at 12% 84%, rgba(140, 144, 124, 0.08) 0%, transparent 45%),
-        linear-gradient(180deg, #0b0c0a 0%, #070807 100%);
-      color: #f4f4f0;
+    html,body{font-family:'Manrope','Inter',system-ui,sans-serif;overflow-x:clip}
+    .hero-vizion{background:radial-gradient(ellipse 64% 72% at 62% 24%,rgba(166,170,148,.16) 0%,rgba(42,44,37,.28) 42%,rgba(8,9,8,.96) 78%),radial-gradient(circle at 12% 84%,rgba(140,144,124,.08) 0%,transparent 45%),linear-gradient(180deg,#0b0c0a 0%,#070807 100%);color:#f4f4f0}
+    .hero-vizion-display{font-family:'Montserrat','Manrope',system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.03em;line-height:.98}
+    .hero-vizion-bracket{position:relative;padding:.5rem .95rem}
+    .hero-vizion-bracket::before,.hero-vizion-bracket::after{content:'';position:absolute;top:0;bottom:0;width:7px;border-top:1px solid rgba(196,200,182,.42);border-bottom:1px solid rgba(196,200,182,.42);pointer-events:none}
+    .hero-vizion-bracket::before{left:0;border-left:1px solid rgba(196,200,182,.42)}
+    .hero-vizion-bracket::after{right:0;border-right:1px solid rgba(196,200,182,.42)}
+    .hero-archive-grid{background-image:linear-gradient(to right,rgba(244,244,240,.04) 1px,transparent 1px),linear-gradient(to bottom,rgba(244,244,240,.04) 1px,transparent 1px);background-size:32px 32px}
+    @keyframes blueprintPulse{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:1;transform:scale(1.35)}}
+    .blueprint-dot{transform-box:fill-box;transform-origin:center;animation:blueprintPulse 2.8s ease-in-out infinite}
+    .hero-archive-tab{transition:background-color .25s ease,border-color .25s ease,color .25s ease,transform .2s ease}
+    .hero-archive-tab[aria-selected="true"]{background:rgba(196,200,182,.12);border-color:rgba(196,200,182,.42);color:#f4f4f0}
+    .btn-dynamic{position:relative;overflow:hidden;isolation:isolate;transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .25s cubic-bezier(.22,1,.36,1),background-color .2s ease,border-color .2s ease,color .2s ease;will-change:transform}
+    @media (hover:hover){
+      .btn-dynamic:hover{transform:translateY(-2px);box-shadow:0 12px 24px -10px rgba(15,23,42,.35)}
+      .btn-shine::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.28) 50%,transparent 80%);transform:translateX(-130%);transition:transform .65s cubic-bezier(.22,1,.36,1);pointer-events:none}
+      .btn-shine:hover::after{transform:translateX(130%)}
+      .sneaker-stage:hover .sneaker-cutout-img{transform:scale(1.04)}
     }
-    .hero-vizion-display {
-      font-family: 'Montserrat', 'Manrope', system-ui, sans-serif;
-      text-transform: uppercase;
-      letter-spacing: -0.03em;
-      line-height: 0.98;
-    }
-    .hero-vizion-bracket {
-      position: relative;
-      padding: 0.5rem 0.95rem;
-    }
-    .hero-vizion-bracket::before,
-    .hero-vizion-bracket::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 7px;
-      border-top: 1px solid rgba(196, 200, 182, 0.42);
-      border-bottom: 1px solid rgba(196, 200, 182, 0.42);
-      pointer-events: none;
-    }
-    .hero-vizion-bracket::before {
-      left: 0;
-      border-left: 1px solid rgba(196, 200, 182, 0.42);
-    }
-    .hero-vizion-bracket::after {
-      right: 0;
-      border-right: 1px solid rgba(196, 200, 182, 0.42);
-    }
-    .hero-archive-grid {
-      background-image:
-        linear-gradient(to right, rgba(244, 244, 240, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(244, 244, 240, 0.04) 1px, transparent 1px);
-      background-size: 32px 32px;
-    }
-    @keyframes blueprintPulse {
-      0%, 100% { opacity: 0.45; transform: scale(1); }
-      50% { opacity: 1; transform: scale(1.35); }
-    }
-    .blueprint-dot {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: blueprintPulse 2.8s ease-in-out infinite;
-    }
-    .hero-archive-tab {
-      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.2s ease;
-    }
-    .hero-archive-tab[aria-selected="true"] {
-      background: rgba(196, 200, 182, 0.12);
-      border-color: rgba(196, 200, 182, 0.42);
-      color: #f4f4f0;
-    }
-
-    /* Dynamic Buttons & Micro-Interactions */
-    .btn-dynamic {
-      position: relative;
-      overflow: hidden;
-      isolation: isolate;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-                  background-color 0.2s ease,
-                  border-color 0.2s ease,
-                  color 0.2s ease;
-      will-change: transform;
-    }
-    @media (hover: hover) {
-      .btn-dynamic:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.35);
-      }
-      .btn-shine::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
-        transform: translateX(-130%);
-        transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-        pointer-events: none;
-      }
-      .btn-shine:hover::after {
-        transform: translateX(130%);
-      }
-    }
-    .btn-dynamic:active {
-      transform: translateY(0) scale(0.95) !important;
-      box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.25);
-    }
-    .btn-ripple {
-      position: absolute;
-      border-radius: 9999px;
-      background: currentColor;
-      opacity: 0.24;
-      transform: scale(0);
-      animation: btnRipple 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      pointer-events: none;
-    }
-    @keyframes btnRipple {
-      to { transform: scale(3.2); opacity: 0; }
-    }
-    @keyframes cartPop {
-      0% { transform: scale(1); }
-      35% { transform: scale(1.22) rotate(-6deg); }
-      70% { transform: scale(0.94) rotate(3deg); }
-      100% { transform: scale(1) rotate(0); }
-    }
-    .cart-pop {
-      animation: cartPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    /* Clean Studio Stage (Background Removed) */
-    .sneaker-stage {
-      position: relative;
-      background: radial-gradient(ellipse at 50% 42%, #ffffff 0%, #f1f5f9 62%, #e2e8f0 100%);
-    }
-    .sneaker-stage-dark {
-      position: relative;
-      background: radial-gradient(ellipse at 52% 46%, rgba(176, 180, 158, 0.19) 0%, rgba(36, 38, 32, 0.72) 48%, #0a0b09 100%);
-    }
-    .sneaker-cutout-img {
-      filter: drop-shadow(0 12px 14px rgba(15, 23, 42, 0.18));
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
-      user-select: none;
-      -webkit-user-drag: none;
-    }
-    .sneaker-stage-dark .sneaker-cutout-img {
-      filter: drop-shadow(0 24px 28px rgba(0, 0, 0, 0.72));
-    }
-    @media (hover: hover) {
-      .sneaker-stage:hover .sneaker-cutout-img {
-        transform: scale(1.04);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .btn-ripple, .cart-pop, .blueprint-dot { animation: none !important; }
-      .btn-dynamic, .sneaker-cutout-img, * { transition-duration: 0.01ms !important; }
-    }
+    .btn-dynamic:active{transform:translateY(0) scale(.95)!important;box-shadow:0 4px 10px -4px rgba(15,23,42,.25)}
+    .btn-ripple{position:absolute;border-radius:9999px;background:currentColor;opacity:.24;transform:scale(0);animation:btnRipple .55s cubic-bezier(.22,1,.36,1) forwards;pointer-events:none}
+    @keyframes btnRipple{to{transform:scale(3.2);opacity:0}}
+    @keyframes cartPop{0%{transform:scale(1)}35%{transform:scale(1.22) rotate(-6deg)}70%{transform:scale(.94) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+    .cart-pop{animation:cartPop .45s cubic-bezier(.22,1,.36,1)}
+    .sneaker-stage{position:relative;background:radial-gradient(ellipse at 50% 42%,#fff 0%,#f1f5f9 62%,#e2e8f0 100%)}
+    .sneaker-stage-dark{position:relative;background:radial-gradient(ellipse at 52% 46%,rgba(176,180,158,.19) 0%,rgba(36,38,32,.72) 48%,#0a0b09 100%)}
+    .sneaker-cutout-img{filter:drop-shadow(0 12px 14px rgba(15,23,42,.18));transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .25s ease;user-select:none;-webkit-user-drag:none}
+    .sneaker-stage-dark .sneaker-cutout-img{filter:drop-shadow(0 24px 28px rgba(0,0,0,.72))}
+    @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn-ripple,.cart-pop,.blueprint-dot{animation:none!important}.btn-dynamic,.sneaker-cutout-img,*{transition-duration:.01ms!important}}
   </style>
 </head>
 <body class="min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground">
@@ -499,62 +348,37 @@
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div class="flex items-start gap-3.5 rounded-2xl border border-muted bg-background/70 p-4">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-              <svg class="h-5 w-5" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-            </div>
-            <div>
-              <h3 class="text-sm font-bold text-foreground">Проверка подлинности</h3>
-              <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">Каждая пара проходит контроль по серийному номеру и материалам.</p>
-            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><svg class="h-5 w-5" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+            <div><h3 class="text-sm font-bold text-foreground">Проверка подлинности</h3><p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">Каждая пара проходит контроль по серийному номеру и материалам.</p></div>
           </div>
           <div class="flex items-start gap-3.5 rounded-2xl border border-muted bg-background/70 p-4">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-              <svg class="h-5 w-5" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-            </div>
-            <div>
-              <h3 class="text-sm font-bold text-foreground">Доставка за 24–48 часов</h3>
-              <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">Курьером до двери с возможностью примерки двух размеров.</p>
-            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><svg class="h-5 w-5" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg></div>
+            <div><h3 class="text-sm font-bold text-foreground">Доставка за 24–48 часов</h3><p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">Курьером до двери с возможностью примерки двух размеров.</p></div>
           </div>
           <div class="flex items-start gap-3.5 rounded-2xl border border-muted bg-background/70 p-4">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-              <svg class="h-5 w-5" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-            </div>
-            <div>
-              <h3 class="text-sm font-bold text-foreground">Честные скидки</h3>
-              <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">Реальная выгода до 30% от базовой цены на популярные модели.</p>
-            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><svg class="h-5 w-5" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+            <div><h3 class="text-sm font-bold text-foreground">Честные скидки</h3><p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">Реальная выгода до 30% от базовой цены на популярные модели.</p></div>
           </div>
           <div class="flex items-start gap-3.5 rounded-2xl border border-muted bg-background/70 p-4">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-              <svg class="h-5 w-5" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-            </div>
-            <div>
-              <h3 class="text-sm font-bold text-foreground">Возврат 30 дней</h3>
-              <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">Бесплатный обмен размера или возврат средств без лишних вопросов.</p>
-            </div>
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><svg class="h-5 w-5" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg></div>
+            <div><h3 class="text-sm font-bold text-foreground">Возврат 30 дней</h3><p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">Бесплатный обмен размера или возврат средств без лишних вопросов.</p></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Catalog -->
     <section id="catalog" class="scroll-mt-20 py-10 sm:py-14">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mb-8">
           <span class="text-xs font-bold uppercase tracking-widest text-foreground">Каталог Dayz Drop</span>
           <h2 class="mt-1 text-2xl font-black tracking-tight text-primary sm:text-3xl">Каталог кроссовок</h2>
-          <p class="mt-1 text-sm text-muted-foreground">
-            Нажмите на фото кроссовок, чтобы открыть полную информацию, выбрать размер и почитать отзывы.
-          </p>
+          <p class="mt-1 text-sm text-muted-foreground">Нажмите на фото кроссовок, чтобы открыть полную информацию, выбрать размер и почитать отзывы.</p>
         </div>
-
         <div id="brand-filters" class="mb-8 flex flex-wrap gap-2"></div>
         <div id="catalog-grid"></div>
       </div>
     </section>
 
-    <!-- Sneaker Reviews -->
     <section id="sneaker-reviews" class="scroll-mt-20 border-t border-border bg-card py-12 sm:py-16">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -562,33 +386,14 @@
             <span class="text-xs font-bold uppercase tracking-widest text-foreground">Мнения покупателей</span>
             <h2 class="mt-1 text-2xl font-black tracking-tight text-primary sm:text-3xl">Отзывы о кроссовках</h2>
             <p class="mt-1.5 text-sm text-muted-foreground">Поделитесь впечатлениями о посадке, амортизации и качестве конкретной пары.</p>
-
             <form id="sneaker-review-form" class="mt-6 space-y-3 rounded-2xl border border-border bg-background p-5">
-              <div>
-                <label for="sr-product" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Модель</label>
-                <select id="sr-product" required class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"></select>
-              </div>
+              <div><label for="sr-product" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Модель</label><select id="sr-product" required class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"></select></div>
               <div class="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
-                <div>
-                  <label for="sr-author" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Имя</label>
-                  <input id="sr-author" type="text" required maxlength="40" placeholder="Александр" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none" />
-                </div>
-                <div>
-                  <label for="sr-rating" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Оценка</label>
-                  <select id="sr-rating" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none">
-                    <option value="5">5 ★ — Отлично</option>
-                    <option value="4">4 ★ — Хорошо</option>
-                    <option value="3">3 ★ — Нормально</option>
-                  </select>
-                </div>
+                <div><label for="sr-author" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Имя</label><input id="sr-author" type="text" required maxlength="40" placeholder="Александр" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none" /></div>
+                <div><label for="sr-rating" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Оценка</label><select id="sr-rating" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"><option value="5">5 ★ — Отлично</option><option value="4">4 ★ — Хорошо</option><option value="3">3 ★ — Нормально</option></select></div>
               </div>
-              <div>
-                <label for="sr-text" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Отзыв</label>
-                <textarea id="sr-text" rows="3" required maxlength="300" placeholder="Как сидят на ноге, соответствуют ли размеру?" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"></textarea>
-              </div>
-              <button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">
-                Опубликовать отзыв
-              </button>
+              <div><label for="sr-text" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Отзыв</label><textarea id="sr-text" rows="3" required maxlength="300" placeholder="Как сидят на ноге, соответствуют ли размеру?" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"></textarea></div>
+              <button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">Опубликовать отзыв</button>
             </form>
           </div>
           <div id="sneaker-reviews-list" class="space-y-4 lg:col-span-7"></div>
@@ -596,46 +401,22 @@
       </div>
     </section>
 
-    <!-- Store Reviews -->
     <section id="store-reviews" class="scroll-mt-20 border-t border-border bg-background py-12 sm:py-16">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-widest text-foreground">Сервис и доставка</span>
-            <h2 class="mt-1 text-2xl font-black tracking-tight text-primary sm:text-3xl">Отзывы о магазине Dayz Drop</h2>
-          </div>
+          <div><span class="text-xs font-bold uppercase tracking-widest text-foreground">Сервис и доставка</span><h2 class="mt-1 text-2xl font-black tracking-tight text-primary sm:text-3xl">Отзывы о магазине Dayz Drop</h2></div>
           <p class="text-sm font-semibold text-secondary-foreground">Средняя оценка сервиса: <span class="text-primary">4.9 ★</span></p>
         </div>
-
         <div id="store-reviews-grid" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
-
         <form id="store-review-form" class="mt-8 grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-5 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
-          <div class="lg:col-span-3">
-            <label for="str-author" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Ваше имя</label>
-            <input id="str-author" type="text" required maxlength="40" placeholder="Мария" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none" />
-          </div>
-          <div class="lg:col-span-2">
-            <label for="str-rating" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Оценка</label>
-            <select id="str-rating" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none">
-              <option value="5">5 ★</option>
-              <option value="4">4 ★</option>
-              <option value="3">3 ★</option>
-            </select>
-          </div>
-          <div class="sm:col-span-2 lg:col-span-5">
-            <label for="str-text" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Впечатление о заказе</label>
-            <input id="str-text" type="text" required maxlength="200" placeholder="Быстро доставили, курьер подождал примерку..." class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none" />
-          </div>
-          <div class="sm:col-span-2 lg:col-span-2">
-            <button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">
-              Оставить
-            </button>
-          </div>
+          <div class="lg:col-span-3"><label for="str-author" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Ваше имя</label><input id="str-author" type="text" required maxlength="40" placeholder="Мария" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
+          <div class="lg:col-span-2"><label for="str-rating" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Оценка</label><select id="str-rating" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option></select></div>
+          <div class="sm:col-span-2 lg:col-span-5"><label for="str-text" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Впечатление о заказе</label><input id="str-text" type="text" required maxlength="200" placeholder="Быстро доставили, курьер подождал примерку..." class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
+          <div class="sm:col-span-2 lg:col-span-2"><button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">Оставить</button></div>
         </form>
       </div>
     </section>
 
-    <!-- Newsletter -->
     <section class="bg-inverse py-12 text-inverse-foreground">
       <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 sm:px-6 md:flex-row lg:px-8">
         <div>
@@ -964,178 +745,107 @@
       ],
     };
 
+    const $ = (id) => document.getElementById(id);
+    const findProduct = (id) => PRODUCTS.find((x) => x.id === id);
     const formatPrice = (n) => new Intl.NumberFormat('ru-RU').format(n) + ' сум';
     const discountPct = (p) => (p.oldPrice && p.oldPrice > p.price ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0);
     const defaultSize = (sizes) => (sizes.includes(42) ? 42 : sizes[0]);
     const productRating = (id) => {
       const list = state.sneakerReviews.filter((r) => r.productId === id);
-      if (!list.length) return { avg: '5.0', count: 0 };
-      const avg = (list.reduce((s, r) => s + r.rating, 0) / list.length).toFixed(1);
-      return { avg, count: list.length };
+      return list.length ? { avg: (list.reduce((s, r) => s + r.rating, 0) / list.length).toFixed(1), count: list.length } : { avg: '5.0', count: 0 };
     };
 
     let toastTimer = null;
     function showToast(msg) {
-      const el = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
+      const el = $('toast');
+      $('toast-msg').textContent = msg;
       el.classList.remove('hidden');
-      if (toastTimer) clearTimeout(toastTimer);
+      clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    function syncBodyScrollLock() {
-      const anyOpen = ['product-modal', 'cart-drawer', 'checkout-modal'].some(
-        (id) => !document.getElementById(id).classList.contains('hidden')
-      );
-      document.body.classList.toggle('overflow-hidden', anyOpen);
-    }
+    const MODAL_IDS = ['product-modal', 'cart-drawer', 'checkout-modal'];
+    const syncBodyScrollLock = () => document.body.classList.toggle('overflow-hidden', MODAL_IDS.some((id) => !$(id).classList.contains('hidden')));
+    const setModalOpen = (id, open) => { $(id).classList.toggle('hidden', !open); syncBodyScrollLock(); };
 
     const CUTOUT_CONFIG = {
-      hero: { tol: 7, stepTol: 12, maxLuma: 247, seedOffset: 3, doublePass: false },
       'nike-jordan-5': { tol: 38, stepTol: 24, maxLuma: 215, seedOffset: 4, doublePass: false },
       'nike-af1-07': { tol: 10, stepTol: 14, maxLuma: 245, seedOffset: 24, doublePass: true },
     };
 
-    const cutoutCache = new Map();
-
     function removeBgOnCanvas(src, cfg) {
-      const opts = Object.assign({ tol: 13, stepTol: 18, maxLuma: 0, seedOffset: 3, doublePass: false }, cfg || {});
+      const opts = { tol: 13, stepTol: 18, maxLuma: 0, seedOffset: 3, doublePass: false, ...cfg };
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
           try {
-            const maxDim = 540;
-            const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+            const scale = Math.min(1, 540 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
             const rw = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
             const rh = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
             const canvas = document.createElement('canvas');
-            canvas.width = rw;
-            canvas.height = rh;
+            canvas.width = rw; canvas.height = rh;
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             ctx.drawImage(img, 0, 0, rw, rh);
-            const imgData = ctx.getImageData(0, 0, rw, rh);
-            const px = imgData.data;
-
-            const isBg = new Uint8Array(rw * rh);
-            const queue = new Int32Array(rw * rh);
-            const dx = [1, -1, 0, 0];
-            const dy = [0, 0, 1, -1];
+            const imgData = ctx.getImageData(0, 0, rw, rh), px = imgData.data;
+            const isBg = new Uint8Array(rw * rh), queue = new Int32Array(rw * rh);
+            const dx = [1, -1, 0, 0], dy = [0, 0, 1, -1];
 
             function floodPass(seedOffset, tol, stepTol, maxLuma) {
-              const ox = Math.min(seedOffset, Math.floor(rw / 8));
-              const oy = Math.min(seedOffset, Math.floor(rh / 8));
-              const cIdx = [
-                (oy * rw + ox) * 4,
-                (oy * rw + (rw - 1 - ox)) * 4,
-                ((rh - 1 - oy) * rw + ox) * 4,
-                ((rh - 1 - oy) * rw + (rw - 1 - ox)) * 4,
-              ];
-              let bgR = 0, bgG = 0, bgB = 0;
-              for (let i = 0; i < 4; i++) {
-                bgR += px[cIdx[i]];
-                bgG += px[cIdx[i] + 1];
-                bgB += px[cIdx[i] + 2];
-              }
-              bgR = (bgR / 4) | 0;
-              bgG = (bgG / 4) | 0;
-              bgB = (bgB / 4) | 0;
-
-              let head = 0, tail = 0;
-              function trySeed(x, y) {
+              const ox = Math.min(seedOffset, (rw / 8) | 0), oy = Math.min(seedOffset, (rh / 8) | 0);
+              const cIdx = [(oy * rw + ox) * 4, (oy * rw + rw - 1 - ox) * 4, ((rh - 1 - oy) * rw + ox) * 4, ((rh - 1 - oy) * rw + rw - 1 - ox) * 4];
+              let bgR = 0, bgG = 0, bgB = 0, head = 0, tail = 0;
+              for (let i = 0; i < 4; i++) { bgR += px[cIdx[i]]; bgG += px[cIdx[i] + 1]; bgB += px[cIdx[i] + 2]; }
+              bgR = (bgR / 4) | 0; bgG = (bgG / 4) | 0; bgB = (bgB / 4) | 0;
+              const trySeed = (x, y) => {
                 const p = y * rw + x;
                 if (isBg[p]) return;
                 const o = p * 4;
-                const d = Math.max(Math.abs(px[o] - bgR), Math.abs(px[o + 1] - bgG), Math.abs(px[o + 2] - bgB));
-                if (d <= tol) {
-                  isBg[p] = 1;
-                  queue[tail++] = p;
-                }
-              }
-
-              for (let x = 0; x < rw; x++) {
-                trySeed(x, 0); trySeed(x, rh - 1);
-                if (oy > 0) { trySeed(x, oy); trySeed(x, rh - 1 - oy); }
-              }
-              for (let y = 0; y < rh; y++) {
-                trySeed(0, y); trySeed(rw - 1, y);
-                if (ox > 0) { trySeed(ox, y); trySeed(rw - 1 - ox, y); }
-              }
-
+                if (Math.max(Math.abs(px[o] - bgR), Math.abs(px[o + 1] - bgG), Math.abs(px[o + 2] - bgB)) <= tol) { isBg[p] = 1; queue[tail++] = p; }
+              };
+              for (let x = 0; x < rw; x++) { trySeed(x, 0); trySeed(x, rh - 1); if (oy > 0) { trySeed(x, oy); trySeed(x, rh - 1 - oy); } }
+              for (let y = 0; y < rh; y++) { trySeed(0, y); trySeed(rw - 1, y); if (ox > 0) { trySeed(ox, y); trySeed(rw - 1 - ox, y); } }
               while (head < tail) {
-                const cur = queue[head++];
-                const cx = cur % rw;
-                const cy = (cur / rw) | 0;
-                const co = cur * 4;
+                const cur = queue[head++], cx = cur % rw, cy = (cur / rw) | 0, co = cur * 4;
                 const cR = px[co], cG = px[co + 1], cB = px[co + 2];
-
                 for (let k = 0; k < 4; k++) {
-                  const nx = cx + dx[k];
-                  const ny = cy + dy[k];
+                  const nx = cx + dx[k], ny = cy + dy[k];
                   if (nx < 0 || ny < 0 || nx >= rw || ny >= rh) continue;
                   const np = ny * rw + nx;
                   if (isBg[np]) continue;
-                  const no = np * 4;
-                  const nR = px[no], nG = px[no + 1], nB = px[no + 2];
-                  if (maxLuma > 0 && ((nR + nG + nB) / 3) > maxLuma) continue;
-                  const stepD = Math.abs(nR - cR) + Math.abs(nG - cG) + Math.abs(nB - cB);
-                  const bgD = Math.max(Math.abs(nR - bgR), Math.abs(nG - bgG), Math.abs(nB - bgB));
-                  if (bgD <= tol && stepD <= stepTol) {
-                    isBg[np] = 1;
-                    queue[tail++] = np;
+                  const no = np * 4, nR = px[no], nG = px[no + 1], nB = px[no + 2];
+                  if (maxLuma > 0 && (nR + nG + nB) / 3 > maxLuma) continue;
+                  if (Math.max(Math.abs(nR - bgR), Math.abs(nG - bgG), Math.abs(nB - bgB)) <= tol && Math.abs(nR - cR) + Math.abs(nG - cG) + Math.abs(nB - cB) <= stepTol) {
+                    isBg[np] = 1; queue[tail++] = np;
                   }
                 }
               }
               return { bgR, bgG, bgB };
             }
 
-            if (opts.doublePass) {
-              floodPass(1, 12, 18, 0);
-            }
+            if (opts.doublePass) floodPass(1, 12, 18, 0);
             const refBg = floodPass(opts.seedOffset, opts.tol, opts.stepTol, opts.maxLuma);
-
             let minX = rw, minY = rh, maxX = 0, maxY = 0;
             for (let y = 0; y < rh; y++) {
               for (let x = 0; x < rw; x++) {
-                const p = y * rw + x;
-                const o = p * 4;
-                if (isBg[p]) {
-                  px[o + 3] = 0;
-                } else {
-                  let bgN = 0;
-                  for (let k = 0; k < 4; k++) {
-                    const nx = x + dx[k], ny = y + dy[k];
-                    if (nx >= 0 && ny >= 0 && nx < rw && ny < rh && isBg[ny * rw + nx]) bgN++;
-                  }
-                  if (bgN > 0) {
-                    const bgD = Math.max(Math.abs(px[o] - refBg.bgR), Math.abs(px[o + 1] - refBg.bgG), Math.abs(px[o + 2] - refBg.bgB));
-                    if (bgD < opts.tol + 20) px[o + 3] = bgN >= 2 ? 105 : 185;
-                  }
-                  if (px[o + 3] > 25) {
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
-                  }
+                const p = y * rw + x, o = p * 4;
+                if (isBg[p]) { px[o + 3] = 0; continue; }
+                let bgN = 0;
+                for (let k = 0; k < 4; k++) {
+                  const nx = x + dx[k], ny = y + dy[k];
+                  if (nx >= 0 && ny >= 0 && nx < rw && ny < rh && isBg[ny * rw + nx]) bgN++;
                 }
+                if (bgN > 0 && Math.max(Math.abs(px[o] - refBg.bgR), Math.abs(px[o + 1] - refBg.bgG), Math.abs(px[o + 2] - refBg.bgB)) < opts.tol + 20) px[o + 3] = bgN >= 2 ? 105 : 185;
+                if (px[o + 3] > 25) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
               }
             }
-
             ctx.putImageData(imgData, 0, 0);
-            if (maxX <= minX || maxY <= minY) {
-              resolve(src);
-              return;
-            }
-            const cw = maxX - minX + 1;
-            const ch = maxY - minY + 1;
-            const pad = Math.max(8, Math.round(Math.max(cw, ch) * 0.05));
+            if (maxX <= minX || maxY <= minY) return resolve(src);
+            const cw = maxX - minX + 1, ch = maxY - minY + 1, pad = Math.max(8, Math.round(Math.max(cw, ch) * 0.05));
             const out = document.createElement('canvas');
-            out.width = cw + pad * 2;
-            out.height = ch + pad * 2;
+            out.width = cw + pad * 2; out.height = ch + pad * 2;
             out.getContext('2d').drawImage(canvas, minX, minY, cw, ch, pad, pad, cw, ch);
             resolve(out.toDataURL('image/png'));
-          } catch (e) {
-            resolve(src);
-          }
+          } catch { resolve(src); }
         };
         img.onerror = () => resolve(src);
         img.src = src;
@@ -1143,19 +853,10 @@
     }
 
     function initTransparentCutouts() {
-      const heroImg = document.getElementById('hero-sneaker-img');
-      if (heroImg) {
-        removeBgOnCanvas(heroImg.src, CUTOUT_CONFIG.hero).then((cleanUrl) => {
-          heroImg.src = cleanUrl;
-        });
-      }
       PRODUCTS.forEach((p) => {
         removeBgOnCanvas(p.image, CUTOUT_CONFIG[p.id]).then((cleanUrl) => {
-          cutoutCache.set(p.id, cleanUrl);
           p.image = cleanUrl;
-          document.querySelectorAll(`img[data-sneaker-id="${p.id}"]`).forEach((el) => {
-            el.src = cleanUrl;
-          });
+          document.querySelectorAll(`img[data-sneaker-id="${p.id}"]`).forEach((el) => { el.src = cleanUrl; });
         });
       });
     }
@@ -1164,790 +865,350 @@
       document.addEventListener('pointerdown', (e) => {
         const target = e.target.closest('.btn-dynamic');
         if (!target) return;
-        const rect = target.getBoundingClientRect();
-        const size = Math.max(rect.width, rect.height) * 0.85;
+        const rect = target.getBoundingClientRect(), size = Math.max(rect.width, rect.height) * 0.85;
         const ripple = document.createElement('span');
         ripple.className = 'btn-ripple';
-        ripple.style.width = size + 'px';
-        ripple.style.height = size + 'px';
-        ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
-        ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+        Object.assign(ripple.style, { width: size + 'px', height: size + 'px', left: e.clientX - rect.left - size / 2 + 'px', top: e.clientY - rect.top - size / 2 + 'px' });
         target.appendChild(ripple);
         setTimeout(() => ripple.remove(), 600);
       });
     }
 
     function addToCart(productId, size) {
-      const p = PRODUCTS.find((x) => x.id === productId);
+      const p = findProduct(productId);
       if (!p) return;
       const existing = state.cart.find((c) => c.productId === productId && c.size === size);
-      if (existing) existing.qty += 1;
-      else state.cart.push({ productId, size, qty: 1 });
+      existing ? (existing.qty += 1) : state.cart.push({ productId, size, qty: 1 });
       renderCartBadge();
-      const cartBtn = document.getElementById('open-cart-btn');
-      if (cartBtn) {
-        cartBtn.classList.remove('cart-pop');
-        void cartBtn.offsetWidth;
-        cartBtn.classList.add('cart-pop');
-      }
+      const cartBtn = $('open-cart-btn');
+      if (cartBtn) { cartBtn.classList.remove('cart-pop'); void cartBtn.offsetWidth; cartBtn.classList.add('cart-pop'); }
       showToast(`${p.name} (размер ${size}) добавлены в корзину`);
     }
 
-    function renderCartBadge() {
-      const count = state.cart.reduce((s, i) => s + i.qty, 0);
-      document.getElementById('cart-badge').textContent = String(count);
-    }
+    const renderCartBadge = () => { $('cart-badge').textContent = String(state.cart.reduce((s, i) => s + i.qty, 0)); };
 
     function renderBrandFilters() {
-      const wrap = document.getElementById('brand-filters');
-      const all = ['Все', ...BRANDS];
-      wrap.innerHTML = all.map((b) => {
+      const wrap = $('brand-filters');
+      wrap.innerHTML = ['Все', ...BRANDS].map((b) => {
         const active = state.brand === b;
         const cls = active
           ? 'btn-dynamic btn-shine rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm'
           : 'btn-dynamic rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-secondary-foreground hover:border-border-strong';
         return `<button type="button" data-brand="${b}" aria-pressed="${active}" class="${cls}">${b === 'Все' ? 'Все бренды' : b}</button>`;
       }).join('');
-
-      wrap.querySelectorAll('button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.brand = btn.dataset.brand;
-          renderBrandFilters();
-          renderCatalog();
-        });
-      });
+      wrap.querySelectorAll('button').forEach((btn) => btn.addEventListener('click', () => { state.brand = btn.dataset.brand; renderBrandFilters(); renderCatalog(); }));
     }
 
     function renderCatalog() {
-      const grid = document.getElementById('catalog-grid');
-      const q = state.query.trim().toLowerCase();
-      const filtered = PRODUCTS.filter((p) => {
-        const matchCat = state.brand === 'Все' || p.category === state.brand;
-        const matchQ = !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
-        return matchCat && matchQ;
-      });
-
+      const grid = $('catalog-grid'), q = state.query.trim().toLowerCase();
+      const filtered = PRODUCTS.filter((p) => (state.brand === 'Все' || p.category === state.brand) && (!q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)));
       if (!filtered.length) {
-        grid.innerHTML = `
-          <div class="rounded-2xl border border-dashed border-border-strong bg-card p-12 text-center">
-            <p class="text-base font-bold text-foreground">По вашему запросу ничего не найдено</p>
-            <p class="mt-1 text-sm text-muted-foreground">Попробуйте сбросить фильтры или изменить поисковый запрос.</p>
-            <button id="reset-filters-btn" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover">Показать все кроссовки</button>
-          </div>`;
-        document.getElementById('reset-filters-btn').addEventListener('click', () => {
-          state.brand = 'Все';
-          state.query = '';
-          document.getElementById('desktop-search').value = '';
-          document.getElementById('mobile-search').value = '';
-          renderBrandFilters();
-          renderCatalog();
-        });
+        grid.innerHTML = `<div class="rounded-2xl border border-dashed border-border-strong bg-card p-12 text-center"><p class="text-base font-bold text-foreground">По вашему запросу ничего не найдено</p><p class="mt-1 text-sm text-muted-foreground">Попробуйте сбросить фильтры или изменить поисковый запрос.</p><button id="reset-filters-btn" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover">Показать все кроссовки</button></div>`;
+        $('reset-filters-btn').addEventListener('click', () => { state.brand = 'Все'; handleSearchInput(''); renderBrandFilters(); });
         return;
       }
 
       grid.innerHTML = `<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 2xl:grid-cols-4">${filtered.map((p) => {
-        const pct = discountPct(p);
-        const rating = productRating(p.id);
-        return `
-          <article class="group flex flex-col overflow-hidden rounded-3xl border border-border/90 bg-card shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl">
-            <button type="button" data-open-id="${p.id}" aria-label="Подробнее: ${p.name}" class="sneaker-stage relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden p-5 text-left focus:outline-none">
-              <img src="${p.image}" data-sneaker-id="${p.id}" alt="${p.name}" class="sneaker-cutout-img max-h-full max-w-full object-contain" />
-              ${pct > 0 ? `<span class="absolute left-3.5 top-3.5 z-10 rounded-full bg-primary px-2.5 py-1 text-xs font-extrabold text-primary-foreground shadow-sm">-${pct}%</span>` : ''}
-              <span aria-hidden="true" class="absolute bottom-3 right-3 z-10 rounded-full bg-inverse/80 px-3 py-1 text-[11px] font-semibold text-inverse-foreground opacity-90 backdrop-blur-sm transition-opacity sm:opacity-0 sm:group-hover:opacity-100">Подробнее</span>
-            </button>
-            <div class="flex flex-1 flex-col justify-between border-t border-border/60 p-5">
-              <div>
-                <div class="flex items-center justify-between text-xs text-subtle">
-                  <span class="font-semibold uppercase tracking-wider text-foreground">${p.category}</span>
-                  <span class="font-semibold text-secondary-foreground"><span class="text-primary">★</span> ${rating.avg} (${rating.count})</span>
-                </div>
-                <h3 data-open-id="${p.id}" class="mt-1.5 cursor-pointer text-lg font-extrabold text-primary hover:underline">${p.name}</h3>
+        const pct = discountPct(p), rating = productRating(p.id);
+        return `<article class="group flex flex-col overflow-hidden rounded-3xl border border-border/90 bg-card shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl">
+          <button type="button" data-open-id="${p.id}" aria-label="Подробнее: ${p.name}" class="sneaker-stage relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden p-5 text-left focus:outline-none">
+            <img src="${p.image}" data-sneaker-id="${p.id}" alt="${p.name}" class="sneaker-cutout-img max-h-full max-w-full object-contain" />
+            ${pct > 0 ? `<span class="absolute left-3.5 top-3.5 z-10 rounded-full bg-primary px-2.5 py-1 text-xs font-extrabold text-primary-foreground shadow-sm">-${pct}%</span>` : ''}
+            <span aria-hidden="true" class="absolute bottom-3 right-3 z-10 rounded-full bg-inverse/80 px-3 py-1 text-[11px] font-semibold text-inverse-foreground opacity-90 backdrop-blur-sm transition-opacity sm:opacity-0 sm:group-hover:opacity-100">Подробнее</span>
+          </button>
+          <div class="flex flex-1 flex-col justify-between border-t border-border/60 p-5">
+            <div>
+              <div class="flex items-center justify-between text-xs text-subtle">
+                <span class="font-semibold uppercase tracking-wider text-foreground">${p.category}</span>
+                <span class="font-semibold text-secondary-foreground"><span class="text-primary">★</span> ${rating.avg} (${rating.count})</span>
               </div>
-              <div class="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t border-muted pt-3">
-                <div class="min-w-0">
-                  ${pct > 0 && p.oldPrice ? `<div class="text-xs font-medium text-subtle line-through">${formatPrice(p.oldPrice)}</div>` : ''}
-                  <div class="whitespace-nowrap text-base font-black text-primary sm:text-lg">${formatPrice(p.price)}</div>
-                </div>
-                <button type="button" data-add-id="${p.id}" class="btn-dynamic btn-shine shrink-0 rounded-full bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">В корзину</button>
-              </div>
+              <h3 data-open-id="${p.id}" class="mt-1.5 cursor-pointer text-lg font-extrabold text-primary hover:underline">${p.name}</h3>
             </div>
-          </article>`;
+            <div class="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t border-muted pt-3">
+              <div class="min-w-0">
+                ${pct > 0 && p.oldPrice ? `<div class="text-xs font-medium text-subtle line-through">${formatPrice(p.oldPrice)}</div>` : ''}
+                <div class="whitespace-nowrap text-base font-black text-primary sm:text-lg">${formatPrice(p.price)}</div>
+              </div>
+              <button type="button" data-add-id="${p.id}" class="btn-dynamic btn-shine shrink-0 rounded-full bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">В корзину</button>
+            </div>
+          </div>
+        </article>`;
       }).join('')}</div>`;
 
-      grid.querySelectorAll('[data-open-id]').forEach((el) => {
-        el.addEventListener('click', () => openProductModal(el.dataset.openId));
-      });
-      grid.querySelectorAll('[data-add-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const p = PRODUCTS.find((x) => x.id === btn.dataset.addId);
-          if (!p) return;
-          addToCart(p.id, defaultSize(p.sizes));
-          const orig = btn.textContent;
-          btn.textContent = '✓ Добавлено';
-          btn.classList.add('bg-emerald-600');
-          btn.classList.remove('bg-primary');
-          setTimeout(() => {
-            btn.textContent = orig;
-            btn.classList.remove('bg-emerald-600');
-            btn.classList.add('bg-primary');
-          }, 1100);
-        });
-      });
+      grid.querySelectorAll('[data-open-id]').forEach((el) => el.addEventListener('click', () => openProductModal(el.dataset.openId)));
+      grid.querySelectorAll('[data-add-id]').forEach((btn) => btn.addEventListener('click', () => {
+        const p = findProduct(btn.dataset.addId);
+        if (!p) return;
+        addToCart(p.id, defaultSize(p.sizes));
+        const orig = btn.textContent;
+        btn.textContent = '✓ Добавлено';
+        btn.classList.replace('bg-primary', 'bg-emerald-600');
+        setTimeout(() => { btn.textContent = orig; btn.classList.replace('bg-emerald-600', 'bg-primary'); }, 1100);
+      }));
     }
 
     function openProductModal(id) {
-      const p = PRODUCTS.find((x) => x.id === id);
+      const p = findProduct(id);
       if (!p) return;
-      state.selectedId = id;
-      state.selectedSize = defaultSize(p.sizes);
-      renderProductModal();
-      document.getElementById('product-modal').classList.remove('hidden');
-      syncBodyScrollLock();
+      state.selectedId = id; state.selectedSize = defaultSize(p.sizes);
+      renderProductModal(); setModalOpen('product-modal', true);
     }
-
-    function closeProductModal() {
-      state.selectedId = null;
-      document.getElementById('product-modal').classList.add('hidden');
-      syncBodyScrollLock();
-    }
+    const closeProductModal = () => { state.selectedId = null; setModalOpen('product-modal', false); };
 
     function renderProductModal() {
-      const p = PRODUCTS.find((x) => x.id === state.selectedId);
+      const p = findProduct(state.selectedId);
       if (!p) return;
-      const pct = discountPct(p);
-      const reviews = state.sneakerReviews.filter((r) => r.productId === p.id);
-      const body = document.getElementById('product-modal-body');
-
-      body.innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-2">
-          <div class="sneaker-stage flex items-center justify-center p-6 sm:p-8">
-            <img src="${p.image}" data-sneaker-id="${p.id}" alt="${p.name}" class="sneaker-cutout-img max-h-64 w-full object-contain sm:max-h-80" />
+      const pct = discountPct(p), reviews = state.sneakerReviews.filter((r) => r.productId === p.id), body = $('product-modal-body');
+      body.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2">
+        <div class="sneaker-stage flex items-center justify-center p-6 sm:p-8"><img src="${p.image}" data-sneaker-id="${p.id}" alt="${p.name}" class="sneaker-cutout-img max-h-64 w-full object-contain sm:max-h-80" /></div>
+        <div class="space-y-4 p-4 sm:p-6">
+          <div><span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">${p.category}</span><h3 class="mt-1 text-2xl font-black text-primary">${p.name}</h3></div>
+          <p class="text-sm leading-relaxed text-secondary-foreground">${p.description}</p>
+          <div class="space-y-1.5 rounded-xl bg-background p-3 text-xs text-secondary-foreground"><div><span class="font-bold text-foreground">Материалы:</span> ${p.material}</div><div><span class="font-bold text-foreground">Сезон:</span> ${p.season}</div></div>
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-secondary-foreground mb-2">Выберите размер (EU)</div>
+            <div class="flex flex-wrap gap-2">${p.sizes.map((s) => `<button type="button" data-size="${s}" class="btn-dynamic ${s === state.selectedSize ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-border-strong'} rounded-lg border px-3 py-1.5 text-sm font-bold">${s}</button>`).join('')}</div>
           </div>
-          <div class="space-y-4 p-4 sm:p-6">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">${p.category}</span>
-              <h3 class="mt-1 text-2xl font-black text-primary">${p.name}</h3>
-            </div>
-            <p class="text-sm leading-relaxed text-secondary-foreground">${p.description}</p>
-            <div class="space-y-1.5 rounded-xl bg-background p-3 text-xs text-secondary-foreground">
-              <div><span class="font-bold text-foreground">Материалы:</span> ${p.material}</div>
-              <div><span class="font-bold text-foreground">Сезон:</span> ${p.season}</div>
-            </div>
-            <div>
-              <div class="text-xs font-bold uppercase tracking-wider text-secondary-foreground mb-2">Выберите размер (EU)</div>
-              <div class="flex flex-wrap gap-2">
-                ${p.sizes.map((s) => {
-                  const active = s === state.selectedSize;
-                  return `<button type="button" data-size="${s}" class="btn-dynamic ${active ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-border-strong'} rounded-lg border px-3 py-1.5 text-sm font-bold">${s}</button>`;
-                }).join('')}
-              </div>
-            </div>
-            <div class="flex flex-col gap-3 border-t border-border pt-4 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
-              <div>
-                ${pct > 0 && p.oldPrice ? `<div class="text-xs text-subtle line-through">${formatPrice(p.oldPrice)}</div>` : ''}
-                <div class="text-xl font-black text-primary sm:text-2xl">${formatPrice(p.price)}</div>
-              </div>
-              <button id="modal-add-btn" type="button" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary-hover min-[420px]:w-auto">
-                Добавить в корзину
-              </button>
-            </div>
-            ${reviews.length ? `
-              <div class="border-t border-border pt-4">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Отзывы о модели (${reviews.length})</h4>
-                <div class="space-y-2 max-h-36 overflow-y-auto pr-1">
-                  ${reviews.map((r) => `
-                    <div class="rounded-xl bg-background p-3 text-xs">
-                      <div class="flex justify-between font-bold text-foreground">
-                        <span>${r.author}</span>
-                        <span>${'★'.repeat(r.rating)}</span>
-                      </div>
-                      <p class="mt-1 text-secondary-foreground">${r.text}</p>
-                    </div>
-                  `).join('')}
-                </div>
-              </div>` : ''}
+          <div class="flex flex-col gap-3 border-t border-border pt-4 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
+            <div>${pct > 0 && p.oldPrice ? `<div class="text-xs text-subtle line-through">${formatPrice(p.oldPrice)}</div>` : ''}<div class="text-xl font-black text-primary sm:text-2xl">${formatPrice(p.price)}</div></div>
+            <button id="modal-add-btn" type="button" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary-hover min-[420px]:w-auto">Добавить в корзину</button>
           </div>
-        </div>`;
-
-      body.querySelectorAll('[data-size]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.selectedSize = Number(btn.dataset.size);
-          renderProductModal();
-        });
-      });
-      document.getElementById('modal-add-btn').addEventListener('click', () => {
-        addToCart(p.id, state.selectedSize);
-        closeProductModal();
-      });
+          ${reviews.length ? `<div class="border-t border-border pt-4"><h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Отзывы о модели (${reviews.length})</h4><div class="space-y-2 max-h-36 overflow-y-auto pr-1">${reviews.map((r) => `<div class="rounded-xl bg-background p-3 text-xs"><div class="flex justify-between font-bold text-foreground"><span>${r.author}</span><span>${'★'.repeat(r.rating)}</span></div><p class="mt-1 text-secondary-foreground">${r.text}</p></div>`).join('')}</div></div>` : ''}
+        </div>
+      </div>`;
+      body.querySelectorAll('[data-size]').forEach((btn) => btn.addEventListener('click', () => { state.selectedSize = Number(btn.dataset.size); renderProductModal(); }));
+      $('modal-add-btn').addEventListener('click', () => { addToCart(p.id, state.selectedSize); closeProductModal(); });
     }
 
-    function openCartDrawer() {
-      renderCartDrawer();
-      document.getElementById('cart-drawer').classList.remove('hidden');
-      syncBodyScrollLock();
-    }
-
-    function closeCartDrawer() {
-      document.getElementById('cart-drawer').classList.add('hidden');
-      syncBodyScrollLock();
-    }
+    const openCartDrawer = () => { renderCartDrawer(); setModalOpen('cart-drawer', true); };
+    const closeCartDrawer = () => setModalOpen('cart-drawer', false);
 
     function renderCartDrawer() {
-      const body = document.getElementById('cart-items-body');
-      const footer = document.getElementById('cart-footer');
-
+      const body = $('cart-items-body'), footer = $('cart-footer');
       if (!state.cart.length) {
-        body.innerHTML = `
-          <div class="flex h-full flex-col items-center justify-center text-center">
-            <p class="text-base font-bold text-foreground">Корзина пока пуста</p>
-            <p class="mt-1 text-sm text-muted-foreground">Выберите понравившуюся пару в каталоге.</p>
-            <button id="cart-go-catalog" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Перейти в каталог</button>
-          </div>`;
+        body.innerHTML = `<div class="flex h-full flex-col items-center justify-center text-center"><p class="text-base font-bold text-foreground">Корзина пока пуста</p><p class="mt-1 text-sm text-muted-foreground">Выберите понравившуюся пару в каталоге.</p><button id="cart-go-catalog" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Перейти в каталог</button></div>`;
         footer.innerHTML = '';
-        document.getElementById('cart-go-catalog').addEventListener('click', () => {
-          closeCartDrawer();
-          document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
-        });
+        $('cart-go-catalog').addEventListener('click', () => { closeCartDrawer(); $('catalog').scrollIntoView({ behavior: 'smooth' }); });
         return;
       }
 
       let total = 0;
       body.innerHTML = `<div class="space-y-4">${state.cart.map((item, idx) => {
-        const p = PRODUCTS.find((x) => x.id === item.productId);
+        const p = findProduct(item.productId);
         if (!p) return '';
         total += p.price * item.qty;
-        return `
-          <div class="flex gap-3 rounded-xl border border-border p-2.5 sm:p-3">
-            <img src="${p.image}" data-sneaker-id="${p.id}" alt="${p.name}" class="h-16 w-20 shrink-0 rounded-lg bg-gradient-to-b from-white to-muted object-contain p-1.5 drop-shadow-md sm:h-20 sm:w-24" />
-            <div class="flex flex-1 flex-col justify-between min-w-0">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="truncate text-sm font-bold text-primary">${p.name}</p>
-                  <p class="text-xs text-muted-foreground">Размер: ${item.size} EU</p>
-                </div>
-                <button type="button" data-remove-idx="${idx}" aria-label="Удалить" class="text-subtle hover:text-foreground">✕</button>
-              </div>
-              <div class="flex items-center justify-between pt-2">
-                <div class="flex items-center gap-2 rounded-lg border border-border px-2 py-0.5 text-sm font-bold">
-                  <button type="button" data-qty-idx="${idx}" data-delta="-1" class="px-1 hover:text-primary">−</button>
-                  <span>${item.qty}</span>
-                  <button type="button" data-qty-idx="${idx}" data-delta="1" class="px-1 hover:text-primary">+</button>
-                </div>
-                <span class="text-sm font-black text-primary">${formatPrice(p.price * item.qty)}</span>
-              </div>
+        return `<div class="flex gap-3 rounded-xl border border-border p-2.5 sm:p-3">
+          <img src="${p.image}" data-sneaker-id="${p.id}" alt="${p.name}" class="h-16 w-20 shrink-0 rounded-lg bg-gradient-to-b from-white to-muted object-contain p-1.5 drop-shadow-md sm:h-20 sm:w-24" />
+          <div class="flex flex-1 flex-col justify-between min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0"><p class="truncate text-sm font-bold text-primary">${p.name}</p><p class="text-xs text-muted-foreground">Размер: ${item.size} EU</p></div>
+              <button type="button" data-remove-idx="${idx}" aria-label="Удалить" class="text-subtle hover:text-foreground">✕</button>
             </div>
-          </div>`;
+            <div class="flex items-center justify-between pt-2">
+              <div class="flex items-center gap-2 rounded-lg border border-border px-2 py-0.5 text-sm font-bold">
+                <button type="button" data-qty-idx="${idx}" data-delta="-1" class="px-1 hover:text-primary">−</button><span>${item.qty}</span><button type="button" data-qty-idx="${idx}" data-delta="1" class="px-1 hover:text-primary">+</button>
+              </div>
+              <span class="text-sm font-black text-primary">${formatPrice(p.price * item.qty)}</span>
+            </div>
+          </div>
+        </div>`;
       }).join('')}</div>`;
 
-      footer.innerHTML = `
-        <div class="flex items-center justify-between text-base font-black text-primary mb-3">
-          <span>Итого</span>
-          <span>${formatPrice(total)}</span>
-        </div>
-        <button id="checkout-btn" type="button" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">
-          Перейти к оплате
-        </button>
-        <p class="mt-2.5 text-center text-[11px] text-muted-foreground">
-          Карта (Uzcard / Humo / Visa / MC), Payme, Click или при получении
-        </p>`;
-
-      body.querySelectorAll('[data-qty-idx]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const idx = Number(btn.dataset.qtyIdx);
-          const delta = Number(btn.dataset.delta);
-          state.cart[idx].qty += delta;
-          if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
-          renderCartBadge();
-          renderCartDrawer();
-        });
-      });
-      body.querySelectorAll('[data-remove-idx]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.cart.splice(Number(btn.dataset.removeIdx), 1);
-          renderCartBadge();
-          renderCartDrawer();
-        });
-      });
-      document.getElementById('checkout-btn').addEventListener('click', () => {
-        closeCartDrawer();
-        openCheckoutModal();
-      });
+      footer.innerHTML = `<div class="flex items-center justify-between text-base font-black text-primary mb-3"><span>Итого</span><span>${formatPrice(total)}</span></div><button id="checkout-btn" type="button" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">Перейти к оплате</button><p class="mt-2.5 text-center text-[11px] text-muted-foreground">Карта (Uzcard / Humo / Visa / MC), Payme, Click или при получении</p>`;
+      body.querySelectorAll('[data-qty-idx]').forEach((btn) => btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.qtyIdx);
+        state.cart[idx].qty += Number(btn.dataset.delta);
+        if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+        renderCartBadge(); renderCartDrawer();
+      }));
+      body.querySelectorAll('[data-remove-idx]').forEach((btn) => btn.addEventListener('click', () => { state.cart.splice(Number(btn.dataset.removeIdx), 1); renderCartBadge(); renderCartDrawer(); }));
+      $('checkout-btn').addEventListener('click', () => { closeCartDrawer(); openCheckoutModal(); });
     }
 
-    function cartSubtotal() {
-      return state.cart.reduce((sum, item) => {
-        const p = PRODUCTS.find((x) => x.id === item.productId);
-        return sum + (p ? p.price * item.qty : 0);
-      }, 0);
-    }
-
+    const cartSubtotal = () => state.cart.reduce((sum, item) => { const p = findProduct(item.productId); return sum + (p ? p.price * item.qty : 0); }, 0);
     function openCheckoutModal() {
-      if (!state.cart.length) {
-        showToast('Сначала добавьте кроссовки в корзину');
-        return;
-      }
-      state.checkoutSuccess = null;
-      renderCheckoutModal();
-      document.getElementById('checkout-modal').classList.remove('hidden');
-      syncBodyScrollLock();
+      if (!state.cart.length) return showToast('Сначала добавьте кроссовки в корзину');
+      state.checkoutSuccess = null; renderCheckoutModal(); setModalOpen('checkout-modal', true);
     }
-
-    function closeCheckoutModal() {
-      document.getElementById('checkout-modal').classList.add('hidden');
-      syncBodyScrollLock();
-    }
+    const closeCheckoutModal = () => setModalOpen('checkout-modal', false);
 
     function renderPaymentDetailsHtml() {
       if (state.paymentMethod === 'card') {
-        return `
-          <div class="mt-3 space-y-3 rounded-xl border border-border bg-background p-3.5 sm:p-4">
-            <div>
-              <label for="pay-card-number" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Номер карты</label>
-              <input id="pay-card-number" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" required placeholder="0000 0000 0000 0000" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium tracking-wider focus:border-primary focus:outline-none" />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label for="pay-card-exp" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Срок действия</label>
-                <input id="pay-card-exp" type="text" inputmode="numeric" autocomplete="cc-exp" maxlength="5" required placeholder="MM/YY" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium focus:border-primary focus:outline-none" />
-              </div>
-              <div>
-                <label for="pay-card-cvv" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">CVV / CVC</label>
-                <input id="pay-card-cvv" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="•••" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium focus:border-primary focus:outline-none" />
-              </div>
-            </div>
-            <p class="text-[11px] text-muted-foreground">Для карт Uzcard и Humo поле CVV можно оставить пустым.</p>
-          </div>`;
+        return `<div class="mt-3 space-y-3 rounded-xl border border-border bg-background p-3.5 sm:p-4">
+          <div><label for="pay-card-number" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Номер карты</label><input id="pay-card-number" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" required placeholder="0000 0000 0000 0000" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium tracking-wider focus:border-primary focus:outline-none" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label for="pay-card-exp" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Срок действия</label><input id="pay-card-exp" type="text" inputmode="numeric" autocomplete="cc-exp" maxlength="5" required placeholder="MM/YY" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium focus:border-primary focus:outline-none" /></div>
+            <div><label for="pay-card-cvv" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">CVV / CVC</label><input id="pay-card-cvv" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="•••" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium focus:border-primary focus:outline-none" /></div>
+          </div>
+          <p class="text-[11px] text-muted-foreground">Для карт Uzcard и Humo поле CVV можно оставить пустым.</p>
+        </div>`;
       }
       if (state.paymentMethod === 'payme' || state.paymentMethod === 'click') {
         const label = state.paymentMethod === 'payme' ? 'Payme' : 'Click';
-        return `
-          <div class="mt-3 space-y-2.5 rounded-xl border border-border bg-background p-3.5 sm:p-4">
-            <label for="pay-wallet-phone" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Номер телефона для счёта в ${label}</label>
-            <input id="pay-wallet-phone" type="tel" inputmode="tel" required placeholder="+998 90 123 45 67" class="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm focus:border-primary focus:outline-none" />
-            <p class="text-xs text-muted-foreground">После нажатия кнопки оплаты мы отправим пуш-уведомление на ваш аккаунт ${label}.</p>
-          </div>`;
+        return `<div class="mt-3 space-y-2.5 rounded-xl border border-border bg-background p-3.5 sm:p-4"><label for="pay-wallet-phone" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Номер телефона для счёта в ${label}</label><input id="pay-wallet-phone" type="tel" inputmode="tel" required placeholder="+998 90 123 45 67" class="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm focus:border-primary focus:outline-none" /><p class="text-xs text-muted-foreground">После нажатия кнопки оплаты мы отправим пуш-уведомление на ваш аккаунт ${label}.</p></div>`;
       }
-      return `
-        <div class="mt-3 rounded-xl border border-border bg-background p-3.5 text-xs leading-relaxed text-secondary-foreground sm:p-4">
-          <p class="font-bold text-foreground">Оплата курьеру после примерки</p>
-          <p class="mt-1">Вы сможете примерить пару (или два соседних размера) и оплатить заказ наличными или банковской картой через терминал курьера.</p>
-        </div>`;
+      return `<div class="mt-3 rounded-xl border border-border bg-background p-3.5 text-xs leading-relaxed text-secondary-foreground sm:p-4"><p class="font-bold text-foreground">Оплата курьеру после примерки</p><p class="mt-1">Вы сможете примерить пару (или два соседних размера) и оплатить заказ наличными или банковской картой через терминал курьера.</p></div>`;
     }
 
-    function renderCheckoutModal() {
-      const body = document.getElementById('checkout-modal-body');
+    const PROMO_DISCOUNTS = { DAYZ10: 0.1, OSKAR10: 0.1 };
 
+    function renderCheckoutModal() {
+      const body = $('checkout-modal-body');
       if (state.checkoutSuccess) {
         const s = state.checkoutSuccess;
-        body.innerHTML = `
-          <div class="py-4 text-center sm:py-6">
-            <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md">
-              <svg class="h-7 w-7" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <h3 class="mt-4 text-xl font-black text-primary sm:text-2xl">Заказ ${s.orderId} оформлен!</h3>
-            <p class="mt-1.5 text-sm text-muted-foreground">Спасибо, ${s.name}. Подробности отправлены на номер ${s.phone}.</p>
-            <div class="mx-auto mt-5 max-w-md space-y-2 rounded-2xl border border-border bg-background p-4 text-left text-xs sm:text-sm">
-              <div class="flex justify-between gap-3"><span class="text-muted-foreground">Способ оплаты:</span><span class="font-bold text-foreground text-right">${s.methodTitle}</span></div>
-              <div class="flex justify-between gap-3"><span class="text-muted-foreground">Статус оплаты:</span><span class="font-bold text-primary text-right">${s.paymentStatus}</span></div>
-              <div class="flex justify-between gap-3"><span class="text-muted-foreground">Адрес доставки:</span><span class="font-semibold text-foreground text-right">${s.address}</span></div>
-              <div class="flex justify-between gap-3 border-t border-border pt-2"><span class="font-bold text-foreground">Сумма заказа:</span><span class="font-black text-primary">${formatPrice(s.total)}</span></div>
-            </div>
-            <button id="checkout-done-btn" type="button" class="mt-6 w-full rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover sm:w-auto">
-              Вернуться в каталог
-            </button>
-          </div>`;
-        document.getElementById('checkout-done-btn').addEventListener('click', closeCheckoutModal);
+        body.innerHTML = `<div class="py-4 text-center sm:py-6">
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md"><svg class="h-7 w-7" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg></div>
+          <h3 class="mt-4 text-xl font-black text-primary sm:text-2xl">Заказ ${s.orderId} оформлен!</h3>
+          <p class="mt-1.5 text-sm text-muted-foreground">Спасибо, ${s.name}. Подробности отправлены на номер ${s.phone}.</p>
+          <div class="mx-auto mt-5 max-w-md space-y-2 rounded-2xl border border-border bg-background p-4 text-left text-xs sm:text-sm">
+            <div class="flex justify-between gap-3"><span class="text-muted-foreground">Способ оплаты:</span><span class="font-bold text-foreground text-right">${s.methodTitle}</span></div>
+            <div class="flex justify-between gap-3"><span class="text-muted-foreground">Статус оплаты:</span><span class="font-bold text-primary text-right">${s.paymentStatus}</span></div>
+            <div class="flex justify-between gap-3"><span class="text-muted-foreground">Адрес доставки:</span><span class="font-semibold text-foreground text-right">${s.address}</span></div>
+            <div class="flex justify-between gap-3 border-t border-border pt-2"><span class="font-bold text-foreground">Сумма заказа:</span><span class="font-black text-primary">${formatPrice(s.total)}</span></div>
+          </div>
+          <button id="checkout-done-btn" type="button" class="mt-6 w-full rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover sm:w-auto">Вернуться в каталог</button>
+        </div>`;
+        $('checkout-done-btn').addEventListener('click', closeCheckoutModal);
         return;
       }
 
-      const subtotal = cartSubtotal();
-      const discount = Math.round(subtotal * state.promoDiscount);
-      const total = Math.max(0, subtotal - discount);
-      const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
-      const isCash = state.paymentMethod === 'cash';
+      const subtotal = cartSubtotal(), discount = Math.round(subtotal * state.promoDiscount), total = Math.max(0, subtotal - discount);
+      const totalQty = state.cart.reduce((s, i) => s + i.qty, 0), isCash = state.paymentMethod === 'cash';
 
-      body.innerHTML = `
-        <form id="checkout-form" class="space-y-5">
-          <div class="rounded-2xl border border-border bg-background p-3.5 sm:p-4">
-            <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              <span>Ваш заказ (${totalQty} шт.)</span>
-              <span>${formatPrice(subtotal)}</span>
-            </div>
-            <div class="mt-2.5 flex flex-col gap-2 sm:flex-row">
-              <input id="promo-input" type="text" value="${state.promoCode}" placeholder="Введите промокод" class="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm uppercase focus:border-primary focus:outline-none" />
-              <button id="apply-promo-btn" type="button" class="btn-dynamic shrink-0 rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-foreground hover:border-primary">Применить</button>
-            </div>
-            ${discount > 0 ? `<div class="mt-2 flex items-center justify-between text-xs font-semibold text-primary"><span>Скидка по промокоду (${Math.round(state.promoDiscount * 100)}%)</span><span>-${formatPrice(discount)}</span></div>` : ''}
-            <div class="mt-2.5 flex items-center justify-between border-t border-border pt-2.5 text-base font-black text-primary">
-              <span>К оплате</span>
-              <span>${formatPrice(total)}</span>
-            </div>
+      body.innerHTML = `<form id="checkout-form" class="space-y-5">
+        <div class="rounded-2xl border border-border bg-background p-3.5 sm:p-4">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground"><span>Ваш заказ (${totalQty} шт.)</span><span>${formatPrice(subtotal)}</span></div>
+          <div class="mt-2.5 flex flex-col gap-2 sm:flex-row">
+            <input id="promo-input" type="text" value="${state.promoCode}" placeholder="Введите промокод" class="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm uppercase focus:border-primary focus:outline-none" />
+            <button id="apply-promo-btn" type="button" class="btn-dynamic shrink-0 rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-foreground hover:border-primary">Применить</button>
           </div>
-
-          <div class="space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-secondary-foreground">Данные получателя</h3>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label for="co-name" class="block text-xs font-semibold text-secondary-foreground">Имя</label>
-                <input id="co-name" type="text" required maxlength="60" value="${state.checkoutForm.name}" placeholder="Азиз" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" />
-              </div>
-              <div>
-                <label for="co-phone" class="block text-xs font-semibold text-secondary-foreground">Телефон</label>
-                <input id="co-phone" type="tel" inputmode="tel" required maxlength="25" value="${state.checkoutForm.phone}" placeholder="+998 90 123 45 67" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" />
-              </div>
-            </div>
-            <div>
-              <label for="co-address" class="block text-xs font-semibold text-secondary-foreground">Город и адрес доставки</label>
-              <input id="co-address" type="text" required maxlength="140" value="${state.checkoutForm.address}" placeholder="Ташкент, ул. Амира Темура, д. 15, кв. 4" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" />
-            </div>
+          ${discount > 0 ? `<div class="mt-2 flex items-center justify-between text-xs font-semibold text-primary"><span>Скидка по промокоду (${Math.round(state.promoDiscount * 100)}%)</span><span>-${formatPrice(discount)}</span></div>` : ''}
+          <div class="mt-2.5 flex items-center justify-between border-t border-border pt-2.5 text-base font-black text-primary"><span>К оплате</span><span>${formatPrice(total)}</span></div>
+        </div>
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-secondary-foreground">Данные получателя</h3>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div><label for="co-name" class="block text-xs font-semibold text-secondary-foreground">Имя</label><input id="co-name" type="text" required maxlength="60" value="${state.checkoutForm.name}" placeholder="Азиз" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" /></div>
+            <div><label for="co-phone" class="block text-xs font-semibold text-secondary-foreground">Телефон</label><input id="co-phone" type="tel" inputmode="tel" required maxlength="25" value="${state.checkoutForm.phone}" placeholder="+998 90 123 45 67" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" /></div>
           </div>
+          <div><label for="co-address" class="block text-xs font-semibold text-secondary-foreground">Город и адрес доставки</label><input id="co-address" type="text" required maxlength="140" value="${state.checkoutForm.address}" placeholder="Ташкент, ул. Амира Темура, д. 15, кв. 4" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" /></div>
+        </div>
+        <div>
+          <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-secondary-foreground">Способ оплаты</h3>
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">${PAYMENT_METHODS.map((m) => {
+            const active = m.id === state.paymentMethod;
+            return `<button type="button" data-pay-method="${m.id}" aria-pressed="${active}" class="btn-dynamic ${active ? 'border-primary bg-muted/60 ring-1 ring-primary' : 'border-border bg-card hover:border-border-strong'} flex flex-col items-start rounded-xl border p-3 text-left"><div class="flex w-full items-center justify-between gap-2"><span class="text-sm font-bold text-primary">${m.title}</span><span class="rounded-full bg-background px-2 py-0.5 text-[10px] font-bold text-secondary-foreground">${m.badge}</span></div><span class="mt-1 text-xs text-muted-foreground">${m.subtitle}</span></button>`;
+          }).join('')}</div>
+          ${renderPaymentDetailsHtml()}
+        </div>
+        <button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">${isCash ? `Подтвердить заказ • ${formatPrice(total)}` : `Оплатить ${formatPrice(total)}`}</button>
+      </form>`;
 
-          <div>
-            <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-secondary-foreground">Способ оплаты</h3>
-            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              ${PAYMENT_METHODS.map((m) => {
-                const active = m.id === state.paymentMethod;
-                return `
-                  <button type="button" data-pay-method="${m.id}" aria-pressed="${active}" class="btn-dynamic ${active ? 'border-primary bg-muted/60 ring-1 ring-primary' : 'border-border bg-card hover:border-border-strong'} flex flex-col items-start rounded-xl border p-3 text-left">
-                    <div class="flex w-full items-center justify-between gap-2">
-                      <span class="text-sm font-bold text-primary">${m.title}</span>
-                      <span class="rounded-full bg-background px-2 py-0.5 text-[10px] font-bold text-secondary-foreground">${m.badge}</span>
-                    </div>
-                    <span class="mt-1 text-xs text-muted-foreground">${m.subtitle}</span>
-                  </button>`;
-              }).join('')}
-            </div>
-            ${renderPaymentDetailsHtml()}
-          </div>
-
-          <button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">
-            ${isCash ? `Подтвердить заказ • ${formatPrice(total)}` : `Оплатить ${formatPrice(total)}`}
-          </button>
-        </form>`;
-
-      ['name', 'phone', 'address'].forEach((field) => {
-        const el = document.getElementById('co-' + field);
-        if (el) {
-          el.addEventListener('input', (e) => {
-            state.checkoutForm[field] = e.target.value;
-          });
-        }
-      });
-
-      body.querySelectorAll('[data-pay-method]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.paymentMethod = btn.dataset.payMethod;
-          renderCheckoutModal();
-        });
-      });
-
-      const PROMO_DISCOUNTS = {
-        DAYZ10: 0.1,
-        OSKAR10: 0.1,
-      };
-
-      document.getElementById('apply-promo-btn').addEventListener('click', () => {
-        const code = document.getElementById('promo-input').value.trim().toUpperCase();
-        if (!code) {
-          state.promoCode = '';
-          state.promoDiscount = 0;
-        } else if (Object.prototype.hasOwnProperty.call(PROMO_DISCOUNTS, code)) {
-          state.promoCode = code;
-          state.promoDiscount = PROMO_DISCOUNTS[code];
+      ['name', 'phone', 'address'].forEach((f) => $('co-' + f)?.addEventListener('input', (e) => { state.checkoutForm[f] = e.target.value; }));
+      body.querySelectorAll('[data-pay-method]').forEach((btn) => btn.addEventListener('click', () => { state.paymentMethod = btn.dataset.payMethod; renderCheckoutModal(); }));
+      $('apply-promo-btn').addEventListener('click', () => {
+        const code = $('promo-input').value.trim().toUpperCase();
+        if (!code) { state.promoCode = ''; state.promoDiscount = 0; }
+        else if (Object.prototype.hasOwnProperty.call(PROMO_DISCOUNTS, code)) {
+          state.promoCode = code; state.promoDiscount = PROMO_DISCOUNTS[code];
           showToast(`Промокод применён: скидка ${Math.round(state.promoDiscount * 100)}%`);
-        } else {
-          state.promoCode = code;
-          state.promoDiscount = 0;
-          showToast('Промокод не найден');
-        }
+        } else { state.promoCode = code; state.promoDiscount = 0; showToast('Промокод не найден'); }
         renderCheckoutModal();
       });
-
-      const cardNumEl = document.getElementById('pay-card-number');
-      if (cardNumEl) {
-        cardNumEl.addEventListener('input', (e) => {
-          const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
-          e.target.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
-        });
-      }
-      const cardExpEl = document.getElementById('pay-card-exp');
-      if (cardExpEl) {
-        cardExpEl.addEventListener('input', (e) => {
-          const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
-          e.target.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
-        });
-      }
-
-      document.getElementById('checkout-form').addEventListener('submit', (e) => {
+      $('pay-card-number')?.addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 '); });
+      $('pay-card-exp')?.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; });
+      $('checkout-form').addEventListener('submit', (e) => {
         e.preventDefault();
         if (state.paymentMethod === 'card') {
-          const digits = document.getElementById('pay-card-number').value.replace(/\D/g, '');
-          const exp = document.getElementById('pay-card-exp').value.trim();
-          if (digits.length < 16) {
-            showToast('Введите 16 цифр номера карты');
-            return;
-          }
-          if (!/^\d{2}\/\d{2}$/.test(exp)) {
-            showToast('Укажите срок действия карты в формате MM/YY');
-            return;
-          }
+          if ($('pay-card-number').value.replace(/\D/g, '').length < 16) return showToast('Введите 16 цифр номера карты');
+          if (!/^\d{2}\/\d{2}$/.test($('pay-card-exp').value.trim())) return showToast('Укажите срок действия карты в формате MM/YY');
         }
-        const method = PAYMENT_METHODS.find((m) => m.id === state.paymentMethod);
-        const orderId = '#DD-' + Math.floor(10000 + Math.random() * 90000);
+        const method = PAYMENT_METHODS.find((m) => m.id === state.paymentMethod), orderId = '#DD-' + Math.floor(10000 + Math.random() * 90000);
         state.checkoutSuccess = {
-          orderId,
-          name: document.getElementById('co-name').value.trim(),
-          phone: document.getElementById('co-phone').value.trim(),
-          address: document.getElementById('co-address').value.trim(),
-          methodTitle: method ? method.title : 'Оплата',
-          paymentStatus: state.paymentMethod === 'cash' ? 'Оплата при получении' : 'Оплачено успешно',
-          total,
+          orderId, name: $('co-name').value.trim(), phone: $('co-phone').value.trim(), address: $('co-address').value.trim(),
+          methodTitle: method ? method.title : 'Оплата', paymentStatus: state.paymentMethod === 'cash' ? 'Оплата при получении' : 'Оплачено успешно', total,
         };
-        state.cart = [];
-        state.promoCode = '';
-        state.promoDiscount = 0;
-        state.checkoutForm = { name: '', phone: '', address: '' };
-        renderCartBadge();
-        renderCheckoutModal();
-        showToast(`Заказ ${orderId} успешно оформлен!`);
+        state.cart = []; state.promoCode = ''; state.promoDiscount = 0; state.checkoutForm = { name: '', phone: '', address: '' };
+        renderCartBadge(); renderCheckoutModal(); showToast(`Заказ ${orderId} успешно оформлен!`);
       });
     }
 
     function renderSneakerReviews() {
-      const select = document.getElementById('sr-product');
-      if (!select.options.length) {
-        select.innerHTML = PRODUCTS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
-      }
-      const list = document.getElementById('sneaker-reviews-list');
+      const select = $('sr-product'), list = $('sneaker-reviews-list');
+      if (!select.options.length) select.innerHTML = PRODUCTS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
       list.innerHTML = state.sneakerReviews.map((r) => {
-        const p = PRODUCTS.find((x) => x.id === r.productId);
-        return `
-          <div class="rounded-2xl border border-border bg-background p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" data-review-open="${r.productId}" class="text-sm font-extrabold text-primary hover:underline">${p ? p.name : ''}</button>
-              <span class="text-xs font-semibold text-muted-foreground">${r.date}</span>
-            </div>
-            <div class="mt-1 flex items-center gap-2 text-xs font-bold text-foreground">
-              <span>${r.author}</span>
-              <span class="text-primary">${'★'.repeat(r.rating)}</span>
-            </div>
-            <p class="mt-2 text-sm leading-relaxed text-secondary-foreground">${r.text}</p>
-          </div>`;
+        const p = findProduct(r.productId);
+        return `<div class="rounded-2xl border border-border bg-background p-5"><div class="flex flex-wrap items-center justify-between gap-2"><button type="button" data-review-open="${r.productId}" class="text-sm font-extrabold text-primary hover:underline">${p ? p.name : ''}</button><span class="text-xs font-semibold text-muted-foreground">${r.date}</span></div><div class="mt-1 flex items-center gap-2 text-xs font-bold text-foreground"><span>${r.author}</span><span class="text-primary">${'★'.repeat(r.rating)}</span></div><p class="mt-2 text-sm leading-relaxed text-secondary-foreground">${r.text}</p></div>`;
       }).join('');
-      list.querySelectorAll('[data-review-open]').forEach((btn) => {
-        btn.addEventListener('click', () => openProductModal(btn.dataset.reviewOpen));
-      });
+      list.querySelectorAll('[data-review-open]').forEach((btn) => btn.addEventListener('click', () => openProductModal(btn.dataset.reviewOpen)));
     }
 
     function renderStoreReviews() {
-      const grid = document.getElementById('store-reviews-grid');
-      grid.innerHTML = state.storeReviews.map((r) => `
-        <div class="flex flex-col justify-between rounded-2xl border border-border bg-card p-5">
-          <div>
-            <div class="flex items-center justify-between text-xs text-muted-foreground">
-              <span class="font-bold text-primary">${'★'.repeat(r.rating)}</span>
-              <span>${r.date}</span>
-            </div>
-            <p class="mt-3 text-sm leading-relaxed text-secondary-foreground">«${r.text}»</p>
-          </div>
-          <div class="mt-4 border-t border-muted pt-3 text-xs">
-            <span class="font-bold text-foreground">${r.author}</span>
-            <span class="text-muted-foreground"> • ${r.city}</span>
-          </div>
-        </div>
-      `).join('');
+      $('store-reviews-grid').innerHTML = state.storeReviews.map((r) => `<div class="flex flex-col justify-between rounded-2xl border border-border bg-card p-5"><div><div class="flex items-center justify-between text-xs text-muted-foreground"><span class="font-bold text-primary">${'★'.repeat(r.rating)}</span><span>${r.date}</span></div><p class="mt-3 text-sm leading-relaxed text-secondary-foreground">«${r.text}»</p></div><div class="mt-4 border-t border-muted pt-3 text-xs"><span class="font-bold text-foreground">${r.author}</span><span class="text-muted-foreground"> • ${r.city}</span></div></div>`).join('');
     }
 
-    // Event bindings
-    function handleSearchInput(val) {
-      state.query = val;
-      document.getElementById('desktop-search').value = val;
-      document.getElementById('mobile-search').value = val;
-      renderCatalog();
-    }
-    document.getElementById('desktop-search').addEventListener('input', (e) => handleSearchInput(e.target.value));
-    document.getElementById('mobile-search').addEventListener('input', (e) => handleSearchInput(e.target.value));
+    function handleSearchInput(val) { state.query = val; $('desktop-search').value = val; $('mobile-search').value = val; renderCatalog(); }
+    ['desktop-search', 'mobile-search'].forEach((id) => $(id).addEventListener('input', (e) => handleSearchInput(e.target.value)));
+    $('menu-toggle-btn').addEventListener('click', () => $('menu-toggle-btn').setAttribute('aria-expanded', String(!$('mobile-menu').classList.toggle('hidden'))));
+    document.querySelectorAll('.mobile-nav-link').forEach((a) => a.addEventListener('click', () => { $('mobile-menu').classList.add('hidden'); $('menu-toggle-btn').setAttribute('aria-expanded', 'false'); }));
 
-    document.getElementById('menu-toggle-btn').addEventListener('click', () => {
-      const menu = document.getElementById('mobile-menu');
-      const expanded = menu.classList.toggle('hidden');
-      document.getElementById('menu-toggle-btn').setAttribute('aria-expanded', String(!expanded));
+    $('open-cart-btn').addEventListener('click', openCartDrawer);
+    [['close-cart-btn', 'cart-drawer', closeCartDrawer], ['close-modal-btn', 'product-modal', closeProductModal], ['close-checkout-btn', 'checkout-modal', closeCheckoutModal]].forEach(([btnId, boxId, fn]) => {
+      $(btnId).addEventListener('click', fn);
+      $(boxId).addEventListener('click', (e) => { if (e.target === e.currentTarget) fn(); });
     });
-    document.querySelectorAll('.mobile-nav-link').forEach((a) => {
-      a.addEventListener('click', () => {
-        document.getElementById('mobile-menu').classList.add('hidden');
-        document.getElementById('menu-toggle-btn').setAttribute('aria-expanded', 'false');
-      });
-    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProductModal(); closeCartDrawer(); closeCheckoutModal(); } });
 
-    document.getElementById('open-cart-btn').addEventListener('click', openCartDrawer);
-    document.getElementById('close-cart-btn').addEventListener('click', closeCartDrawer);
-    document.getElementById('cart-drawer').addEventListener('click', (e) => {
-      if (e.target === e.currentTarget) closeCartDrawer();
-    });
-
-    document.getElementById('close-modal-btn').addEventListener('click', closeProductModal);
-    document.getElementById('product-modal').addEventListener('click', (e) => {
-      if (e.target === e.currentTarget) closeProductModal();
-    });
-    document.getElementById('close-checkout-btn').addEventListener('click', closeCheckoutModal);
-    document.getElementById('checkout-modal').addEventListener('click', (e) => {
-      if (e.target === e.currentTarget) closeCheckoutModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeProductModal();
-        closeCartDrawer();
-        closeCheckoutModal();
-      }
-    });
-
-    document.getElementById('sneaker-review-form').addEventListener('submit', (e) => {
+    $('sneaker-review-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      state.sneakerReviews.unshift({
-        id: Date.now(),
-        productId: document.getElementById('sr-product').value,
-        author: document.getElementById('sr-author').value.trim(),
-        rating: Number(document.getElementById('sr-rating').value),
-        date: 'Сегодня',
-        text: document.getElementById('sr-text').value.trim(),
-      });
-      e.target.reset();
-      renderSneakerReviews();
-      renderCatalog();
-      showToast('Спасибо! Отзыв на кроссовки опубликован.');
+      state.sneakerReviews.unshift({ id: Date.now(), productId: $('sr-product').value, author: $('sr-author').value.trim(), rating: Number($('sr-rating').value), date: 'Сегодня', text: $('sr-text').value.trim() });
+      e.target.reset(); renderSneakerReviews(); renderCatalog(); showToast('Спасибо! Отзыв на кроссовки опубликован.');
     });
-
-    document.getElementById('store-review-form').addEventListener('submit', (e) => {
+    $('store-review-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      state.storeReviews.unshift({
-        id: Date.now(),
-        author: document.getElementById('str-author').value.trim(),
-        city: 'Проверенный покупатель',
-        rating: Number(document.getElementById('str-rating').value),
-        date: 'Сегодня',
-        text: document.getElementById('str-text').value.trim(),
-      });
-      e.target.reset();
-      renderStoreReviews();
-      showToast('Отзыв о магазине Dayz Drop добавлен!');
+      state.storeReviews.unshift({ id: Date.now(), author: $('str-author').value.trim(), city: 'Проверенный покупатель', rating: Number($('str-rating').value), date: 'Сегодня', text: $('str-text').value.trim() });
+      e.target.reset(); renderStoreReviews(); showToast('Отзыв о магазине Dayz Drop добавлен!');
     });
-
-    document.getElementById('newsletter-form').addEventListener('submit', (e) => {
+    $('newsletter-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const email = document.getElementById('newsletter-email').value.trim();
+      const email = $('newsletter-email').value.trim();
       if (!email) return;
-      e.target.reset();
-      showToast('Промокод DAYZ10 отправлен на ' + email);
+      e.target.reset(); showToast('Промокод DAYZ10 отправлен на ' + email);
     });
 
     function initHeroArchive() {
       const slides = [
-        {
-          brand: 'Nike',
-          title: 'Nike — Air Series',
-          sub: 'Легендарные силуэты Air Force, Dunk и Air Max',
-        },
-        {
-          brand: 'Adidas',
-          title: 'Adidas — Street Archive',
-          sub: 'Культовые классические и современные городские пары',
-        },
-        {
-          brand: 'New Balance',
-          title: 'New Balance — Retro Tech',
-          sub: 'Максимальный комфорт, замша и футуристичный силуэт 9060',
-        },
-        {
-          brand: 'Balenciaga',
-          title: 'Balenciaga — Avant-Garde',
-          sub: 'Смелая архитектура подошвы и люксовый стритвир',
-        },
+        { brand: 'Nike', title: 'Nike — Air Series', sub: 'Легендарные силуэты Air Force, Dunk и Air Max' },
+        { brand: 'Adidas', title: 'Adidas — Street Archive', sub: 'Культовые классические и современные городские пары' },
+        { brand: 'New Balance', title: 'New Balance — Retro Tech', sub: 'Максимальный комфорт, замша и футуристичный силуэт 9060' },
+        { brand: 'Balenciaga', title: 'Balenciaga — Avant-Garde', sub: 'Смелая архитектура подошвы и люксовый стритвир' },
       ];
-
-      const showcase = document.getElementById('hero-showcase');
-      const counterEl = document.getElementById('hero-archive-counter');
-      const kickerEl = document.getElementById('hero-archive-kicker');
-      const titleEl = document.getElementById('hero-archive-title');
-      const subEl = document.getElementById('hero-archive-sub');
-      const metaEl = document.getElementById('hero-archive-meta');
-      const footerEl = document.getElementById('hero-archive-footer');
-      const progressEl = document.getElementById('hero-archive-progress');
-      const ctaBtn = document.getElementById('hero-archive-cta');
-      const tabs = document.querySelectorAll('[data-archive-idx]');
+      const showcase = $('hero-showcase'), tabs = document.querySelectorAll('[data-archive-idx]');
       if (!showcase || !tabs.length) return;
-
-      let activeIdx = 0;
-      let timer = null;
-
-      function applySlide(idx) {
+      let activeIdx = 0, timer = null;
+      const applySlide = (idx) => {
         activeIdx = idx;
-        const s = slides[idx];
-        const items = PRODUCTS.filter((p) => p.category === s.brand);
-        const minPrice = items.length ? Math.min(...items.map((p) => p.price)) : null;
-
-        counterEl.textContent = `0${idx + 1} / 0${slides.length}`;
-        kickerEl.textContent = `Коллекция 0${idx + 1} • Оригинал`;
-        titleEl.textContent = s.title;
-        subEl.textContent = s.sub;
-        metaEl.textContent = items.length
-          ? `${items.length} пар • от ${formatPrice(minPrice)}`
-          : 'В наличии';
-        footerEl.textContent = `Перейти к коллекции ${s.brand}`;
-        progressEl.style.width = `${((idx + 1) / slides.length) * 100}%`;
-
-        tabs.forEach((btn, i) => {
-          btn.setAttribute('aria-selected', i === idx ? 'true' : 'false');
-        });
-      }
-
-      tabs.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          applySlide(Number(btn.dataset.archiveIdx));
-        });
+        const s = slides[idx], items = PRODUCTS.filter((p) => p.category === s.brand);
+        $('hero-archive-counter').textContent = `0${idx + 1} / 0${slides.length}`;
+        $('hero-archive-kicker').textContent = `Коллекция 0${idx + 1} • Оригинал`;
+        $('hero-archive-title').textContent = s.title;
+        $('hero-archive-sub').textContent = s.sub;
+        $('hero-archive-meta').textContent = items.length ? `${items.length} пар • от ${formatPrice(Math.min(...items.map((p) => p.price)))}` : 'В наличии';
+        $('hero-archive-footer').textContent = `Перейти к коллекции ${s.brand}`;
+        $('hero-archive-progress').style.width = `${((idx + 1) / slides.length) * 100}%`;
+        tabs.forEach((btn, i) => btn.setAttribute('aria-selected', String(i === idx)));
+      };
+      tabs.forEach((btn) => btn.addEventListener('click', () => applySlide(Number(btn.dataset.archiveIdx))));
+      $('hero-archive-cta')?.addEventListener('click', () => {
+        state.brand = slides[activeIdx].brand; handleSearchInput(''); renderBrandFilters(); $('catalog')?.scrollIntoView({ behavior: 'smooth' });
       });
-
-      if (ctaBtn) {
-        ctaBtn.addEventListener('click', () => {
-          const brand = slides[activeIdx].brand;
-          state.brand = brand;
-          state.query = '';
-          const ds = document.getElementById('desktop-search');
-          const ms = document.getElementById('mobile-search');
-          if (ds) ds.value = '';
-          if (ms) ms.value = '';
-          renderBrandFilters();
-          renderCatalog();
-          const cat = document.getElementById('catalog');
-          if (cat) cat.scrollIntoView({ behavior: 'smooth' });
-        });
-      }
-
-      function startAuto() {
-        clearInterval(timer);
-        timer = setInterval(() => {
-          applySlide((activeIdx + 1) % slides.length);
-        }, 4500);
-      }
-
+      const startAuto = () => { clearInterval(timer); timer = setInterval(() => applySlide((activeIdx + 1) % slides.length), 4500); };
       showcase.addEventListener('mouseenter', () => clearInterval(timer));
       showcase.addEventListener('mouseleave', startAuto);
-
-      applySlide(0);
-      startAuto();
+      applySlide(0); startAuto();
     }
 
-    // Init
-    bindDynamicRipple();
-    initHeroArchive();
-    renderBrandFilters();
-    renderCatalog();
-    renderSneakerReviews();
-    renderStoreReviews();
-    renderCartBadge();
-    initTransparentCutouts();
+    bindDynamicRipple(); initHeroArchive(); renderBrandFilters(); renderCatalog(); renderSneakerReviews(); renderStoreReviews(); renderCartBadge(); initTransparentCutouts();
   </script>
 </body>
 </html>
