@@ -266,7 +266,7 @@ const state = {
   brand: 'Все',
   query: '',
   viewMode: 'orbit',
-  sizeFilter: '',
+  sizeFilter: '42',
   sortBy: 'default',
   cart: loadStoredArray(STORAGE_KEYS.cart, []).filter((c) => c && typeof c.productId === 'string' && Number(c.qty) > 0),
   selectedId: null,
@@ -316,10 +316,29 @@ function showToast(msg) {
 }
 
 const MODAL_IDS = ['product-modal', 'cart-drawer', 'checkout-modal'];
-const syncBodyScrollLock = () => document.body.classList.toggle('overflow-hidden', MODAL_IDS.some((id) => {
-  const el = $(id);
-  return !el.classList.contains('hidden') && (!el.classList.contains('modal-overlay') || el.classList.contains('is-open'));
-}));
+let lockedScrollY = 0, isScrollLocked = false;
+const syncBodyScrollLock = () => {
+  const shouldLock = MODAL_IDS.some((id) => {
+    const el = $(id);
+    return !el.classList.contains('hidden') && (!el.classList.contains('modal-overlay') || el.classList.contains('is-open'));
+  });
+  if (shouldLock && !isScrollLocked) {
+    lockedScrollY = window.scrollY;
+    const sbw = window.innerWidth - document.documentElement.clientWidth;
+    document.documentElement.classList.add('scroll-locked');
+    document.body.classList.add('scroll-locked');
+    document.body.style.top = `-${lockedScrollY}px`;
+    if (sbw > 0) document.body.style.paddingRight = `${sbw}px`;
+    isScrollLocked = true;
+  } else if (!shouldLock && isScrollLocked) {
+    document.documentElement.classList.remove('scroll-locked');
+    document.body.classList.remove('scroll-locked');
+    document.body.style.top = '';
+    document.body.style.paddingRight = '';
+    isScrollLocked = false;
+    window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
+  }
+};
 const setModalOpen = (id, open) => { $(id).classList.toggle('hidden', !open); syncBodyScrollLock(); };
 
 /*
@@ -335,7 +354,7 @@ function removeBgOnCanvas(src) {
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       try {
-        const scale = Math.min(1, 1400 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const scale = Math.min(1, 640 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
         const rw = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
         const rh = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
         const canvas = document.createElement('canvas');
@@ -646,7 +665,14 @@ function removeBgOnCanvas(src) {
         const res = document.createElement('canvas');
         res.width = cw + pad * 2; res.height = ch + pad * 2;
         res.getContext('2d').drawImage(canvas, bx0, by0, cw, ch, pad, pad, cw, ch);
-        resolve(res.toDataURL('image/png'));
+        if (res.toBlob) {
+          res.toBlob((blob) => {
+            if (blob) return resolve(URL.createObjectURL(blob));
+            res.toBlob((pngBlob) => resolve(pngBlob ? URL.createObjectURL(pngBlob) : src), 'image/png');
+          }, 'image/webp', 0.92);
+        } else {
+          resolve(res.toDataURL('image/png'));
+        }
       } catch { resolve(src); }
     };
     img.onerror = () => resolve(src);
@@ -655,7 +681,13 @@ function removeBgOnCanvas(src) {
 }
 
 function initTransparentCutouts() {
-  PRODUCTS.forEach((p) => {
+  const scheduleIdle = window.requestIdleCallback
+    ? (fn) => window.requestIdleCallback(fn, { timeout: 600 })
+    : (fn) => setTimeout(fn, 60);
+  let idx = 0;
+  function next() {
+    if (idx >= PRODUCTS.length) return;
+    const p = PRODUCTS[idx++];
     removeBgOnCanvas(p.image).then((cleanUrl) => {
       p.image = cleanUrl;
       p.cutoutReady = true;
@@ -663,21 +695,26 @@ function initTransparentCutouts() {
         el.src = cleanUrl;
         el.classList.remove('opacity-0');
       });
+      scheduleIdle(next);
     });
-  });
+  }
+  scheduleIdle(next);
 }
 
 function bindDynamicRipple() {
   document.addEventListener('pointerdown', (e) => {
     const target = e.target.closest('.btn-dynamic');
     if (!target) return;
-    const rect = target.getBoundingClientRect(), size = Math.max(rect.width, rect.height) * 0.85;
-    const ripple = document.createElement('span');
-    ripple.className = 'btn-ripple';
-    Object.assign(ripple.style, { width: size + 'px', height: size + 'px', left: e.clientX - rect.left - size / 2 + 'px', top: e.clientY - rect.top - size / 2 + 'px' });
-    target.appendChild(ripple);
-    setTimeout(() => ripple.remove(), 600);
-  });
+    const { clientX, clientY } = e;
+    requestAnimationFrame(() => {
+      const rect = target.getBoundingClientRect(), size = Math.max(rect.width, rect.height) * 0.85;
+      const ripple = document.createElement('span');
+      ripple.className = 'btn-ripple';
+      Object.assign(ripple.style, { width: size + 'px', height: size + 'px', left: clientX - rect.left - size / 2 + 'px', top: clientY - rect.top - size / 2 + 'px' });
+      target.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    });
+  }, { passive: true });
 }
 
 function addToCart(productId, size) {
@@ -688,7 +725,10 @@ function addToCart(productId, size) {
   saveStored(STORAGE_KEYS.cart, state.cart);
   renderCartBadge();
   const cartBtn = $('open-cart-btn');
-  if (cartBtn) { cartBtn.classList.remove('cart-pop'); void cartBtn.offsetWidth; cartBtn.classList.add('cart-pop'); }
+  if (cartBtn) {
+    cartBtn.classList.remove('cart-pop');
+    requestAnimationFrame(() => cartBtn.classList.add('cart-pop'));
+  }
   showToast(`${p.name} (размер ${size}) добавлены в корзину`);
 }
 
@@ -796,10 +836,10 @@ function renderProductModal(animate = false) {
     <div class="${animate ? 'modal-desc-stagger ' : ''}space-y-4 p-4 sm:p-6">
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">${p.category}${p.colorway ? ` • ${p.colorway}` : ''}</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">${p.category}</span>
           <span class="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-bold text-primary">★ ${rating.avg}${rating.count ? ` <span class="font-medium text-muted-foreground">(${rating.count})</span>` : ' <span class="font-medium text-muted-foreground">новинка</span>'}</span>
         </div>
-        <h3 class="mt-1 text-2xl font-black text-primary">${p.name}</h3>
+        <h3 class="mt-1 text-2xl font-black text-primary">${p.name}${p.colorway ? ` ${p.colorway}` : ''}</h3>
       </div>
       <p class="text-sm leading-relaxed text-secondary-foreground">${p.description}</p>
       <div class="space-y-1.5 rounded-xl bg-background p-3 text-xs text-secondary-foreground"><div><span class="font-bold text-foreground">Материалы:</span> ${p.material}</div><div><span class="font-bold text-foreground">Сезон:</span> ${p.season}</div></div>
@@ -835,7 +875,7 @@ const closeCartDrawer = () => setModalOpen('cart-drawer', false);
 function renderCartDrawer(animMeta = null) {
   const body = $('cart-items-body'), footer = $('cart-footer');
   if (!state.cart.length) {
-    body.innerHTML = `<div class="flex h-full flex-col items-center justify-center text-center"><p class="text-base font-bold text-foreground">Корзина пока пуста</p><p class="mt-1 text-sm text-muted-foreground">Выберите понравившуюся пару в коллекции.</p><button id="cart-go-catalog" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Перейти к коллекции</button></div>`;
+    body.innerHTML = `<div class="flex h-full flex-col items-center justify-center text-center"><p class="text-base font-bold text-foreground">Корзина пуста</p><p class="mt-1 text-sm text-muted-foreground">Выберите понравившуюся пару в коллекции.</p><button id="cart-go-catalog" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Перейти к коллекции</button></div>`;
     footer.innerHTML = '';
     $('cart-go-catalog').addEventListener('click', () => { closeCartDrawer(); $('spin-shutter')?.scrollIntoView({ behavior: 'smooth' }); });
     return;
@@ -1048,13 +1088,13 @@ function renderCatalogGrid() {
       </button>
       <div class="flex flex-1 flex-col justify-between gap-3 p-4">
         <div class="min-w-0">
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${p.category}${p.colorway ? ` • ${p.colorway}` : ''}</p>
-          <h3 class="mt-0.5 truncate font-display text-sm font-extrabold uppercase tracking-tight text-slate-50">${p.name}</h3>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${p.category}</p>
+          <h3 class="mt-0.5 break-words font-display text-sm font-extrabold uppercase leading-snug tracking-tight text-slate-50">${p.name}${p.colorway ? ` ${p.colorway}` : ''}</h3>
         </div>
         <div>
-          <div class="flex items-baseline gap-2">
-            <span class="font-display text-base font-black text-slate-50">${formatPrice(p.price)}</span>
-            ${pct > 0 && p.oldPrice ? `<span class="text-[11px] text-slate-400 line-through">${formatPrice(p.oldPrice)}</span>` : ''}
+          <div class="flex flex-col items-start">
+            ${pct > 0 && p.oldPrice ? `<span class="text-[11px] font-medium leading-tight text-slate-400 line-through">${formatPrice(p.oldPrice)}</span>` : ''}
+            <span class="font-display text-base font-black leading-tight text-slate-50">${formatPrice(p.price)}</span>
           </div>
           <div class="mt-3 flex items-center gap-2">
             <button type="button" data-grid-open="${p.id}" class="btn-dynamic flex-1 rounded-xl border border-slate-400/25 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-100 hover:border-slate-200/50 hover:bg-white/[0.1]">Подробнее</button>
@@ -1072,17 +1112,30 @@ function renderCatalogGrid() {
 }
 
 function setViewMode(mode) {
+  if (state.viewMode === mode) return;
   state.viewMode = mode;
   const isGrid = mode === 'grid';
-  $('catalog-grid-wrap')?.classList.toggle('hidden', !isGrid);
-  $('spin-shutter-stage')?.classList.toggle('hidden', isGrid);
-  $('shutter-readout')?.classList.toggle('hidden', isGrid || !getFilteredProducts(false).length);
-  const orbitBtn = $('view-orbit-btn'), gridBtn = $('view-grid-btn');
+  const gridWrap = $('catalog-grid-wrap'), stageEl = $('spin-shutter-stage'), readoutEl = $('shutter-readout');
+  gridWrap?.classList.toggle('hidden', !isGrid);
+  stageEl?.classList.toggle('hidden', isGrid);
+  readoutEl?.classList.toggle('hidden', isGrid || !getFilteredProducts(false).length);
+  const entered = isGrid ? [gridWrap] : [stageEl, readoutEl];
+  entered.forEach((el) => {
+    if (!el || el.classList.contains('hidden')) return;
+    el.classList.remove('view-panel-enter');
+  });
+  requestAnimationFrame(() => {
+    entered.forEach((el) => {
+      if (el && !el.classList.contains('hidden')) el.classList.add('view-panel-enter');
+    });
+  });
+  const switcher = $('view-mode-switch'), orbitBtn = $('view-orbit-btn'), gridBtn = $('view-grid-btn');
+  if (switcher) switcher.dataset.mode = mode;
   if (orbitBtn && gridBtn) {
     orbitBtn.setAttribute('aria-pressed', String(!isGrid));
     gridBtn.setAttribute('aria-pressed', String(isGrid));
-    orbitBtn.className = `h-8 rounded-full px-3 text-[11px] font-bold uppercase tracking-wider transition-colors ${!isGrid ? 'bg-primary text-primary-foreground' : 'text-slate-300 hover:text-white'}`;
-    gridBtn.className = `h-8 rounded-full px-3 text-[11px] font-bold uppercase tracking-wider transition-colors ${isGrid ? 'bg-primary text-primary-foreground' : 'text-slate-300 hover:text-white'}`;
+    orbitBtn.className = `relative z-10 h-8 rounded-full px-3.5 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 ${!isGrid ? 'text-primary-foreground' : 'text-slate-300 hover:text-white'}`;
+    gridBtn.className = `relative z-10 h-8 rounded-full px-3.5 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 ${isGrid ? 'text-primary-foreground' : 'text-slate-300 hover:text-white'}`;
   }
   if (isGrid) renderCatalogGrid();
 }
@@ -1094,9 +1147,9 @@ function syncSearchClearButtons() {
 }
 
 function resetAllFilters() {
-  state.brand = 'Все'; state.query = ''; state.sizeFilter = ''; state.sortBy = 'default';
+  state.brand = 'Все'; state.query = ''; state.sizeFilter = '42'; state.sortBy = 'default';
   $('desktop-search').value = ''; $('mobile-search').value = '';
-  if ($('catalog-size-filter')) $('catalog-size-filter').value = '';
+  if ($('catalog-size-filter')) $('catalog-size-filter').value = '42';
   if ($('catalog-sort')) $('catalog-sort').value = 'default';
   syncSearchClearButtons();
   spinShutterApi?.refresh();
@@ -1151,22 +1204,20 @@ $('newsletter-form').addEventListener('submit', (e) => {
 });
 
 function initSpinShutter() {
-  const stage = $('spin-shutter-stage'), ring = $('spin-shutter-ring'), readout = $('shutter-readout'), allBtn = $('shutter-brand-all');
+  const stage = $('spin-shutter-stage'), ring = $('spin-shutter-ring'), readout = $('shutter-readout'), brandBtns = Array.from(document.querySelectorAll('[data-shutter-brand]'));
   if (!stage || !ring || !PRODUCTS.length) return;
 
   let items = [], n = 0, step = 0, cards = [];
   let angle = 0, targetAngle = 0, dragging = false, dragStartX = 0, dragStartAngle = 0, dragMoved = false, focusedIdx = 0, needsLayout = true;
-  const pad2 = (v) => String(v).padStart(2, '0');
-  const syncBrandBtn = () => allBtn?.setAttribute('aria-pressed', String(state.brand === 'Все'));
+  const syncBrandBtn = () => brandBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(state.brand === btn.dataset.shutterBrand)));
 
   function updateReadout(idx) {
     if (!n) return;
     focusedIdx = ((idx % n) + n) % n;
     const p = items[focusedIdx], pct = discountPct(p);
-    $('shutter-index').textContent = `${pad2(focusedIdx + 1)} / ${pad2(n)}`;
-    $('shutter-meta').textContent = `${p.category}${p.colorway ? ` • ${p.colorway}` : ''}`;
-    $('shutter-title').textContent = p.name;
-    $('shutter-price').innerHTML = `${pct > 0 && p.oldPrice ? `<span class="text-xs font-medium text-slate-400 line-through">${formatPrice(p.oldPrice)}</span><span class="rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">-${pct}%</span>` : ''}<span>${formatPrice(p.price)}</span>`;
+    $('shutter-meta').textContent = p.category;
+    $('shutter-title').textContent = `${p.name}${p.colorway ? ` ${p.colorway}` : ''}`;
+    $('shutter-price').innerHTML = `${pct > 0 && p.oldPrice ? `<div class="flex items-center gap-2"><span class="text-xs font-medium leading-tight text-slate-400 line-through">${formatPrice(p.oldPrice)}</span><span class="rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">-${pct}%</span></div>` : ''}<span class="text-lg font-black leading-tight text-slate-50">${formatPrice(p.price)}</span>`;
     cards.forEach((c, i) => c.classList.toggle('is-focused', i === focusedIdx));
   }
 
@@ -1212,7 +1263,7 @@ function initSpinShutter() {
       });
     });
 
-    if (animate) { ring.classList.remove('shutter-ring-enter'); void ring.offsetWidth; ring.classList.add('shutter-ring-enter'); }
+    if (animate) { ring.classList.remove('shutter-ring-enter'); requestAnimationFrame(() => ring.classList.add('shutter-ring-enter')); }
     updateReadout(0);
   }
 
@@ -1224,7 +1275,7 @@ function initSpinShutter() {
     if (state.viewMode === 'grid') renderCatalogGrid();
   }
 
-  allBtn?.addEventListener('click', () => setBrand('Все'));
+  brandBtns.forEach((btn) => btn.addEventListener('click', () => setBrand(btn.dataset.shutterBrand)));
 
   stage.addEventListener('pointerdown', (e) => {
     if (n <= 1) return;
@@ -1291,13 +1342,11 @@ function initSpinShutter() {
         const scale = 0.56 + depth * 0.58 + focusBoost;
         const rotY = -sinT * 28, rotZ = sinT * 3.5;
         const opacity = 0.25 + Math.pow(depth, 1.35) * 0.75;
-        const blur = depth > 0.86 ? 0 : (1 - depth) * 2.4;
 
         const card = cards[i];
         card.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotateY(${rotY.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg)`;
         card.style.zIndex = String(Math.round(depth * 100));
         card.style.opacity = opacity.toFixed(3);
-        card.style.filter = blur > 0.15 ? `blur(${blur.toFixed(1)}px)` : 'none';
         if (cosT > maxZ) { maxZ = cosT; frontIdx = i; }
       }
       if (frontIdx !== focusedIdx) updateReadout(frontIdx);
@@ -1314,4 +1363,28 @@ function initSpinShutter() {
   requestAnimationFrame(tick);
 }
 
-bindDynamicRipple(); initSpinShutter(); renderSneakerReviews(); renderStoreReviews(); renderCartBadge(); initTransparentCutouts();
+function initSmartHeader() {
+  const header = $('site-header');
+  if (!header) return;
+  let lastY = Math.max(0, window.scrollY), ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking || isScrollLocked) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const y = Math.max(0, window.scrollY);
+      const menuOpen = !$('mobile-menu')?.classList.contains('hidden');
+      const searchFocused = document.activeElement?.tagName === 'INPUT' && header.contains(document.activeElement);
+      if (y <= 16 || menuOpen || searchFocused) {
+        header.classList.remove('is-hidden');
+        lastY = y;
+      } else if (Math.abs(y - lastY) >= 6) {
+        if (y > lastY && y > header.offsetHeight) header.classList.add('is-hidden');
+        else if (y < lastY) header.classList.remove('is-hidden');
+        lastY = y;
+      }
+      ticking = false;
+    });
+  }, { passive: true });
+}
+
+bindDynamicRipple(); initSmartHeader(); initSpinShutter(); renderSneakerReviews(); renderStoreReviews(); renderCartBadge(); initTransparentCutouts();

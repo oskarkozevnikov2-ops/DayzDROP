@@ -1,0 +1,25 @@
+{
+  "name": "dayz-drop",
+  "version": "1.0.0",
+  "description": "",
+  "main": "script.js",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./tailwind.css --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oskarkozevnikov2-ops/DayzDROP.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/oskarkozevnikov2-ops/DayzDROP/issues"
+  },
+  "homepage": "https://github.com/oskarkozevnikov2-ops/DayzDROP#readme",
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}
