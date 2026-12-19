@@ -63,6 +63,13 @@
           <button id="desktop-search-clear" type="button" aria-label="Очистить поиск" class="hidden absolute right-2 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-100">✕</button>
         </div>
 
+        <button id="open-auth-btn" type="button" aria-label="Аккаунт" class="btn-dynamic flex h-11 items-center gap-2 rounded-full border border-slate-400/20 bg-white/[0.04] px-3.5 text-xs font-bold text-slate-200 transition-colors hover:bg-white/[0.09] hover:text-white">
+          <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span id="auth-btn-label" class="hidden sm:inline">Войти</span>
+        </button>
+
         <div class="relative inline-flex shrink-0">
           <button id="open-cart-btn" type="button" aria-label="Корзина" class="btn-dynamic btn-shine relative flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover">
             <svg class="h-5 w-5" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -70,7 +77,7 @@
             </svg>
             <span class="sr-only">Корзина</span>
           </button>
-          <span id="cart-badge" class="pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-slate-400/40 bg-[#100e0b] px-1 text-[11px] font-extrabold leading-none text-slate-100 shadow-sm">0</span>
+          <span id="cart-badge" class="hidden pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-slate-400/40 bg-[#100e0b] px-1 text-[11px] font-extrabold leading-none text-slate-100 shadow-sm"></span>
         </div>
 
         <button id="menu-toggle-btn" type="button" aria-label="Меню" aria-expanded="false" class="btn-dynamic flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-400/20 bg-white/[0.04] text-slate-200 hover:bg-white/[0.08] lg:hidden">
@@ -215,7 +222,7 @@
       </div>
     </section>
 
-    <section id="store-reviews" class="scroll-mt-20 py-12 sm:py-16">
+    <section id="store-reviews" class="scroll-mt-20 pt-12 pb-8 sm:pt-16 sm:pb-10">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div><span class="text-xs font-bold uppercase tracking-widest text-slate-400">Сервис и доставка</span><h2 class="mt-1 font-display text-2xl font-black uppercase tracking-tight text-slate-50 sm:text-3xl">Отзывы о магазине Dayz Drop</h2></div>
@@ -232,25 +239,20 @@
           <div class="sm:col-span-2 lg:col-span-5"><label for="str-text" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Впечатление о заказе</label><input id="str-text" type="text" required maxlength="200" placeholder="Быстро доставили, курьер подождал примерку..." class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/85 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" /></div>
           <div class="sm:col-span-2 lg:col-span-2"><button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">Оставить</button></div>
         </form>
-      </div>
-    </section>
-
-    <section class="pt-6 pb-6 text-slate-100">
-      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <ul class="flex items-center justify-start gap-3">
+        <ul class="mt-5 flex items-center justify-start gap-3">
           <li class="relative group">
-            <a href="https://www.instagram.com/n1ckyng" aria-label="Instagram" target="_blank" rel="noopener noreferrer" class="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-background transition-all duration-300 ease-in-out group-hover:shadow-lg">
-              <div class="absolute bottom-0 left-0 h-0 w-full transition-all duration-300 ease-in-out group-hover:h-full" style="background: linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);"></div>
-              <svg class="relative z-10 h-5 w-5 text-foreground transition-colors duration-300 ease-in-out group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.2-4.35-2.62-6.78-6.98-6.98C15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm6.4-11.85a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44z"/></svg>
+            <a href="https://www.instagram.com/n1ckyng" aria-label="Instagram" target="_blank" rel="noopener noreferrer" class="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-background transition-all duration-300 ease-in-out sm:group-hover:shadow-lg">
+              <div class="absolute bottom-0 left-0 h-0 w-full transition-all duration-300 ease-in-out sm:group-hover:h-full" style="background: linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);"></div>
+              <svg class="relative z-10 h-5 w-5 text-foreground transition-colors duration-300 ease-in-out sm:group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.2-4.35-2.62-6.78-6.98-6.98C15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm6.4-11.85a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44z"/></svg>
             </a>
-            <div class="invisible absolute bottom-[-28px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-xs text-white opacity-0 transition-all duration-300 ease-in-out group-hover:visible group-hover:bottom-[-34px] group-hover:opacity-100" style="background:#d62976;">Instagram</div>
+            <div class="invisible absolute bottom-[-28px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-xs text-white opacity-0 transition-all duration-300 ease-in-out sm:group-hover:visible sm:group-hover:bottom-[-34px] sm:group-hover:opacity-100" style="background:#d62976;">Instagram</div>
           </li>
           <li class="relative group">
-            <a href="https://t.me/narcisnick" aria-label="Telegram" target="_blank" rel="noopener noreferrer" class="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-background transition-all duration-300 ease-in-out group-hover:shadow-lg">
-              <div class="absolute bottom-0 left-0 h-0 w-full transition-all duration-300 ease-in-out group-hover:h-full" style="background-color:#0088cc;"></div>
-              <svg class="relative z-10 h-5 w-5 text-foreground transition-colors duration-300 ease-in-out group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.94 0A12 12 0 1 0 24 12 12 12 0 0 0 11.94 0zm5.57 8.16-1.86 8.78c-.14.62-.5.77-1.02.48l-2.83-2.09-1.37 1.31c-.15.15-.28.28-.57.28l.2-2.88 5.25-4.74c.23-.2-.05-.32-.35-.12l-6.49 4.09-2.8-.87c-.61-.19-.62-.61.13-.9l10.93-4.21c.51-.18.95.12.78.87z"/></svg>
+            <a href="https://t.me/narcisnick" aria-label="Telegram" target="_blank" rel="noopener noreferrer" class="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-background transition-all duration-300 ease-in-out sm:group-hover:shadow-lg">
+              <div class="absolute bottom-0 left-0 h-0 w-full transition-all duration-300 ease-in-out sm:group-hover:h-full" style="background-color:#0088cc;"></div>
+              <svg class="relative z-10 h-5 w-5 text-foreground transition-colors duration-300 ease-in-out sm:group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.94 0A12 12 0 1 0 24 12 12 12 0 0 0 11.94 0zm5.57 8.16-1.86 8.78c-.14.62-.5.77-1.02.48l-2.83-2.09-1.37 1.31c-.15.15-.28.28-.57.28l.2-2.88 5.25-4.74c.23-.2-.05-.32-.35-.12l-6.49 4.09-2.8-.87c-.61-.19-.62-.61.13-.9l10.93-4.21c.51-.18.95.12.78.87z"/></svg>
             </a>
-            <div class="invisible absolute bottom-[-28px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-xs text-white opacity-0 transition-all duration-300 ease-in-out group-hover:visible group-hover:bottom-[-34px] group-hover:opacity-100" style="background:#0088cc;">Telegram</div>
+            <div class="invisible absolute bottom-[-28px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-xs text-white opacity-0 transition-all duration-300 ease-in-out sm:group-hover:visible sm:group-hover:bottom-[-34px] sm:group-hover:opacity-100" style="background:#0088cc;">Telegram</div>
           </li>
         </ul>
       </div>
@@ -282,8 +284,8 @@
   </div>
 
   <!-- Cart Drawer -->
-  <div id="cart-drawer" class="hidden fixed inset-0 z-50 flex justify-end overscroll-none bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true">
-    <div class="flex h-[100dvh] w-[86vw] max-w-[340px] flex-col border-l border-slate-400/20 bg-[#151820]/95 shadow-2xl backdrop-blur-xl sm:w-full sm:max-w-sm">
+  <div id="cart-drawer" class="hidden fixed inset-0 z-50 flex items-start justify-end overscroll-none bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="flex h-[72dvh] w-[86vw] max-w-[340px] flex-col rounded-bl-2xl border-b border-l border-slate-400/20 bg-[#151820]/95 shadow-2xl backdrop-blur-xl sm:h-[100dvh] sm:w-full sm:max-w-sm sm:rounded-none sm:border-b-0">
       <div class="flex items-center justify-between border-b border-slate-400/15 px-4 py-3">
         <h2 class="text-base font-black text-primary sm:text-lg">Корзина</h2>
         <button id="close-cart-btn" type="button" aria-label="Закрыть корзину" class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-100 hover:bg-white/20">
@@ -296,19 +298,107 @@
   </div>
 
   <!-- Checkout & Payment Modal -->
-  <div id="checkout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center overscroll-none bg-black/75 p-2 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
-    <div class="relative max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-400/20 bg-[#151820]/95 shadow-2xl backdrop-blur-xl">
-      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-400/15 bg-[#151820]/95 px-4 py-3.5 backdrop-blur-md sm:px-6 sm:py-4">
-        <div>
-          <h2 id="checkout-modal-title" class="text-lg font-black text-primary sm:text-xl">Оформление и оплата заказа</h2>
-          <p class="text-xs text-muted-foreground">Выберите удобный способ оплаты</p>
-        </div>
-        <button id="close-checkout-btn" type="button" aria-label="Закрыть оформление заказа" class="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-slate-100 transition-colors hover:bg-white/20">
-          <svg class="h-5 w-5" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+  <div id="checkout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center overscroll-none bg-black/75 p-3 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
+    <div class="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-slate-400/20 bg-[#151820]/95 shadow-2xl backdrop-blur-xl">
+      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-400/15 bg-[#151820]/95 px-4 py-3 backdrop-blur-md">
+        <h2 id="checkout-modal-title" class="text-base font-black text-primary sm:text-lg">Оформление заказа</h2>
+        <button id="close-checkout-btn" type="button" aria-label="Закрыть оформление заказа" class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-100 transition-colors hover:bg-white/20">
+          <svg class="h-4 w-4" fill="none" viewbox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
-      <div id="checkout-modal-body" class="p-4 sm:p-6"></div>
+      <div id="checkout-modal-body" class="p-4"></div>
     </div>
+  </div>
+
+  <!-- Auth / Registration Modal -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center overscroll-none bg-black/80 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="relative w-full max-w-[380px] overflow-hidden rounded-3xl border border-white/10 bg-[#141416] p-7 shadow-2xl sm:p-8" style="background-image: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 40%), repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 28px);">
+      <button id="close-auth-btn" type="button" aria-label="Закрыть окно входа" class="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-slate-400 transition-colors hover:bg-white/15 hover:text-white">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+      </button>
+
+      <div id="auth-brand-head" class="flex flex-col items-center">
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-black/40 shadow-inner">
+          <svg class="h-9 w-9 text-white" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.5" />
+            <path d="M9 14L22 27M12 10L26 24M17 9L27 19M8 20L16 28" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h2 id="auth-modal-title" class="font-display text-2xl font-bold tracking-tight text-white">Dayz Drop</h2>
+      </div>
+
+      <form id="auth-form" class="mt-6 space-y-3">
+        <input id="auth-email" type="email" required maxlength="120" autocomplete="email" placeholder="Email" class="w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
+        <div id="auth-phone-wrap">
+          <input id="auth-phone" type="tel" inputmode="tel" required maxlength="25" autocomplete="tel" placeholder="Номер телефона (+998 90 123 45 67)" class="w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
+        </div>
+        <input id="auth-password" type="password" required minlength="6" maxlength="80" autocomplete="new-password" placeholder="Пароль" class="w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
+
+        <div class="pt-2 space-y-2.5">
+          <button id="auth-submit-btn" type="submit" class="btn-dynamic w-full rounded-full bg-[#2a2a2e] py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#38383e]">Зарегистрироваться</button>
+          <button id="auth-google-btn" type="button" class="btn-dynamic flex w-full items-center justify-center gap-2.5 rounded-full bg-[#2a2a2e] py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#38383e]">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.5 3.6-5.4 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/>
+              <path fill="#34A853" d="M3.3 7.5l3.2 2.4C7.4 7.7 9.5 6.2 12 6.2c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 8.2 2.2 4.9 4.4 3.3 7.5z"/>
+              <path fill="#FBBC05" d="M12 21.8c2.6 0 4.8-.9 6.4-2.3l-3-2.5c-.8.6-1.9 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1l-3.2 2.5c1.6 3.2 4.9 5.4 8.8 5.4z"/>
+              <path fill="#4285F4" d="M21.4 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.3-1 2.4-2 3.1l3 2.5c1.8-1.7 3-4.2 3-7.9z"/>
+            </svg>
+            <span>Продолжить с Google</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="auth-otp-view" class="hidden text-center">
+        <div class="mx-auto mb-5 h-1 w-10 rounded-full bg-white/15"></div>
+        <h2 class="font-display text-xl font-bold tracking-tight text-white">Подтвердите номер</h2>
+        <p class="mt-2 text-xs leading-relaxed text-slate-400">
+          Введите 4-значный код, отправленный на <span id="auth-otp-phone" class="font-semibold text-white"></span>.
+        </p>
+        <div class="mt-6 flex items-center justify-center gap-3">
+          <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Цифра 1" class="auth-otp-digit h-16 w-14 rounded-2xl border border-white/10 bg-[#252528] text-center font-mono text-2xl font-bold text-white transition-colors focus:border-white/40 focus:bg-[#2c2c30] focus:outline-none" />
+          <input type="text" inputmode="numeric" maxlength="1" aria-label="Цифра 2" class="auth-otp-digit h-16 w-14 rounded-2xl border border-white/10 bg-[#252528] text-center font-mono text-2xl font-bold text-white transition-colors focus:border-white/40 focus:bg-[#2c2c30] focus:outline-none" />
+          <input type="text" inputmode="numeric" maxlength="1" aria-label="Цифра 3" class="auth-otp-digit h-16 w-14 rounded-2xl border border-white/10 bg-[#252528] text-center font-mono text-2xl font-bold text-white transition-colors focus:border-white/40 focus:bg-[#2c2c30] focus:outline-none" />
+          <input type="text" inputmode="numeric" maxlength="1" aria-label="Цифра 4" class="auth-otp-digit h-16 w-14 rounded-2xl border border-white/10 bg-[#252528] text-center font-mono text-2xl font-bold text-white transition-colors focus:border-white/40 focus:bg-[#2c2c30] focus:outline-none" />
+        </div>
+        <p id="auth-otp-error" class="hidden mt-3 text-xs font-medium text-rose-400">Неверный код, попробуйте ещё раз</p>
+        <p class="mt-6 text-xs text-slate-400">
+          Демо-код <span id="auth-demo-code" class="rounded-lg bg-white/10 px-2 py-0.5 font-mono font-semibold text-white">4190</span>. Введите или вставьте его.
+        </p>
+        <button id="auth-otp-back" type="button" class="mt-3 text-xs font-medium text-slate-400 underline underline-offset-4 hover:text-white">Изменить номер</button>
+      </div>
+
+      <div id="auth-profile-view" class="hidden mt-6 space-y-4 text-center">
+        <div class="rounded-2xl border border-white/10 bg-[#252528] p-4 text-left text-xs text-slate-300 space-y-1.5">
+          <p><span class="text-slate-400">Email:</span> <span id="auth-profile-email" class="font-semibold text-white"></span></p>
+          <p><span class="text-slate-400">Телефон:</span> <span id="auth-profile-phone" class="font-semibold text-white"></span></p>
+        </div>
+        <button id="auth-logout-btn" type="button" class="btn-dynamic w-full rounded-full bg-[#2a2a2e] py-3 text-sm font-semibold text-rose-300 transition-colors hover:bg-rose-500/20">Выйти из аккаунта</button>
+      </div>
+
+      <p id="auth-switch-wrap" class="mt-5 text-center text-xs text-slate-400">
+        <span id="auth-switch-text">Уже есть аккаунт?</span>
+        <button id="auth-switch-btn" type="button" class="ml-1 font-medium text-slate-200 underline underline-offset-4 hover:text-white">Войти</button>
+      </p>
+    </div>
+    <p class="mt-5 text-center text-xs text-slate-400">Присоединяйтесь к <span class="font-bold text-slate-200">тысячам</span> покупателей Dayz Drop.</p>
+  </div>
+
+  <!-- Offline Connection Overlay -->
+  <div id="offline-overlay" class="hidden fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#0b0c0e] px-6 text-center" role="alert" aria-live="assertive">
+    <div class="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-[#1a1d22] text-white shadow-lg">
+      <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h.01" />
+        <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+        <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+        <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+        <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+        <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+        <path d="m2 2 20 20" />
+      </svg>
+    </div>
+    <h2 class="text-xl font-bold tracking-tight text-white sm:text-2xl">Нет подключения к интернету</h2>
+    <p class="mt-2.5 max-w-sm text-sm leading-relaxed text-slate-400">Похоже, вы не в сети. Проверьте подключение к интернету и попробуйте снова.</p>
+    <button id="offline-retry-btn" type="button" class="mt-6 rounded-xl bg-[#e5e7eb] px-5 py-2.5 text-sm font-semibold text-[#111827] transition-colors hover:bg-white">Повторить</button>
   </div>
 
   <script src="script.js"></script>

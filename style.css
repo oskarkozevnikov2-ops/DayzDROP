@@ -87,7 +87,7 @@ select option{background-color:#161920;color:#f1f5f9}
 @media (prefers-reduced-motion:reduce){.hero-poster-title{animation:none;background-position:50% 50%}}
 
 /* Vertical marquee (store reviews) */
-.marquee-v{display:flex;flex-direction:column;overflow:hidden;gap:1rem;height:100%}
+.marquee-v{flex-direction:column;overflow:hidden;gap:1rem;height:100%}
 .marquee-v-track{display:flex;flex-direction:column;gap:1rem;flex-shrink:0;animation:marqueeV var(--duration,20s) linear infinite}
 .marquee-v.reverse .marquee-v-track{animation-direction:reverse}
 .marquee-v:hover .marquee-v-track{animation-play-state:paused}

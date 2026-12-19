@@ -228,6 +228,7 @@ const STORAGE_KEYS = {
   cart: 'dayz_drop_cart_v1',
   sneakerReviews: 'dayz_drop_sneaker_reviews_v1',
   storeReviews: 'dayz_drop_store_reviews_v2',
+  user: 'dayz_drop_user_v1',
 };
 
 const loadStoredArray = (key, fallback) => {
@@ -287,6 +288,7 @@ const state = {
   checkoutSuccess: null,
   sneakerReviews: loadStoredArray(STORAGE_KEYS.sneakerReviews, DEFAULT_SNEAKER_REVIEWS),
   storeReviews: loadStoredArray(STORAGE_KEYS.storeReviews, DEFAULT_STORE_REVIEWS),
+  user: (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.user) || 'null'); } catch { return null; } })(),
 };
 
 const $ = (id) => document.getElementById(id);
@@ -741,7 +743,13 @@ function addToCart(productId, size) {
   showToast(`${p.name} (размер ${size}) добавлены в корзину`);
 }
 
-const renderCartBadge = () => { $('cart-badge').textContent = String(state.cart.reduce((s, i) => s + i.qty, 0)); };
+const renderCartBadge = () => {
+  const badge = $('cart-badge');
+  if (!badge) return;
+  const count = state.cart.reduce((s, i) => s + i.qty, 0);
+  badge.textContent = count > 0 ? String(count) : '';
+  badge.classList.toggle('hidden', count <= 0);
+};
 
 let spinShutterApi = null;
 
@@ -944,20 +952,21 @@ const closeCheckoutModal = () => setModalOpen('checkout-modal', false);
 
 function renderPaymentDetailsHtml() {
   if (state.paymentMethod === 'card') {
-    return `<div class="mt-3 space-y-3 rounded-xl border border-border bg-background p-3.5 sm:p-4">
-      <div><label for="pay-card-number" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Номер карты</label><input id="pay-card-number" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" required placeholder="0000 0000 0000 0000" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium tracking-wider focus:border-primary focus:outline-none" /></div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label for="pay-card-exp" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Срок действия</label><input id="pay-card-exp" type="text" inputmode="numeric" autocomplete="cc-exp" maxlength="5" required placeholder="MM/YY" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium focus:border-primary focus:outline-none" /></div>
-        <div><label for="pay-card-cvv" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">CVV / CVC</label><input id="pay-card-cvv" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="•••" class="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium focus:border-primary focus:outline-none" /></div>
+    return `<div class="mt-2.5 space-y-2 rounded-xl border border-border bg-background p-3">
+      <input id="pay-card-number" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" required aria-label="Номер карты" placeholder="Номер карты • 0000 0000 0000 0000" class="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium tracking-wider focus:border-primary focus:outline-none" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="pay-card-exp" type="text" inputmode="numeric" autocomplete="cc-exp" maxlength="5" required aria-label="Срок действия" placeholder="MM/YY" class="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium focus:border-primary focus:outline-none" />
+        <input id="pay-card-cvv" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" aria-label="CVV" placeholder="CVV (если есть)" class="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium focus:border-primary focus:outline-none" />
       </div>
-      <p class="text-[11px] text-muted-foreground">Для карт Uzcard и Humo поле CVV можно оставить пустым.</p>
     </div>`;
   }
   if (state.paymentMethod === 'payme' || state.paymentMethod === 'click') {
     const label = state.paymentMethod === 'payme' ? 'Payme' : 'Click';
-    return `<div class="mt-3 space-y-2.5 rounded-xl border border-border bg-background p-3.5 sm:p-4"><label for="pay-wallet-phone" class="block text-xs font-bold uppercase tracking-wider text-secondary-foreground">Номер телефона для счёта в ${label}</label><input id="pay-wallet-phone" type="tel" inputmode="tel" required placeholder="+998 90 123 45 67" class="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm focus:border-primary focus:outline-none" /><p class="text-xs text-muted-foreground">После нажатия кнопки оплаты мы отправим пуш-уведомление на ваш аккаунт ${label}.</p></div>`;
+    return `<div class="mt-2.5 rounded-xl border border-border bg-background p-3">
+      <input id="pay-wallet-phone" type="tel" inputmode="tel" required value="${escapeHtml(state.checkoutForm.phone)}" aria-label="Телефон для ${label}" placeholder="Телефон для счёта в ${label}" class="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm focus:border-primary focus:outline-none" />
+    </div>`;
   }
-  return `<div class="mt-3 rounded-xl border border-border bg-background p-3.5 text-xs leading-relaxed text-secondary-foreground sm:p-4"><p class="font-bold text-foreground">Оплата курьеру после примерки</p><p class="mt-1">Вы сможете примерить пару (или два соседних размера) и оплатить заказ наличными или банковской картой через терминал курьера.</p></div>`;
+  return `<p class="mt-2.5 rounded-xl border border-border bg-background px-3 py-2.5 text-xs text-secondary-foreground">Оплата курьеру после примерки — наличными или картой.</p>`;
 }
 
 const PROMO_DISCOUNTS = { DAYZ10: 0.1, OSKAR10: 0.1 };
@@ -985,35 +994,44 @@ function renderCheckoutModal() {
 
   const subtotal = cartSubtotal(), discount = Math.round(subtotal * state.promoDiscount), total = Math.max(0, subtotal - discount);
   const totalQty = state.cart.reduce((s, i) => s + i.qty, 0), isCash = state.paymentMethod === 'cash';
+  const shortPayTitle = { card: 'Карта', payme: 'Payme', click: 'Click', cash: 'Наличные' };
 
-  body.innerHTML = `<form id="checkout-form" class="space-y-5">
-    <div class="rounded-2xl border border-border bg-background p-3.5 sm:p-4">
-      <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground"><span>Ваш заказ (${totalQty} шт.)</span><span>${formatPrice(subtotal)}</span></div>
-      <div class="mt-2.5 flex flex-col gap-2 sm:flex-row">
-        <input id="promo-input" type="text" value="${escapeHtml(state.promoCode)}" placeholder="Введите промокод" class="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm uppercase focus:border-primary focus:outline-none" />
-        <button id="apply-promo-btn" type="button" class="btn-dynamic shrink-0 rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-foreground hover:border-primary">Применить</button>
-        ${state.promoDiscount > 0 ? `<button id="clear-promo-btn" type="button" aria-label="Убрать промокод" class="btn-dynamic shrink-0 rounded-xl border border-border bg-card px-3 py-2 text-xs font-bold text-muted-foreground hover:border-primary hover:text-foreground">✕</button>` : ''}
+  body.innerHTML = `<form id="checkout-form" class="space-y-4">
+    <div class="rounded-xl border border-border bg-background px-3.5 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-muted-foreground">Заказ (${totalQty} шт.)</span>
+        <div class="flex items-baseline gap-2">
+          ${discount > 0 ? `<span class="text-xs text-muted-foreground line-through">${formatPrice(subtotal)}</span>` : ''}
+          <span class="text-base font-black text-primary">${formatPrice(total)}</span>
+        </div>
       </div>
-      ${discount > 0 ? `<div class="mt-2 flex items-center justify-between text-xs font-semibold text-primary"><span>Скидка по промокоду (${Math.round(state.promoDiscount * 100)}%)</span><span>-${formatPrice(discount)}</span></div>` : ''}
-      <div class="mt-2.5 flex items-center justify-between border-t border-border pt-2.5 text-base font-black text-primary"><span>К оплате</span><span>${formatPrice(total)}</span></div>
+      <details class="mt-2"${state.promoDiscount > 0 || state.promoCode ? ' open' : ''}>
+        <summary class="cursor-pointer select-none text-xs font-medium text-slate-400 hover:text-slate-200">${discount > 0 ? `Промокод ${escapeHtml(state.promoCode)} (−${Math.round(state.promoDiscount * 100)}%)` : 'Есть промокод?'}</summary>
+        <div class="mt-2 flex gap-2">
+          <input id="promo-input" type="text" value="${escapeHtml(state.promoCode)}" placeholder="Промокод" class="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs uppercase focus:border-primary focus:outline-none" />
+          <button id="apply-promo-btn" type="button" class="btn-dynamic shrink-0 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:border-primary">ОК</button>
+          ${state.promoDiscount > 0 ? `<button id="clear-promo-btn" type="button" aria-label="Убрать промокод" class="btn-dynamic shrink-0 rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-muted-foreground hover:border-primary hover:text-foreground">✕</button>` : ''}
+        </div>
+      </details>
     </div>
-    <div class="space-y-3">
-      <h3 class="text-xs font-bold uppercase tracking-wider text-secondary-foreground">Данные получателя</h3>
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div><label for="co-name" class="block text-xs font-semibold text-secondary-foreground">Имя</label><input id="co-name" type="text" required maxlength="60" value="${escapeHtml(state.checkoutForm.name)}" placeholder="Азиз" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" /></div>
-        <div><label for="co-phone" class="block text-xs font-semibold text-secondary-foreground">Телефон</label><input id="co-phone" type="tel" inputmode="tel" required maxlength="25" value="${escapeHtml(state.checkoutForm.phone)}" placeholder="+998 90 123 45 67" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" /></div>
+
+    <div class="space-y-2.5">
+      <div class="grid grid-cols-2 gap-2.5">
+        <input id="co-name" type="text" required maxlength="60" aria-label="Имя" value="${escapeHtml(state.checkoutForm.name)}" placeholder="Имя" class="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" />
+        <input id="co-phone" type="tel" inputmode="tel" required maxlength="25" aria-label="Телефон" value="${escapeHtml(state.checkoutForm.phone)}" placeholder="+998 90 123 45 67" class="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" />
       </div>
-      <div><label for="co-address" class="block text-xs font-semibold text-secondary-foreground">Город и адрес доставки</label><input id="co-address" type="text" required maxlength="140" value="${escapeHtml(state.checkoutForm.address)}" placeholder="Ташкент, ул. Амира Темура, д. 15, кв. 4" class="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" /></div>
+      <input id="co-address" type="text" required maxlength="140" aria-label="Город и адрес доставки" value="${escapeHtml(state.checkoutForm.address)}" placeholder="Город и адрес доставки" class="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" />
     </div>
+
     <div>
-      <h3 class="mb-2.5 text-xs font-bold uppercase tracking-wider text-secondary-foreground">Способ оплаты</h3>
-      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">${PAYMENT_METHODS.map((m) => {
+      <div class="grid grid-cols-2 gap-2">${PAYMENT_METHODS.map((m) => {
         const active = m.id === state.paymentMethod;
-        return `<button type="button" data-pay-method="${m.id}" aria-pressed="${active}" class="btn-dynamic ${active ? 'border-primary bg-muted/60 ring-1 ring-primary' : 'border-border bg-card hover:border-border-strong'} flex flex-col items-start rounded-xl border p-3 text-left"><div class="flex w-full items-center justify-between gap-2"><span class="text-sm font-bold text-primary">${m.title}</span><span class="rounded-full bg-background px-2 py-0.5 text-[10px] font-bold text-secondary-foreground">${m.badge}</span></div><span class="mt-1 text-xs text-muted-foreground">${m.subtitle}</span></button>`;
+        return `<button type="button" data-pay-method="${m.id}" aria-pressed="${active}" class="btn-dynamic ${active ? 'border-primary bg-muted/70 text-primary ring-1 ring-primary' : 'border-border bg-card text-secondary-foreground hover:border-border-strong'} rounded-xl border px-3 py-2.5 text-center text-xs font-bold">${shortPayTitle[m.id] || m.title}</button>`;
       }).join('')}</div>
       ${renderPaymentDetailsHtml()}
     </div>
-    <button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">${isCash ? `Подтвердить заказ • ${formatPrice(total)}` : `Оплатить ${formatPrice(total)}`}</button>
+
+    <button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary-hover">${isCash ? `Подтвердить • ${formatPrice(total)}` : `Оплатить ${formatPrice(total)}`}</button>
   </form>`;
 
   ['name', 'phone', 'address'].forEach((f) => $('co-' + f)?.addEventListener('input', (e) => { state.checkoutForm[f] = e.target.value; }));
@@ -1063,7 +1081,7 @@ function renderStoreReviews() {
   const grid = $('store-reviews-grid'), reviews = state.storeReviews;
   if (!grid) return;
   if (!reviews.length) { grid.innerHTML = ''; return; }
-  const card = (r) => `<div class="relative w-full max-w-sm cursor-pointer overflow-hidden rounded-xl border border-border bg-card p-4"><div class="flex flex-col gap-2"><div class="flex flex-row items-center gap-2"><div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">${escapeHtml((r.author || '?').trim().charAt(0).toUpperCase())}</div><div class="flex min-w-0 flex-col"><p class="truncate text-sm font-medium text-foreground">${escapeHtml(r.author)}</p><p class="truncate text-xs font-medium text-muted-foreground">${escapeHtml(r.city)} • ${escapeHtml(r.date)}</p></div></div><span class="text-xs font-bold text-primary">${'★'.repeat(r.rating)}</span><p class="text-sm leading-relaxed text-foreground">«${escapeHtml(r.text)}»</p></div></div>`;
+  const card = (r) => `<div class="relative mx-auto w-full max-w-sm cursor-pointer overflow-hidden rounded-xl border border-border bg-card p-4"><div class="flex flex-col gap-2"><div class="flex flex-row items-center gap-2"><div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">${escapeHtml((r.author || '?').trim().charAt(0).toUpperCase())}</div><div class="flex min-w-0 flex-col"><p class="truncate text-sm font-medium text-foreground">${escapeHtml(r.author)}</p><p class="truncate text-xs font-medium text-muted-foreground">${escapeHtml(r.city)} • ${escapeHtml(r.date)}</p></div></div><span class="text-xs font-bold text-primary">${'★'.repeat(r.rating)}</span><p class="text-sm leading-relaxed text-foreground">«${escapeHtml(r.text)}»</p></div></div>`;
   const column = (items, cls, reverse) => {
     if (!items.length) return '';
     const html = items.map(card).join('');
@@ -1071,7 +1089,7 @@ function renderStoreReviews() {
   };
   const part = (n, i) => reviews.filter((_, k) => k % n === i);
   grid.innerHTML =
-    column(reviews, 'flex-1 sm:hidden', false) +
+    column(reviews, 'flex flex-1 sm:hidden', false) +
     column(part(2, 0), 'hidden flex-1 sm:flex lg:hidden', false) +
     column(part(2, 1), 'hidden flex-1 sm:flex lg:hidden', true) +
     column(part(3, 0), 'hidden flex-1 lg:flex', false) +
@@ -1195,7 +1213,7 @@ $('open-cart-btn').addEventListener('click', openCartDrawer);
   $(btnId).addEventListener('click', fn);
   $(boxId).addEventListener('click', (e) => { if (e.target === e.currentTarget) fn(); });
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProductModal(); closeCartDrawer(); closeCheckoutModal(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProductModal(); closeCartDrawer(); closeCheckoutModal(); $('auth-modal')?.classList.add('hidden'); } });
 
 $('store-review-form').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1388,4 +1406,158 @@ function initSmartHeader() {
   }, { passive: true });
 }
 
-bindDynamicRipple(); initSmartHeader(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initTransparentCutouts();
+function initOfflineOverlay() {
+  const overlay = $('offline-overlay'), retryBtn = $('offline-retry-btn');
+  if (!overlay) return;
+  const sync = () => {
+    const offline = !navigator.onLine;
+    overlay.classList.toggle('hidden', !offline);
+    document.body.classList.toggle('overflow-hidden', offline);
+  };
+  window.addEventListener('offline', sync);
+  window.addEventListener('online', sync);
+  retryBtn?.addEventListener('click', () => {
+    sync();
+    if (!navigator.onLine) showToast('Нет подключения к интернету');
+  });
+  sync();
+}
+
+function initAuthModal() {
+  const modal = $('auth-modal'), openBtn = $('open-auth-btn'), closeBtn = $('close-auth-btn');
+  const brandHead = $('auth-brand-head'), form = $('auth-form'), profileView = $('auth-profile-view'), switchWrap = $('auth-switch-wrap');
+  const otpView = $('auth-otp-view'), otpPhoneEl = $('auth-otp-phone'), demoCodeEl = $('auth-demo-code'), otpError = $('auth-otp-error'), otpBack = $('auth-otp-back');
+  const otpDigits = Array.from(document.querySelectorAll('.auth-otp-digit'));
+  const phoneInput = $('auth-phone'), emailInput = $('auth-email'), passInput = $('auth-password');
+  const submitBtn = $('auth-submit-btn'), switchBtn = $('auth-switch-btn'), switchText = $('auth-switch-text');
+  const btnLabel = $('auth-btn-label'), googleBtn = $('auth-google-btn'), logoutBtn = $('auth-logout-btn');
+  if (!modal || !openBtn || !form) return;
+
+  let isRegister = true, pendingAuth = null, otpCode = '';
+  const maskPhone = (raw) => {
+    const clean = raw.trim();
+    if (clean.length <= 6) return clean;
+    const head = clean.slice(0, Math.min(7, clean.length - 4)).trimEnd();
+    const tail = clean.slice(-4).trimStart();
+    return `${head} ••• ${tail}`;
+  };
+  const syncHeader = () => {
+    if (btnLabel) btnLabel.textContent = state.user ? (state.user.email.split('@')[0] || 'Профиль') : 'Войти';
+  };
+  const clearOtp = () => {
+    otpDigits.forEach((el) => { el.value = ''; });
+    otpError?.classList.add('hidden');
+  };
+  const renderMode = () => {
+    otpView?.classList.add('hidden');
+    if (state.user) {
+      brandHead?.classList.remove('hidden');
+      form.classList.add('hidden');
+      switchWrap?.classList.add('hidden');
+      profileView?.classList.remove('hidden');
+      if ($('auth-profile-email')) $('auth-profile-email').textContent = state.user.email || '—';
+      if ($('auth-profile-phone')) $('auth-profile-phone').textContent = state.user.phone || 'Не указан';
+      return;
+    }
+    brandHead?.classList.remove('hidden');
+    form.classList.remove('hidden');
+    switchWrap?.classList.remove('hidden');
+    profileView?.classList.add('hidden');
+    if (passInput) passInput.autocomplete = isRegister ? 'new-password' : 'current-password';
+    if (submitBtn) submitBtn.textContent = isRegister ? 'Зарегистрироваться' : 'Войти';
+    if (switchText) switchText.textContent = isRegister ? 'Уже есть аккаунт?' : 'Нет аккаунта?';
+    if (switchBtn) switchBtn.textContent = isRegister ? 'Войти' : 'Зарегистрироваться';
+  };
+  const showOtpStep = (email, phone) => {
+    pendingAuth = { email, phone };
+    otpCode = String(Math.floor(1000 + Math.random() * 9000));
+    if (otpPhoneEl) otpPhoneEl.textContent = maskPhone(phone);
+    if (demoCodeEl) demoCodeEl.textContent = otpCode;
+    clearOtp();
+    brandHead?.classList.add('hidden');
+    form.classList.add('hidden');
+    switchWrap?.classList.add('hidden');
+    otpView?.classList.remove('hidden');
+    otpDigits[0]?.focus();
+  };
+  const finishAuth = () => {
+    if (!pendingAuth) return;
+    state.user = pendingAuth;
+    saveStored(STORAGE_KEYS.user, state.user);
+    if (pendingAuth.phone && !state.checkoutForm.phone) state.checkoutForm.phone = pendingAuth.phone;
+    pendingAuth = null;
+    syncHeader();
+    form.reset();
+    closeModal();
+    showToast(isRegister ? 'Регистрация прошла успешно!' : 'Вы вошли в аккаунт');
+  };
+  const checkOtp = () => {
+    const entered = otpDigits.map((el) => el.value).join('');
+    if (entered.length < 4) return;
+    if (entered === otpCode) {
+      finishAuth();
+    } else {
+      otpError?.classList.remove('hidden');
+      otpDigits.forEach((el) => { el.value = ''; });
+      otpDigits[0]?.focus();
+    }
+  };
+  const openModal = () => { pendingAuth = null; renderMode(); modal.classList.remove('hidden'); };
+  const closeModal = () => { pendingAuth = null; modal.classList.add('hidden'); };
+
+  openBtn.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  switchBtn?.addEventListener('click', () => { isRegister = !isRegister; renderMode(); });
+  otpBack?.addEventListener('click', () => { pendingAuth = null; renderMode(); phoneInput?.focus(); });
+
+  otpDigits.forEach((input, idx) => {
+    input.addEventListener('input', (e) => {
+      const val = e.target.value.replace(/\D/g, '');
+      e.target.value = val.slice(-1);
+      otpError?.classList.add('hidden');
+      if (e.target.value && idx < otpDigits.length - 1) otpDigits[idx + 1].focus();
+      checkOtp();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !e.target.value && idx > 0) otpDigits[idx - 1].focus();
+    });
+    input.addEventListener('paste', (e) => {
+      const digits = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+      if (!digits) return;
+      e.preventDefault();
+      otpDigits.forEach((el, i) => { el.value = digits[i] || ''; });
+      otpDigits[Math.min(digits.length, 3)].focus();
+      checkOtp();
+    });
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = emailInput.value.trim();
+    const phone = phoneInput.value.trim();
+    if (!email || !phone) return;
+    showOtpStep(email, phone);
+  });
+
+  googleBtn?.addEventListener('click', () => {
+    state.user = { email: 'google-user@dayzdrop.uz', phone: phoneInput?.value.trim() || '' };
+    saveStored(STORAGE_KEYS.user, state.user);
+    syncHeader();
+    closeModal();
+    showToast('Вход через Google выполнен');
+  });
+
+  logoutBtn?.addEventListener('click', () => {
+    state.user = null;
+    try { localStorage.removeItem(STORAGE_KEYS.user); } catch {}
+    syncHeader();
+    isRegister = true;
+    renderMode();
+    showToast('Вы вышли из аккаунта');
+  });
+
+  syncHeader();
+}
+
+bindDynamicRipple(); initSmartHeader(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initTransparentCutouts(); initOfflineOverlay(); initAuthModal();
