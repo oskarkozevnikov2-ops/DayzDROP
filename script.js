@@ -227,7 +227,7 @@ const PAYMENT_METHODS = [
 const STORAGE_KEYS = {
   cart: 'dayz_drop_cart_v1',
   sneakerReviews: 'dayz_drop_sneaker_reviews_v1',
-  storeReviews: 'dayz_drop_store_reviews_v1',
+  storeReviews: 'dayz_drop_store_reviews_v2',
 };
 
 const loadStoredArray = (key, fallback) => {
@@ -255,6 +255,15 @@ const DEFAULT_STORE_REVIEWS = [
   { id: 1, author: 'Илья С.', city: 'Ташкент', rating: 5, date: '11 дек 2026', text: 'Привезли на следующий день два размера на выбор, оплатил только после примерки. Сервис топ.' },
   { id: 2, author: 'Анна Р.', city: 'Самарканд', rating: 5, date: '07 дек 2026', text: 'Заказывала New Balance со скидкой 20%. Коробка целая, всё аккуратно упаковано.' },
   { id: 3, author: 'Максим Т.', city: 'Бухара', rating: 5, date: '02 дек 2026', text: 'Менеджер помог подобрать размер по длине стельки в сантиметрах, подошли идеально.' },
+  { id: 4, author: 'Диёр М.', city: 'Ташкент', rating: 5, date: '29 ноя 2026', text: 'Курьер приехал точно ко времени, дал спокойно примерить пару дома перед оплатой.' },
+  { id: 5, author: 'Камила Н.', city: 'Ташкент', rating: 5, date: '25 ноя 2026', text: 'Переживала за оригинальность, но все бирки и швы идеальные. Проверила по коду — оригинал.' },
+  { id: 6, author: 'Тимур А.', city: 'Фергана', rating: 5, date: '21 ноя 2026', text: 'Доставка в регион заняла всего 2 дня. Упаковано в дополнительную плотную коробку.' },
+  { id: 7, author: 'Алина В.', city: 'Ташкент', rating: 5, date: '18 ноя 2026', text: 'Ответили в Telegram за пару минут, сразу подсказали наличие нужного размера.' },
+  { id: 8, author: 'Сардор К.', city: 'Наманган', rating: 5, date: '14 ноя 2026', text: 'Брал Jordan на подарок — приехали в идеальном состоянии, без единого залома на коробке.' },
+  { id: 9, author: 'Мария Л.', city: 'Ташкент', rating: 5, date: '10 ноя 2026', text: 'Очень удобная оплата через Payme, всё прошло быстро и без лишних вопросов.' },
+  { id: 10, author: 'Руслан Д.', city: 'Андижан', rating: 5, date: '06 ноя 2026', text: 'Уже третья пара из Dayz Drop. Всегда чётко по размеру и быстрая отправка.' },
+  { id: 11, author: 'Зарина О.', city: 'Ташкент', rating: 5, date: '02 ноя 2026', text: 'Оформила заказ ночью, утром уже подтвердили и вечером доставили к двери.' },
+  { id: 12, author: 'Артём Б.', city: 'Нукус', rating: 5, date: '28 окт 2026', text: 'Редко где так внимательно относятся к упаковке и проверке пары перед отправкой.' },
 ];
 
 const SIZE_GUIDE = [
@@ -1050,18 +1059,24 @@ function renderCheckoutModal() {
   });
 }
 
-function renderSneakerReviews() {
-  const select = $('sr-product'), list = $('sneaker-reviews-list');
-  if (!select.options.length) select.innerHTML = PRODUCTS.map((p) => `<option value="${p.id}">${p.name}${p.colorway ? ` — ${p.colorway}` : ''}</option>`).join('');
-  list.innerHTML = state.sneakerReviews.map((r) => {
-    const p = findProduct(r.productId);
-    return `<div class="rounded-2xl border border-slate-400/15 bg-[#161a22]/70 p-5 backdrop-blur-md"><div class="flex flex-wrap items-center justify-between gap-2"><button type="button" data-review-open="${r.productId}" class="text-sm font-extrabold text-primary hover:underline">${p ? `${p.name}${p.colorway ? ` (${p.colorway})` : ''}` : ''}</button><span class="text-xs font-semibold text-muted-foreground">${escapeHtml(r.date)}</span></div><div class="mt-1 flex items-center gap-2 text-xs font-bold text-foreground"><span>${escapeHtml(r.author)}</span><span class="text-primary">${'★'.repeat(r.rating)}</span></div><p class="mt-2 text-sm leading-relaxed text-secondary-foreground">${escapeHtml(r.text)}</p></div>`;
-  }).join('');
-  list.querySelectorAll('[data-review-open]').forEach((btn) => btn.addEventListener('click', () => openProductModal(btn.dataset.reviewOpen)));
-}
-
 function renderStoreReviews() {
-  $('store-reviews-grid').innerHTML = state.storeReviews.map((r) => `<div class="flex flex-col justify-between rounded-2xl border border-slate-400/15 bg-[#161a22]/70 p-5 backdrop-blur-md"><div><div class="flex items-center justify-between text-xs text-muted-foreground"><span class="font-bold text-primary">${'★'.repeat(r.rating)}</span><span>${escapeHtml(r.date)}</span></div><p class="mt-3 text-sm leading-relaxed text-secondary-foreground">«${escapeHtml(r.text)}»</p></div><div class="mt-4 border-t border-slate-400/15 pt-3 text-xs"><span class="font-bold text-foreground">${escapeHtml(r.author)}</span><span class="text-muted-foreground"> • ${escapeHtml(r.city)}</span></div></div>`).join('');
+  const grid = $('store-reviews-grid'), reviews = state.storeReviews;
+  if (!grid) return;
+  if (!reviews.length) { grid.innerHTML = ''; return; }
+  const card = (r) => `<div class="relative w-full max-w-sm cursor-pointer overflow-hidden rounded-xl border border-border bg-card p-4"><div class="flex flex-col gap-2"><div class="flex flex-row items-center gap-2"><div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground">${escapeHtml((r.author || '?').trim().charAt(0).toUpperCase())}</div><div class="flex min-w-0 flex-col"><p class="truncate text-sm font-medium text-foreground">${escapeHtml(r.author)}</p><p class="truncate text-xs font-medium text-muted-foreground">${escapeHtml(r.city)} • ${escapeHtml(r.date)}</p></div></div><span class="text-xs font-bold text-primary">${'★'.repeat(r.rating)}</span><p class="text-sm leading-relaxed text-foreground">«${escapeHtml(r.text)}»</p></div></div>`;
+  const column = (items, cls, reverse) => {
+    if (!items.length) return '';
+    const html = items.map(card).join('');
+    return `<div class="marquee-v ${reverse ? 'reverse ' : ''}${cls}" style="--duration:${Math.max(24, items.length * 6)}s"><div class="marquee-v-track">${html}</div><div class="marquee-v-track" aria-hidden="true">${html}</div></div>`;
+  };
+  const part = (n, i) => reviews.filter((_, k) => k % n === i);
+  grid.innerHTML =
+    column(reviews, 'flex-1 sm:hidden', false) +
+    column(part(2, 0), 'hidden flex-1 sm:flex lg:hidden', false) +
+    column(part(2, 1), 'hidden flex-1 sm:flex lg:hidden', true) +
+    column(part(3, 0), 'hidden flex-1 lg:flex', false) +
+    column(part(3, 1), 'hidden flex-1 lg:flex', true) +
+    column(part(3, 2), 'hidden flex-1 lg:flex', false);
 }
 
 function renderCatalogGrid() {
@@ -1182,25 +1197,11 @@ $('open-cart-btn').addEventListener('click', openCartDrawer);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProductModal(); closeCartDrawer(); closeCheckoutModal(); } });
 
-$('sneaker-review-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  state.sneakerReviews.unshift({ id: Date.now(), productId: $('sr-product').value, author: $('sr-author').value.trim(), rating: Number($('sr-rating').value), date: 'Сегодня', text: $('sr-text').value.trim() });
-  saveStored(STORAGE_KEYS.sneakerReviews, state.sneakerReviews);
-  e.target.reset(); renderSneakerReviews();
-  if (state.viewMode === 'grid') renderCatalogGrid();
-  showToast('Спасибо! Отзыв на кроссовки опубликован.');
-});
 $('store-review-form').addEventListener('submit', (e) => {
   e.preventDefault();
   state.storeReviews.unshift({ id: Date.now(), author: $('str-author').value.trim(), city: 'Проверенный покупатель', rating: Number($('str-rating').value), date: 'Сегодня', text: $('str-text').value.trim() });
   saveStored(STORAGE_KEYS.storeReviews, state.storeReviews);
   e.target.reset(); renderStoreReviews(); showToast('Отзыв о магазине Dayz Drop добавлен!');
-});
-$('newsletter-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const email = $('newsletter-email').value.trim();
-  if (!email) return;
-  e.target.reset(); showToast('Промокод DAYZ10 отправлен на ' + email);
 });
 
 function initSpinShutter() {
@@ -1387,4 +1388,4 @@ function initSmartHeader() {
   }, { passive: true });
 }
 
-bindDynamicRipple(); initSmartHeader(); initSpinShutter(); renderSneakerReviews(); renderStoreReviews(); renderCartBadge(); initTransparentCutouts();
+bindDynamicRipple(); initSmartHeader(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initTransparentCutouts();
