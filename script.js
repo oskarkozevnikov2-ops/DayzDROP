@@ -1,5 +1,5 @@
-// Формирует URL изображения кроссовка через StockX CDN с едиными параметрами сжатия
-const SX = (slug) => `https://images.stockx.com/images/${slug}?fit=fill&bg=FFFFFF&w=1000&h=714&fm=webp&auto=compress&trim=color&q=92`;
+// Каталог товаров (загружается из Supabase)
+let PRODUCTS = [];
 
 // Категории одежды и подписи категорий для универсального каталога (кроссовки, одежда, аксессуары)
 const CLOTHES_CATEGORIES = new Set(['hoodies', 'tshirts', 'pants', 'jackets']);
@@ -43,7 +43,6 @@ function normalizeProduct(raw, idx = 0) {
     category,
     brand,
     title,
-    name: title,
     colorway: raw.colorway ? String(raw.colorway) : '',
     price: Number(raw.price) || 0,
     oldPrice: raw.old_price != null ? Number(raw.old_price) : (raw.oldPrice ?? null),
@@ -67,228 +66,13 @@ function formatProductMeta(p) {
   return catLabel;
 }
 
-// Встроенный стартовый каталог (используется до подключения Supabase или как резервный)
-const DEFAULT_PRODUCTS = [
-  {
-    id: 'nike-air-max-95',
-    category: 'sneakers',
-    brand: 'Nike',
-    title: 'Nike Air Max 95',
-    colorway: 'Triple Black',
-    price: 2290000,
-    old_price: 2790000,
-    sizes: ['39', '40', '41', '42', '43', '44'],
-    images: [SX('Nike-Air-Max-95-Essential-Triple-Black-Product.jpg')],
-    material: 'Многослойная кожа, замша, текстильная сетка',
-    season: 'Демисезон / Осень',
-    description: 'Культовый силуэт в монохромном тотал-блэк исполнении с волнистыми боковыми панелями и двойной амортизацией Max Air.',
-  },
-  {
-    id: 'nike-jordan-4',
-    category: 'sneakers',
-    brand: 'Nike',
-    title: 'Air Jordan 4 Retro',
-    colorway: 'Black Cat',
-    price: 2950000,
-    sizes: ['40', '41', '42', '43', '44', '45'],
-    images: [SX('Air-Jordan-4-Retro-Black-Cat-2020-Product.jpg')],
-    material: 'Премиальный чёрный нубук, графитовые крылья фиксации',
-    season: 'Демисезон / Весна-Осень',
-    description: 'Легендарная расцветка Black Cat из матового чёрного нубука — главный силуэт для тёмного уличного гардероба.',
-  },
-  {
-    id: 'nike-vomero-5',
-    category: 'sneakers',
-    brand: 'Nike',
-    title: 'Nike Zoom Vomero 5',
-    colorway: 'Metallic Silver / Black',
-    price: 2190000,
-    sizes: ['38', '39', '40', '41', '42', '43', '44'],
-    images: [SX('Nike-Zoom-Vomero-5-Metallic-Silver-Black-Product.jpg')],
-    material: 'Дышащая сетка, металлические накладки, каркас TPU',
-    season: 'Весна / Лето / Осень',
-    description: 'Технологичный беговой силуэт с серебристым металликом и двойными подушками Zoom Air для комфорта на весь день.',
-  },
-  {
-    id: 'nike-dunk-low',
-    category: 'sneakers',
-    brand: 'Nike',
-    title: 'Nike Dunk Low',
-    colorway: 'Grey Fog',
-    price: 1790000,
-    sizes: ['37', '38', '39', '40', '41', '42', '43', '44'],
-    images: [SX('Nike-Dunk-Low-Grey-Fog-Product.jpg')],
-    material: 'Гладкая натуральная кожа, плотная резиновая подошва',
-    season: 'Весна / Лето / Осень',
-    description: 'Минималистичные низкие данки в холодном туманно-сером оттенке Grey Fog — чистая база под любой образ.',
-  },
-  {
-    id: 'nb-9060',
-    category: 'sneakers',
-    brand: 'New Balance',
-    title: 'New Balance 9060',
-    colorway: 'Black Castlerock',
-    price: 2150000,
-    old_price: 2690000,
-    sizes: ['38', '39', '40', '41', '42', '43', '44'],
-    images: [SX('New-Balance-9060-Black-Castlerock-Grey-Product.jpg')],
-    material: 'Замша премиум-класса, дышащая сетка, ABZORB + SBS',
-    season: 'Весна / Осень',
-    description: 'Флагманский футуристичный силуэт в графитово-чёрной гамме Castlerock с объёмной волнистой подошвой двойной плотности.',
-  },
-  {
-    id: 'nb-9060-rain',
-    category: 'sneakers',
-    brand: 'New Balance',
-    title: 'New Balance 9060',
-    colorway: 'Rain Cloud Grey',
-    price: 2290000,
-    sizes: ['38', '39', '40', '41', '42', '43', '44'],
-    images: [SX('New-Balance-9060-Rain-Cloud-Grey-Product.jpg')],
-    material: 'Мягкая серая замша, сетчатый текстиль, амортизация ABZORB',
-    season: 'Весна / Лето / Осень',
-    description: 'Знаковая расцветка Rain Cloud в холодных стальных оттенках с массивной геометрией Y2K и мягкой посадкой.',
-  },
-  {
-    id: 'nb-1906r',
-    category: 'sneakers',
-    brand: 'New Balance',
-    title: 'New Balance 1906R',
-    colorway: 'Triple Black',
-    price: 1990000,
-    sizes: ['39', '40', '41', '42', '43', '44', '45'],
-    images: [SX('New-Balance-1906R-Triple-Black-Product.jpg')],
-    material: 'Синтетический каркас, сетка, амортизация N-ergy',
-    season: 'Весна / Лето / Осень',
-    description: 'Технологичный ретро-раннер в полностью чёрном исполнении с жёсткой фиксацией пятки Heel Web и лёгкой подошвой.',
-  },
-  {
-    id: 'nb-530-silver',
-    category: 'sneakers',
-    brand: 'New Balance',
-    title: 'New Balance 530',
-    colorway: 'White Silver Navy',
-    price: 1590000,
-    sizes: ['36', '37', '38', '39', '40', '41', '42', '43'],
-    images: [SX('New-Balance-530-White-Silver-Navy-Product.jpg')],
-    material: 'Воздушная сетка, серебристые панели, подошва ABZORB',
-    season: 'Весна / Лето',
-    description: 'Ультралёгкая классика 2000-х с серебристыми акцентами — невесомая пара для динамичного городского ритма.',
-  },
-  {
-    id: 'balenciaga-track',
-    category: 'sneakers',
-    brand: 'Balenciaga',
-    title: 'Balenciaga Track',
-    colorway: 'Triple Black',
-    price: 9400000,
-    sizes: ['39', '40', '41', '42', '43', '44'],
-    images: [SX('Balenciaga-Track-Black-Product.jpg')],
-    material: 'Многослойная сетка и нейлон (96 деталей без кожи)',
-    season: 'Демисезон / Осень',
-    description: 'Иконический многослойный силуэт в глубоком чёрном цвете с динамичной архитектурой и агрессивным протектором.',
-  },
-  {
-    id: 'balenciaga-track-grey',
-    category: 'sneakers',
-    brand: 'Balenciaga',
-    title: 'Balenciaga Track',
-    colorway: 'Graphite Grey',
-    price: 9550000,
-    sizes: ['39', '40', '41', '42', '43', '44'],
-    images: [SX('Balenciaga-Track-Grey-Product.jpg')],
-    material: 'Многослойный нейлон, сетка, двухслойная подошва',
-    season: 'Весна / Осень',
-    description: 'Архитектурный дизайн Track в холодной графитово-серой палитре — идеальное сочетание люкса и стритвира.',
-  },
-  {
-    id: 'balenciaga-runner',
-    category: 'sneakers',
-    brand: 'Balenciaga',
-    title: 'Balenciaga Runner',
-    colorway: 'Washed Black',
-    price: 9600000,
-    sizes: ['39', '40', '41', '42', '43', '44'],
-    images: [SX('Balenciaga-Runner-Black-Product.jpg')],
-    material: 'Сетка и полиуретан с фирменной винтажной обработкой',
-    season: 'Демисезон / Весна-Осень',
-    description: 'Деконструированный беговой силуэт в монохромном чёрном цвете с открытыми швами и эффектом ручной сборки.',
-  },
-  {
-    id: 'balenciaga-3xl',
-    category: 'sneakers',
-    brand: 'Balenciaga',
-    title: 'Balenciaga 3XL',
-    colorway: 'Metallic Grey',
-    price: 9800000,
-    sizes: ['39', '40', '41', '42', '43', '44'],
-    images: [SX('Balenciaga-3XL-Grey-Product.jpg')],
-    material: 'Техническая сетка, металлизированные вставки, резина',
-    season: 'Весна / Осень',
-    description: 'Флагманская модель 3XL в стальном графитовом оттенке с фирменной расширенной геометрией подошвы.',
-  },
-  {
-    id: 'adidas-yeezy-onyx',
-    category: 'sneakers',
-    brand: 'Adidas',
-    title: 'Adidas Yeezy Boost 350 V2',
-    colorway: 'Onyx',
-    price: 3290000,
-    sizes: ['38', '39', '40', '41', '42', '43', '44', '45'],
-    images: [SX('adidas-Yeezy-Boost-350-V2-Onyx-Product.jpg')],
-    material: 'Плетёный верх Primeknit, полноразмерная пена Boost',
-    season: 'Весна / Лето / Осень',
-    description: 'Легендарный силуэт в угольно-чёрной расцветке Onyx с бесшовной посадкой и непревзойдённой мягкостью Boost.',
-  },
-  {
-    id: 'adidas-campus-black',
-    category: 'sneakers',
-    brand: 'Adidas',
-    title: 'Adidas Campus 00s',
-    colorway: 'Core Black',
-    price: 1650000,
-    sizes: ['37', '38', '39', '40', '41', '42', '43', '44'],
-    images: [SX('adidas-Campus-00s-Core-Black-Product.jpg')],
-    material: 'Плотная чёрная замша, широкие шнурки, резиновая подошва',
-    season: 'Весна / Осень',
-    description: 'Хит скейт-эстетики 2000-х с объёмным язычком, мягкой чёрной замшей и контрастными белыми полосками.',
-  },
-  {
-    id: 'adidas-samba-og',
-    category: 'sneakers',
-    brand: 'Adidas',
-    title: 'Adidas Samba OG',
-    colorway: 'Cloud White / Core Black',
-    price: 1790000,
-    sizes: ['36', '37', '38', '39', '40', '41', '42', '43', '44'],
-    images: [SX('adidas-Samba-OG-Cloud-White-Core-Black-Product.jpg')],
-    material: 'Гладкая кожа, замшевый T-мысок, подошва Gum',
-    season: 'Весна / Лето / Осень',
-    description: 'Иконический низкопрофильный силуэт с контрастными чёрными полосками и классической подошвой из натурального каучука.',
-  },
-  {
-    id: 'adidas-superstar-black',
-    category: 'sneakers',
-    brand: 'Adidas',
-    title: 'Adidas Superstar',
-    colorway: 'Core Black / White',
-    price: 1690000,
-    sizes: ['37', '38', '39', '40', '41', '42', '43', '44'],
-    images: [SX('adidas-Superstar-Core-Black-Cloud-White-Product.jpg')],
-    material: 'Натуральная кожа, легендарный резиновый мысок shell-toe',
-    season: 'Весна / Осень',
-    description: 'Вневременная классика уличной культуры в контрастной чёрно-белой гамме с износостойкой кожаной основой.',
-  },
-];
-
-let PRODUCTS = DEFAULT_PRODUCTS.map(normalizeProduct);
 
 // Доступные способы оплаты при оформлении заказа
 const PAYMENT_METHODS = [
-  { id: 'card', title: 'Банковская карта' },
-  { id: 'payme', title: 'Payme' },
-  { id: 'click', title: 'Click' },
-  { id: 'cash', title: 'При получении' },
+  { id: 'card', title: 'Банковская карта', short: 'Карта' },
+  { id: 'payme', title: 'Payme', short: 'Payme' },
+  { id: 'click', title: 'Click', short: 'Click' },
+  { id: 'cash', title: 'При получении', short: 'Наличные' },
 ];
 
 // Ключи localStorage для сохранения корзины, отзывов и аккаунта между перезагрузками
@@ -353,7 +137,7 @@ const state = {
   viewMode: 'orbit',
   sizeFilter: '',
   sortBy: 'default',
-  cart: loadStoredArray(STORAGE_KEYS.cart, []).filter((c) => c && typeof c.productId === 'string' && Number(c.qty) > 0 && PRODUCTS.some((p) => p.id === c.productId)),
+  cart: loadStoredArray(STORAGE_KEYS.cart, []).filter((c) => c && typeof c.productId === 'string' && Number(c.qty) > 0),
   selectedId: null,
   selectedSize: '',
   selectedImageIdx: 0,
@@ -380,6 +164,7 @@ let PRODUCT_MAP = new Map(PRODUCTS.map((p) => [p.id, p]));
 const rebuildProductMap = () => { PRODUCT_MAP = new Map(PRODUCTS.map((p) => [p.id, p])); };
 const findProduct = (id) => PRODUCT_MAP.get(id);
 const PRICE_FMT = new Intl.NumberFormat('ru-RU');
+const REDUCED_MOTION_MQ = window.matchMedia('(prefers-reduced-motion: reduce)');
 const formatPrice = (n) => PRICE_FMT.format(n) + ' сум';
 const discountPct = (p) => (p.oldPrice && p.oldPrice > p.price ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0);
 const defaultSize = (sizes) => (sizes.includes('42') ? '42' : (sizes.includes('M') ? 'M' : (sizes[0] || 'One Size')));
@@ -469,8 +254,10 @@ const setModalOpen = (id, open) => { $(id).classList.toggle('hidden', !open); sy
  * - Убирает внешний белый фон, тени под носком/пяткой и фон в арках подошвы.
  * - Сглаживает внешний 1px-контур, чтобы на тёмном фоне не оставалось белой окантовки.
  */
+const cutoutCache = new Map();
 function removeBgOnCanvas(src) {
-  return new Promise((resolve) => {
+  if (cutoutCache.has(src)) return cutoutCache.get(src);
+  const promise = new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
@@ -485,22 +272,22 @@ function removeBgOnCanvas(src) {
         const imgData = ctx.getImageData(0, 0, rw, rh), px = imgData.data, N = rw * rh;
         const BG = 1, SHADOW = 2;
         const mark = new Uint8Array(N), queue = new Int32Array(N);
+        const lumaArr = new Uint8Array(N), chromaArr = new Uint8Array(N), minRgbArr = new Uint8Array(N);
+        for (let p = 0, o = 0; p < N; p++, o += 4) {
+          const r = px[o], g = px[o + 1], b = px[o + 2];
+          const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+          const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+          lumaArr[p] = ((r * 299 + g * 587 + b * 114) / 1000) | 0;
+          chromaArr[p] = mx - mn;
+          minRgbArr[p] = mn;
+        }
         const dx = [1, -1, 0, 0], dy = [0, 0, 1, -1];
-        const luma = (o) => ((px[o] * 299 + px[o + 1] * 587 + px[o + 2] * 114) / 1000) | 0;
-        const chroma = (o) => {
-          const r = px[o], g = px[o + 1], b = px[o + 2];
-          return (r > g ? (r > b ? r : b) : (g > b ? g : b)) - (r < g ? (r < b ? r : b) : (g < b ? g : b));
-        };
-        const minRgb = (o) => {
-          const r = px[o], g = px[o + 1], b = px[o + 2];
-          return r < g ? (r < b ? r : b) : (g < b ? g : b);
-        };
         const step = (a, b) => Math.abs(px[a] - px[b]) + Math.abs(px[a + 1] - px[b + 1]) + Math.abs(px[a + 2] - px[b + 2]);
-        const isWhiteBg = (o) => minRgb(o) >= 244 && chroma(o) <= 10;
+        const isWhiteBg = (p) => minRgbArr[p] >= 244 && chromaArr[p] <= 10;
 
         // Pass 1: flood-fill pure white studio background from image borders
         let head = 0, tail = 0;
-        const seed = (p) => { if (!mark[p] && isWhiteBg(p * 4)) { mark[p] = BG; queue[tail++] = p; } };
+        const seed = (p) => { if (!mark[p] && isWhiteBg(p)) { mark[p] = BG; queue[tail++] = p; } };
         for (let x = 0; x < rw; x++) { seed(x); seed((rh - 1) * rw + x); }
         for (let y = 0; y < rh; y++) { seed(y * rw); seed(y * rw + rw - 1); }
         while (head < tail) {
@@ -510,8 +297,7 @@ function removeBgOnCanvas(src) {
             if (nx < 0 || ny < 0 || nx >= rw || ny >= rh) continue;
             const np = ny * rw + nx;
             if (mark[np]) continue;
-            const no = np * 4;
-            if (isWhiteBg(no) && step(co, no) <= 14) { mark[np] = BG; queue[tail++] = np; }
+            if (isWhiteBg(np) && step(co, np * 4) <= 14) { mark[np] = BG; queue[tail++] = np; }
           }
         }
 
@@ -541,7 +327,7 @@ function removeBgOnCanvas(src) {
             for (let y = yBot; y >= limitTop; y--) {
               const p = y * rw + x;
               if (mark[p] === BG) { yTopBg = y; break; }
-              const o = p * 4, L = luma(o), ch = chroma(o);
+              const L = lumaArr[p], ch = chromaArr[p];
               if (L < minSegL) minSegL = L;
               if (ch > maxSegCh) maxSegCh = ch;
             }
@@ -571,16 +357,16 @@ function removeBgOnCanvas(src) {
             const inLugZone = x >= midArchX0 && x <= lugNotchX1;
             let prevL = 255, troughY = yStart + 1, troughL = 255, yy = yStart;
             for (; yy >= slopeLimitY; yy--) {
-              const p = yy * rw + x, o = p * 4;
+              const p = yy * rw + x;
               if (mark[p]) { troughY = yy; break; }
-              const L = luma(o), ch = chroma(o);
+              const L = lumaArr[p], ch = chromaArr[p];
               if (ch > (L >= 180 ? 34 : 20)) break;
-              const minShadowFloor = (isMidArch && yy - 18 >= 0 && luma(((yy - 18) * rw + x) * 4) >= 170) ? 84 : 95;
+              const minShadowFloor = (isMidArch && yy - 18 >= 0 && lumaArr[(yy - 18) * rw + x] >= 170) ? 84 : 95;
               if (L < minShadowFloor) break;
               if (prevL - L >= 36 && L < 170) {
                 const up2 = Math.max(0, yy - 2), up5 = Math.max(0, yy - 5), up14 = Math.max(0, yy - 14), up24 = Math.max(0, yy - 24);
-                const l2 = luma((up2 * rw + x) * 4), l5 = luma((up5 * rw + x) * 4), l14 = luma((up14 * rw + x) * 4), l24 = luma((up24 * rw + x) * 4);
-                const ch2 = chroma((up2 * rw + x) * 4);
+                const l2 = lumaArr[up2 * rw + x], l5 = lumaArr[up5 * rw + x], l14 = lumaArr[up14 * rw + x], l24 = lumaArr[up24 * rw + x];
+                const ch2 = chromaArr[up2 * rw + x];
                 if ((l2 < 175 && l5 < L + 14 && l14 < 190 && l24 < 225) || ch2 > 20) break;
               }
               if (L > troughL + 3) break;
@@ -596,7 +382,7 @@ function removeBgOnCanvas(src) {
                 const sp = sy * rw + x;
                 if (mark[sp] === BG) { confirmY = sy; break; }
                 if (mark[sp] === SHADOW) break;
-                const so = sp * 4, sL = luma(so), sCh = chroma(so);
+                const sL = lumaArr[sp], sCh = chromaArr[sp];
                 const rebound = peakL - troughL;
 
                 if (sy >= troughY - 9 && peakL < 192 && sL < 96 && troughL - sL >= 24) {
@@ -609,15 +395,15 @@ function removeBgOnCanvas(src) {
                   for (let ay = sy; ay >= checkLim; ay--) {
                     const ap = ay * rw + x;
                     if (mark[ap]) break;
-                    const ao = ap * 4, aL = luma(ao), aCh = chroma(ao);
+                    const aL = lumaArr[ap], aCh = chromaArr[ap];
                     if (aL >= 244 && aCh <= 10) whiteRows++;
-                    if (minRgb(ao) >= 253 && aCh <= 2) { pureRows++; pureMidY = ay; }
+                    if (minRgbArr[ap] >= 253 && aCh <= 2) { pureRows++; pureMidY = ay; }
                     if (isMidArch) {
                       if (whiteRows >= 2 && (runMaxL - aL >= 45 || aCh >= 16 || aL < 115)) { archTop = ay + 1; break; }
                     } else if (troughL < 185 && pureRows >= 6 && aL < 80) {
                       let darkL = false, darkR = false;
-                      for (let d = 1; d <= maxLugHalfWidth && x - d >= 0; d++) if (luma((pureMidY * rw + x - d) * 4) < 95) { darkL = true; break; }
-                      for (let d = 1; d <= maxLugHalfWidth && x + d < rw; d++) if (luma((pureMidY * rw + x + d) * 4) < 95) { darkR = true; break; }
+                      for (let d = 1; d <= maxLugHalfWidth && x - d >= 0; d++) if (lumaArr[pureMidY * rw + x - d] < 95) { darkL = true; break; }
+                      for (let d = 1; d <= maxLugHalfWidth && x + d < rw; d++) if (lumaArr[pureMidY * rw + x + d] < 95) { darkR = true; break; }
                       if (darkL && darkR) archTop = ay + 1;
                       break;
                     }
@@ -627,9 +413,9 @@ function removeBgOnCanvas(src) {
                 }
 
                 if (sy >= shadedCeilLimitY) {
-                  const up1O = (Math.max(0, sy - 1) * rw + x) * 4, up2O = (Math.max(0, sy - 2) * rw + x) * 4;
-                  const minAboveL = Math.min(sL, luma(up1O), luma(up2O));
-                  const maxAboveCh = Math.max(sCh, chroma(up1O), chroma(up2O));
+                  const up1P = Math.max(0, sy - 1) * rw + x, up2P = Math.max(0, sy - 2) * rw + x;
+                  const minAboveL = Math.min(sL, lumaArr[up1P], lumaArr[up2P]);
+                  const maxAboveCh = Math.max(sCh, chromaArr[up1P], chromaArr[up2P]);
 
                   if (sL < 108 && rebound >= 4 && peakL - sL >= 28) { confirmY = sy + 1; break; }
                   if (sCh >= 19 && rebound >= 5 && (peakL - sL >= 18 || sCh >= 45 || sL < 168)) { confirmY = sy + 1; break; }
@@ -641,7 +427,7 @@ function removeBgOnCanvas(src) {
                   }
                 }
 
-                const minGapL = (isMidArch && sy - 16 >= 0 && luma(((sy - 16) * rw + x) * 4) >= 170) ? 84 : 96;
+                const minGapL = (isMidArch && sy - 16 >= 0 && lumaArr[(sy - 16) * rw + x] >= 170) ? 84 : 96;
                 if (sCh > 20 || sL < minGapL) break;
                 if (sL < troughL - 6) break;
                 if (sL >= 125 && sL <= 170 && sCh >= 8) greyRubberCount++;
@@ -683,7 +469,7 @@ function removeBgOnCanvas(src) {
                   if (mark[sp] === BG) { cutTop = sy + 1; break; }
                   if (mark[sp] === SHADOW) break;
 
-                  const so = sp * 4, sL = luma(so), sCh = chroma(so);
+                  const sL = lumaArr[sp], sCh = chromaArr[sp];
                   if (sy < yBot) {
                     if (sL < 108 && segMaxL >= 120 && segMaxL - sL >= 24) { cutTop = sy + 1; break; }
                     if (segMaxCh <= 20 && sCh >= 19 && (segMaxL - sL >= 20 || sCh >= 42)) { cutTop = sy + 1; break; }
@@ -715,7 +501,7 @@ function removeBgOnCanvas(src) {
               for (let x = minX + 1; x < maxX - 1; x++) {
                 const p = y * rw + x;
                 if (mark[p] || !mark[p + rw]) continue;
-                const o = p * 4, L = luma(o), ch = chroma(o);
+                const L = lumaArr[p], ch = chromaArr[p];
                 if (L < 110 || ch > 48) continue;
                 let leftDist = -1, rightDist = -1;
                 for (let d = 1; d <= 9 && x - d >= 0; d++) if (mark[p - d]) { leftDist = d; break; }
@@ -742,14 +528,14 @@ function removeBgOnCanvas(src) {
                   touchesBg = true;
                   if (mark[np] === SHADOW) {
                     touchesShadow = true;
-                    const nl = luma(np * 4);
+                    const nl = lumaArr[np];
                     if (nl < adjBgL) adjBgL = nl;
                   }
                 }
               }
             }
             if (touchesBg) {
-              const L = luma(o);
+              const L = lumaArr[p];
               let best = -1, bestL = L;
               for (let oy = -2; oy <= 2; oy++) {
                 for (let ox = -2; ox <= 2; ox++) {
@@ -757,7 +543,7 @@ function removeBgOnCanvas(src) {
                   if (nx < 0 || ny < 0 || nx >= rw || ny >= rh) continue;
                   const np = ny * rw + nx;
                   if (mark[np]) continue;
-                  const nl = luma(np * 4);
+                  const nl = lumaArr[np];
                   if (nl < bestL) { bestL = nl; best = np * 4; }
                 }
               }
@@ -772,7 +558,7 @@ function removeBgOnCanvas(src) {
                 const a = Math.max(0.08, Math.min(1, (255 - L) / Math.max(1, 255 - bestL)));
                 out[o] = px[best]; out[o + 1] = px[best + 1]; out[o + 2] = px[best + 2];
                 out[o + 3] = Math.round(a * 255);
-              } else if (L >= 242 && chroma(o) <= 10) {
+              } else if (L >= 242 && chromaArr[p] <= 10) {
                 out[o + 3] = 85;
               }
             }
@@ -780,29 +566,35 @@ function removeBgOnCanvas(src) {
           }
         }
 
-        if (bx1 <= bx0 || by1 <= by0) return resolve(src);
+        if (bx1 <= bx0 || by1 <= by0) { canvas.width = 0; canvas.height = 0; return resolve(src); }
         ctx.putImageData(new ImageData(out, rw, rh), 0, 0);
         const cw = bx1 - bx0 + 1, ch = by1 - by0 + 1, pad = Math.max(8, Math.round(Math.max(cw, ch) * 0.05));
         const res = document.createElement('canvas');
         res.width = cw + pad * 2; res.height = ch + pad * 2;
         res.getContext('2d').drawImage(canvas, bx0, by0, cw, ch, pad, pad, cw, ch);
+        canvas.width = 0; canvas.height = 0;
+        const done = (url) => { res.width = 0; res.height = 0; resolve(url); };
         if (res.toBlob) {
           res.toBlob((blob) => {
-            if (blob) return resolve(URL.createObjectURL(blob));
-            res.toBlob((pngBlob) => resolve(pngBlob ? URL.createObjectURL(pngBlob) : src), 'image/png');
+            if (blob) return done(URL.createObjectURL(blob));
+            res.toBlob((pngBlob) => done(pngBlob ? URL.createObjectURL(pngBlob) : src), 'image/png');
           }, 'image/webp', 0.92);
         } else {
-          resolve(res.toDataURL('image/png'));
+          done(res.toDataURL('image/png'));
         }
       } catch { resolve(src); }
     };
     img.onerror = () => resolve(src);
     img.src = src;
   });
+  cutoutCache.set(src, promise);
+  return promise;
 }
 
 // Фоновая поочерёдная очистка фото кроссовок (только студийных фото StockX) в свободное время браузера
+let cutoutRunId = 0;
 function initTransparentCutouts() {
+  const runId = ++cutoutRunId;
   const scheduleIdle = window.requestIdleCallback
     ? (fn) => window.requestIdleCallback(fn, { timeout: 600 })
     : (fn) => setTimeout(fn, 60);
@@ -818,13 +610,17 @@ function initTransparentCutouts() {
   }
   let idx = 0;
   const prefetch = (i) => {
-    if (i < order.length) { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = order[i].image; }
+    if (i < order.length && !cutoutCache.has(order[i].image)) {
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.src = order[i].image;
+    }
   };
   function next() {
-    if (idx >= order.length) return;
+    if (runId !== cutoutRunId || idx >= order.length) return;
     const p = order[idx++];
+    const wasCached = cutoutCache.has(p.image);
     prefetch(idx);
     removeBgOnCanvas(p.image).then((cleanUrl) => {
+      if (runId !== cutoutRunId) return;
       p.image = cleanUrl;
       if (p.images.length) p.images[0] = cleanUrl;
       p.cutoutReady = true;
@@ -832,7 +628,8 @@ function initTransparentCutouts() {
         el.src = cleanUrl;
         el.classList.remove('opacity-0');
       });
-      scheduleIdle(next);
+      if (wasCached) next();
+      else scheduleIdle(next);
     });
   }
   scheduleIdle(next);
@@ -896,7 +693,7 @@ function openProductModal(id, sourceEl = null) {
   clearFlyGhost();
   const seq = ++productModalAnimSeq;
   const modal = $('product-modal'), panel = modal.querySelector('.modal-panel');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion = REDUCED_MOTION_MQ.matches;
   const srcRect = sourceEl && !reducedMotion ? sourceEl.getBoundingClientRect() : null;
   const canFly = Boolean(srcRect && srcRect.width > 12 && srcRect.height > 12);
 
@@ -968,7 +765,7 @@ function closeProductModal() {
   state.selectedId = null;
   modal.classList.remove('is-open');
   syncBodyScrollLock();
-  const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350;
+  const delay = REDUCED_MOTION_MQ.matches ? 0 : 350;
   productModalCloseTimer = setTimeout(() => {
     if (seq === productModalAnimSeq) modal.classList.add('hidden');
   }, delay);
@@ -982,13 +779,12 @@ function renderProductModal(animate = false) {
   const pct = discountPct(p), rating = productRating(p.id), reviews = state.sneakerReviews.filter((r) => r.productId === p.id), body = $('product-modal-body');
   const activeImg = p.images[state.selectedImageIdx] || p.image;
   const isSneakers = p.category === 'sneakers';
-  const catLabel = CATEGORY_LABELS[p.category] || '';
   const thumbsHtml = p.images.length > 1
-    ? `<div class="mt-3 flex flex-wrap items-center justify-center gap-2">${p.images.map((src, i) => `<button type="button" data-modal-thumb="${i}" aria-label="Фото ${i + 1}" class="h-12 w-12 overflow-hidden rounded-lg border ${i === state.selectedImageIdx ? 'border-primary ring-1 ring-primary' : 'border-border/60 opacity-70 hover:opacity-100'} bg-background p-1 transition-all"><img src="${escapeHtml(src)}" alt="" class="h-full w-full object-contain" /></button>`).join('')}</div>`
+    ? `<div class="mt-3 flex flex-wrap items-center justify-center gap-2">${p.images.map((src, i) => `<button type="button" data-modal-thumb="${i}" aria-label="Фото ${i + 1}" class="h-12 w-12 overflow-hidden rounded-lg border ${i === state.selectedImageIdx ? 'border-primary ring-1 ring-primary' : 'border-border/60 opacity-70 hover:opacity-100'} bg-background p-1 transition-all"><img src="${escapeHtml(src)}" alt="" decoding="async" class="h-full w-full object-contain" /></button>`).join('')}</div>`
     : '';
   body.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2">
     <div class="sneaker-stage flex flex-col items-center justify-center p-6 sm:p-8">
-      <img src="${escapeHtml(activeImg)}" ${state.selectedImageIdx === 0 ? `data-sneaker-id="${p.id}"` : ''} alt="${escapeHtml(p.title)}" class="sneaker-cutout-img max-h-64 max-w-full object-contain sm:max-h-80" />
+      <img id="modal-main-img" src="${escapeHtml(activeImg)}" ${state.selectedImageIdx === 0 ? `data-sneaker-id="${p.id}"` : ''} alt="${escapeHtml(p.title)}" decoding="async" class="sneaker-cutout-img max-h-64 max-w-full object-contain sm:max-h-80" />
       ${thumbsHtml}
     </div>
     <div class="${animate ? 'modal-desc-stagger ' : ''}space-y-4 p-4 sm:p-6">
@@ -1020,30 +816,90 @@ function renderProductModal(animate = false) {
       ${reviews.length ? `<div class="border-t border-border pt-4"><h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Отзывы о модели (${reviews.length})</h4><div class="space-y-2 max-h-36 overflow-y-auto pr-1">${reviews.map((r) => `<div class="rounded-xl bg-background p-3 text-xs"><div class="flex justify-between font-bold text-foreground"><span>${escapeHtml(r.author)}</span><span>${'★'.repeat(r.rating)}</span></div><p class="mt-1 text-secondary-foreground">${escapeHtml(r.text)}</p></div>`).join('')}</div></div>` : ''}
     </div>
   </div>`;
-  body.querySelectorAll('[data-size]').forEach((btn) => btn.addEventListener('click', () => { state.selectedSize = btn.dataset.size; renderProductModal(false); }));
-  body.querySelectorAll('[data-modal-thumb]').forEach((btn) => btn.addEventListener('click', () => { state.selectedImageIdx = Number(btn.dataset.modalThumb); renderProductModal(false); }));
-  $('toggle-size-guide')?.addEventListener('click', (e) => {
+}
+
+// Делегирование событий внутри карточки товара (без пересоздания DOM при смене размера/фото)
+$('product-modal-body')?.addEventListener('click', (e) => {
+  const p = findProduct(state.selectedId);
+  if (!p) return;
+  const sizeBtn = e.target.closest('[data-size]');
+  if (sizeBtn) {
+    state.selectedSize = sizeBtn.dataset.size;
+    $('product-modal-body').querySelectorAll('[data-size]').forEach((btn) => {
+      const active = btn.dataset.size === state.selectedSize;
+      btn.className = `btn-dynamic ${active ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-border-strong'} rounded-lg border px-3 py-1.5 text-sm font-bold`;
+    });
+    return;
+  }
+  const thumbBtn = e.target.closest('[data-modal-thumb]');
+  if (thumbBtn) {
+    state.selectedImageIdx = Number(thumbBtn.dataset.modalThumb);
+    const mainImg = $('modal-main-img');
+    if (mainImg) {
+      mainImg.src = p.images[state.selectedImageIdx] || p.image;
+      if (state.selectedImageIdx === 0) mainImg.dataset.sneakerId = p.id;
+      else mainImg.removeAttribute('data-sneaker-id');
+    }
+    $('product-modal-body').querySelectorAll('[data-modal-thumb]').forEach((btn, i) => {
+      btn.className = `h-12 w-12 overflow-hidden rounded-lg border ${i === state.selectedImageIdx ? 'border-primary ring-1 ring-primary' : 'border-border/60 opacity-70 hover:opacity-100'} bg-background p-1 transition-all`;
+    });
+    return;
+  }
+  const guideBtn = e.target.closest('#toggle-size-guide');
+  if (guideBtn) {
     const panel = $('size-guide-panel');
-    const expanded = !panel.classList.toggle('hidden');
-    e.currentTarget.setAttribute('aria-expanded', String(expanded));
-  });
-  $('modal-add-btn').addEventListener('click', () => {
-    if (!p.inStock) return;
+    if (panel) guideBtn.setAttribute('aria-expanded', String(!panel.classList.toggle('hidden')));
+    return;
+  }
+  if (e.target.closest('#modal-add-btn') && p.inStock) {
     addToCart(p.id, state.selectedSize);
     closeProductModal();
-  });
-}
+  }
+});
 
 // Выдвижная корзина: список товаров, изменение количества, удаление и переход к оплате
 const openCartDrawer = () => { renderCartDrawer(); setModalOpen('cart-drawer', true); };
 const closeCartDrawer = () => setModalOpen('cart-drawer', false);
+
+function removeCartRow(idx) {
+  const row = $('cart-items-body')?.querySelector(`[data-cart-row="${idx}"]`);
+  if (!row || REDUCED_MOTION_MQ.matches) {
+    state.cart.splice(idx, 1); saveStored(STORAGE_KEYS.cart, state.cart); renderCartBadge(); renderCartDrawer(); return;
+  }
+  if (row.classList.contains('cart-row-exit')) return;
+  row.classList.add('cart-row-exit');
+  setTimeout(() => { state.cart.splice(idx, 1); saveStored(STORAGE_KEYS.cart, state.cart); renderCartBadge(); renderCartDrawer({ idx: -1, delta: -1 }); }, 230);
+}
+
+$('cart-items-body')?.addEventListener('click', (e) => {
+  if (e.target.closest('#cart-go-catalog')) {
+    closeCartDrawer();
+    $('spin-shutter')?.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  const qtyBtn = e.target.closest('[data-qty-idx]');
+  if (qtyBtn) {
+    const idx = Number(qtyBtn.dataset.qtyIdx), delta = Number(qtyBtn.dataset.delta);
+    if (!state.cart[idx]) return;
+    if (state.cart[idx].qty + delta <= 0) { removeCartRow(idx); return; }
+    state.cart[idx].qty += delta;
+    saveStored(STORAGE_KEYS.cart, state.cart);
+    renderCartBadge(); renderCartDrawer({ idx, delta });
+    return;
+  }
+  const remBtn = e.target.closest('[data-remove-idx]');
+  if (remBtn) removeCartRow(Number(remBtn.dataset.removeIdx));
+});
+
+$('cart-footer')?.addEventListener('click', (e) => {
+  if (e.target.closest('#checkout-btn')) { closeCartDrawer(); openCheckoutModal(); }
+});
 
 function renderCartDrawer(animMeta = null) {
   const body = $('cart-items-body'), footer = $('cart-footer');
   if (!state.cart.length) {
     body.innerHTML = `<div class="flex h-full flex-col items-center justify-center text-center"><p class="text-base font-bold text-foreground">Корзина пуста</p><p class="mt-1 text-sm text-muted-foreground">Выберите понравившуюся пару в коллекции.</p><button id="cart-go-catalog" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Перейти к коллекции</button></div>`;
     footer.innerHTML = '';
-    $('cart-go-catalog').addEventListener('click', () => { closeCartDrawer(); $('spin-shutter')?.scrollIntoView({ behavior: 'smooth' }); });
     return;
   }
 
@@ -1055,7 +911,7 @@ function renderCartDrawer(animMeta = null) {
     const isUpdated = animMeta && animMeta.idx === idx;
     const qtyAnim = isUpdated ? (animMeta.delta > 0 ? ' qty-bump-up' : ' qty-bump-down') : '';
     return `<div data-cart-row="${idx}" class="cart-row-item${isUpdated ? ' cart-row-flash' : ''} flex gap-3 rounded-xl border border-slate-400/15 bg-white/[0.03] p-2.5 sm:p-3">
-      <img src="${p.image}" data-sneaker-id="${p.id}" alt="${p.name}" class="h-16 w-20 shrink-0 rounded-lg bg-gradient-to-b from-slate-700/35 to-slate-900/80 object-contain p-1.5 drop-shadow-md sm:h-20 sm:w-24" />
+      <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" decoding="async" class="h-16 w-20 shrink-0 rounded-lg bg-gradient-to-b from-slate-700/35 to-slate-900/80 object-contain p-1.5 drop-shadow-md sm:h-20 sm:w-24" />
       <div class="flex flex-1 flex-col justify-between min-w-0">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0"><p class="truncate text-sm font-bold text-primary">${escapeHtml(p.title)}</p><p class="text-xs text-muted-foreground">Размер: ${escapeHtml(formatSizeLabel(item.size, p.category))}</p></div>
@@ -1072,24 +928,6 @@ function renderCartDrawer(animMeta = null) {
   }).join('')}</div>`;
 
   footer.innerHTML = `<div class="flex items-center justify-between text-base font-black text-primary mb-3"><span>Итого</span><span class="${animMeta ? 'price-pulse' : ''}">${formatPrice(total)}</span></div><button id="checkout-btn" type="button" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">Перейти к оплате</button><p class="mt-2.5 text-center text-[11px] text-muted-foreground">Карта (Uzcard / Humo / Visa / MC), Payme, Click или при получении</p>`;
-  const removeCartRow = (idx) => {
-    const row = body.querySelector(`[data-cart-row="${idx}"]`);
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!row || reduced) { state.cart.splice(idx, 1); saveStored(STORAGE_KEYS.cart, state.cart); renderCartBadge(); renderCartDrawer(); return; }
-    if (row.classList.contains('cart-row-exit')) return;
-    row.classList.add('cart-row-exit');
-    setTimeout(() => { state.cart.splice(idx, 1); saveStored(STORAGE_KEYS.cart, state.cart); renderCartBadge(); renderCartDrawer({ idx: -1, delta: -1 }); }, 230);
-  };
-  body.querySelectorAll('[data-qty-idx]').forEach((btn) => btn.addEventListener('click', () => {
-    const idx = Number(btn.dataset.qtyIdx), delta = Number(btn.dataset.delta);
-    if (!state.cart[idx]) return;
-    if (state.cart[idx].qty + delta <= 0) { removeCartRow(idx); return; }
-    state.cart[idx].qty += delta;
-    saveStored(STORAGE_KEYS.cart, state.cart);
-    renderCartBadge(); renderCartDrawer({ idx, delta });
-  }));
-  body.querySelectorAll('[data-remove-idx]').forEach((btn) => btn.addEventListener('click', () => removeCartRow(Number(btn.dataset.removeIdx))));
-  $('checkout-btn').addEventListener('click', () => { closeCartDrawer(); openCheckoutModal(); });
 }
 
 // Подсчёт суммы заказа и управление окном оформления
@@ -1148,7 +986,6 @@ function renderCheckoutModal() {
 
   const subtotal = cartSubtotal(), discount = Math.round(subtotal * state.promoDiscount), total = Math.max(0, subtotal - discount);
   const totalQty = state.cart.reduce((s, i) => s + i.qty, 0), isCash = state.paymentMethod === 'cash';
-  const shortPayTitle = { card: 'Карта', payme: 'Payme', click: 'Click', cash: 'Наличные' };
 
   body.innerHTML = `<form id="checkout-form" class="space-y-4">
     <div class="rounded-xl border border-border bg-background px-3.5 py-3">
@@ -1180,7 +1017,7 @@ function renderCheckoutModal() {
     <div>
       <div class="grid grid-cols-2 gap-2">${PAYMENT_METHODS.map((m) => {
         const active = m.id === state.paymentMethod;
-        return `<button type="button" data-pay-method="${m.id}" aria-pressed="${active}" class="btn-dynamic ${active ? 'border-primary bg-muted/70 text-primary ring-1 ring-primary' : 'border-border bg-card text-secondary-foreground hover:border-border-strong'} rounded-xl border px-3 py-2.5 text-center text-xs font-bold">${shortPayTitle[m.id] || m.title}</button>`;
+        return `<button type="button" data-pay-method="${m.id}" aria-pressed="${active}" class="btn-dynamic ${active ? 'border-primary bg-muted/70 text-primary ring-1 ring-primary' : 'border-border bg-card text-secondary-foreground hover:border-border-strong'} rounded-xl border px-3 py-2.5 text-center text-xs font-bold">${m.short || m.title}</button>`;
       }).join('')}</div>
       ${renderPaymentDetailsHtml()}
     </div>
@@ -1262,6 +1099,17 @@ function renderStoreReviews() {
 }
 
 // Отрисовка каталога в режиме сетки (карточки с ценой, скидкой и кнопками)
+$('catalog-grid')?.addEventListener('click', (e) => {
+  if (e.target.closest('#grid-reset-btn')) { resetAllFilters(); return; }
+  const openBtn = e.target.closest('[data-grid-open]');
+  if (openBtn) { openProductModal(openBtn.dataset.gridOpen, openBtn.closest('article')?.querySelector('img')); return; }
+  const addBtn = e.target.closest('[data-grid-add]');
+  if (addBtn) {
+    const p = findProduct(addBtn.dataset.gridAdd);
+    if (p && p.inStock) addToCart(p.id, state.sizeFilter && p.sizes.includes(state.sizeFilter) ? state.sizeFilter : defaultSize(p.sizes));
+  }
+});
+
 function renderCatalogGrid() {
   const grid = $('catalog-grid'), countEl = $('catalog-grid-count');
   if (!grid) return;
@@ -1273,7 +1121,6 @@ function renderCatalogGrid() {
       <p class="mt-1 text-xs text-slate-400 sm:text-sm">Попробуйте изменить категорию, бренд, размер или сбросить поиск.</p>
       <button id="grid-reset-btn" type="button" class="btn-dynamic mt-4 rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Показать все товары</button>
     </div>`;
-    $('grid-reset-btn')?.addEventListener('click', resetAllFilters);
     return;
   }
   grid.innerHTML = items.map((p) => {
@@ -1282,7 +1129,7 @@ function renderCatalogGrid() {
       <button type="button" data-grid-open="${p.id}" class="sneaker-stage relative flex h-44 w-full items-center justify-center p-5 text-left">
         ${!p.inStock ? `<span class="absolute left-3 top-3 rounded-full border border-rose-500/30 bg-rose-950/80 px-2 py-0.5 text-[10px] font-bold text-rose-200">Нет в наличии</span>` : (pct > 0 ? `<span class="absolute left-3 top-3 rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">-${pct}%</span>` : '')}
         <span class="absolute right-3 top-3 rounded-full border border-slate-400/20 bg-[#0e1015]/80 px-2 py-0.5 text-[10px] font-bold text-slate-200">★ ${rating.avg}</span>
-        <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" loading="lazy" class="sneaker-cutout-img max-h-full max-w-full object-contain" />
+        <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" class="sneaker-cutout-img max-h-full max-w-full object-contain" />
       </button>
       <div class="flex flex-1 flex-col justify-between gap-3 p-4">
         <div class="min-w-0">
@@ -1302,11 +1149,6 @@ function renderCatalogGrid() {
       </div>
     </article>`;
   }).join('');
-  grid.querySelectorAll('[data-grid-open]').forEach((btn) => btn.addEventListener('click', () => openProductModal(btn.dataset.gridOpen, btn.closest('article')?.querySelector('img'))));
-  grid.querySelectorAll('[data-grid-add]').forEach((btn) => btn.addEventListener('click', () => {
-    const p = findProduct(btn.dataset.gridAdd);
-    if (p && p.inStock) addToCart(p.id, state.sizeFilter && p.sizes.includes(state.sizeFilter) ? state.sizeFilter : defaultSize(p.sizes));
-  }));
 }
 
 // Переключение между режимами витрины «Орбита» и «Сетка»
@@ -1354,6 +1196,35 @@ function syncCategoryTabs() {
   });
 }
 
+const CLOTHES_FILTER_TYPES = [
+  { id: 'all', label: 'Все типы' },
+  { id: 'hoodies', label: 'Худи' },
+  { id: 'tshirts', label: 'Футболки' },
+  { id: 'pants', label: 'Штаны' },
+  { id: 'jackets', label: 'Куртки' },
+];
+
+$('brand-filter-bar')?.addEventListener('click', (e) => {
+  const clothesBtn = e.target.closest('[data-clothes-type]');
+  if (clothesBtn) {
+    if (state.clothesType === clothesBtn.dataset.clothesType) return;
+    state.clothesType = clothesBtn.dataset.clothesType;
+    $('brand-filter-bar').querySelectorAll('[data-clothes-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.clothesType === state.clothesType)));
+    syncSizeFilterOptions();
+    spinShutterApi?.refresh();
+    if (state.viewMode === 'grid') renderCatalogGrid();
+    return;
+  }
+  const brandBtn = e.target.closest('[data-shutter-brand]');
+  if (brandBtn) {
+    if (state.brand === brandBtn.dataset.shutterBrand) return;
+    state.brand = brandBtn.dataset.shutterBrand;
+    syncSizeFilterOptions();
+    spinShutterApi?.refresh();
+    if (state.viewMode === 'grid') renderCatalogGrid();
+  }
+});
+
 function renderBrandFilters() {
   const bar = $('brand-filter-bar');
   if (!bar) return;
@@ -1363,44 +1234,17 @@ function renderBrandFilters() {
     return;
   }
   bar.classList.remove('hidden');
-  const inCategory = PRODUCTS.filter((p) => matchesCategoryTab(p, state.categoryTab));
   const cls = 'shutter-brand-block btn-dynamic inline-flex h-8 items-center rounded-full border border-slate-400/20 bg-[#161a22]/60 px-3.5 text-[11px] font-bold uppercase tracking-wider text-slate-300 backdrop-blur-md hover:border-slate-200/50 hover:text-white';
 
   if (state.categoryTab === 'clothes') {
-    const types = [
-      { id: 'all', label: 'Все типы' },
-      { id: 'hoodies', label: 'Худи' },
-      { id: 'tshirts', label: 'Футболки' },
-      { id: 'pants', label: 'Штаны' },
-      { id: 'jackets', label: 'Куртки' },
-    ];
-    bar.innerHTML = types.map((t) => `<button type="button" data-clothes-type="${t.id}" aria-pressed="${state.clothesType === t.id}" class="${cls}">${t.label}</button>`).join('');
-
-    bar.querySelectorAll('[data-clothes-type]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (state.clothesType === btn.dataset.clothesType) return;
-        state.clothesType = btn.dataset.clothesType;
-        renderBrandFilters();
-        syncSizeFilterOptions();
-        spinShutterApi?.refresh();
-        if (state.viewMode === 'grid') renderCatalogGrid();
-      });
-    });
+    bar.innerHTML = CLOTHES_FILTER_TYPES.map((t) => `<button type="button" data-clothes-type="${t.id}" aria-pressed="${state.clothesType === t.id}" class="${cls}">${t.label}</button>`).join('');
     return;
   }
 
+  const inCategory = PRODUCTS.filter((p) => matchesCategoryTab(p, state.categoryTab));
   const brands = Array.from(new Set(inCategory.map((p) => p.brand).filter(Boolean)));
   if (state.brand !== 'Все' && !brands.includes(state.brand)) state.brand = 'Все';
-  bar.innerHTML = [`Все`, ...brands].map((b) => `<button type="button" data-shutter-brand="${escapeHtml(b)}" aria-pressed="${state.brand === b}" class="${cls}">${b === 'Все' ? 'Все бренды' : escapeHtml(b)}</button>`).join('');
-  bar.querySelectorAll('[data-shutter-brand]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (state.brand === btn.dataset.shutterBrand) return;
-      state.brand = btn.dataset.shutterBrand;
-      syncSizeFilterOptions();
-      spinShutterApi?.refresh();
-      if (state.viewMode === 'grid') renderCatalogGrid();
-    });
-  });
+  bar.innerHTML = ['Все', ...brands].map((b) => `<button type="button" data-shutter-brand="${escapeHtml(b)}" aria-pressed="${state.brand === b}" class="${cls}">${b === 'Все' ? 'Все бренды' : escapeHtml(b)}</button>`).join('');
 }
 
 function syncSizeFilterOptions() {
@@ -1477,10 +1321,10 @@ $('store-review-form').addEventListener('submit', (e) => {
 // 3D-орбитальная витрина товаров: свайп мышью/пальцем, колесо, стрелки клавиатуры и плавная инерция
 function initSpinShutter() {
   const stage = $('spin-shutter-stage'), ring = $('spin-shutter-ring'), readout = $('shutter-readout');
-  if (!stage || !ring || !PRODUCTS.length) return;
+  if (!stage || !ring) return;
 
-  let items = [], n = 0, step = 0, cards = [];
-  let angle = 0, targetAngle = 0, dragging = false, dragStartX = 0, dragStartAngle = 0, dragMoved = false, focusedIdx = 0, needsLayout = true;
+  let items = [], n = 0, step = 0, cards = [], stageW = 900, stageH = 400;
+  let angle = 0, targetAngle = 0, dragging = false, dragStartX = 0, dragStartAngle = 0, dragMoved = false, focusedIdx = -1, needsLayout = true;
   let rafId = 0, lastTime = 0;
   const syncBrandBtn = () => document.querySelectorAll('[data-shutter-brand]').forEach((btn) => btn.setAttribute('aria-pressed', String(state.brand === btn.dataset.shutterBrand)));
   const scheduleTick = () => {
@@ -1492,6 +1336,7 @@ function initSpinShutter() {
 
   function updateReadout(idx) {
     if (!n) return;
+    const prevIdx = focusedIdx;
     focusedIdx = ((idx % n) + n) % n;
     const p = items[focusedIdx], pct = discountPct(p);
     $('shutter-meta').textContent = formatProductMeta(p);
@@ -1502,7 +1347,8 @@ function initSpinShutter() {
       addBtn.disabled = !p.inStock;
       addBtn.textContent = p.inStock ? 'В корзину' : 'Нет в наличии';
     }
-    cards.forEach((c, i) => c.classList.toggle('is-focused', i === focusedIdx));
+    if (prevIdx >= 0 && prevIdx !== focusedIdx && cards[prevIdx]) cards[prevIdx].classList.remove('is-focused');
+    if (cards[focusedIdx]) cards[focusedIdx].classList.add('is-focused');
   }
 
   function focusIndex(idx) {
@@ -1516,37 +1362,40 @@ function initSpinShutter() {
     scheduleTick();
   }
 
+  ring.addEventListener('click', (e) => {
+    if (e.target.closest('#shutter-reset-btn')) { resetAllFilters(); return; }
+    const card = e.target.closest('.shutter-card');
+    if (!card || dragMoved) return;
+    const i = Number(card.dataset.shutterIdx);
+    if (i === focusedIdx) openProductModal(items[i].id, card.querySelector('img'));
+    else focusIndex(i);
+  });
+
   function rebuildRing(animate = true) {
     items = getFilteredProducts(false);
     n = items.length;
     step = n ? (Math.PI * 2) / n : 0;
-    angle = 0; targetAngle = 0; focusedIdx = 0; needsLayout = true;
+    angle = 0; targetAngle = 0; focusedIdx = -1; needsLayout = true;
 
     if (!n) {
       cards = [];
       if (readout) readout.classList.add('hidden');
-      ring.innerHTML = `<div class="flex h-full flex-col items-center justify-center px-6 text-center">
+      ring.innerHTML = !catalogLoaded
+        ? `<div class="flex h-full flex-col items-center justify-center px-6 text-center"><p class="text-xs font-semibold uppercase tracking-widest text-slate-400">Загрузка каталога...</p></div>`
+        : `<div class="flex h-full flex-col items-center justify-center px-6 text-center">
         <p class="font-display text-base font-extrabold uppercase text-slate-100">По вашему запросу ничего не найдено</p>
         <p class="mt-1 text-xs text-slate-400 sm:text-sm">Попробуйте выбрать другую категорию, бренд или сбросить поиск.</p>
         <button id="shutter-reset-btn" type="button" class="btn-dynamic mt-4 rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Показать все товары</button>
       </div>`;
-      $('shutter-reset-btn')?.addEventListener('click', resetAllFilters);
       return;
     }
 
     if (readout) readout.classList.toggle('hidden', state.viewMode === 'grid');
     ring.innerHTML = items.map((p, i) => `
       <button type="button" data-shutter-idx="${i}" aria-label="${escapeHtml(p.title)} ${escapeHtml(p.colorway || '')}" class="shutter-card">
-        <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" draggable="false" class="sneaker-cutout-img max-h-full max-w-full object-contain pointer-events-none" />
+        <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" decoding="async" draggable="false" class="sneaker-cutout-img max-h-full max-w-full object-contain pointer-events-none" />
       </button>`).join('');
     cards = Array.from(ring.querySelectorAll('.shutter-card'));
-    cards.forEach((card, i) => {
-      card.addEventListener('click', () => {
-        if (dragMoved) return;
-        if (i === focusedIdx) openProductModal(items[i].id, card.querySelector('img'));
-        else focusIndex(i);
-      });
-    });
 
     if (animate) { ring.classList.remove('shutter-ring-enter'); requestAnimationFrame(() => ring.classList.add('shutter-ring-enter')); }
     updateReadout(0);
@@ -1625,11 +1474,14 @@ function initSpinShutter() {
     if (!moving) return;
 
     angle = Math.abs(deltaAngle) <= 0.0005 && !dragging ? targetAngle : angle + deltaAngle * Math.min(1, dt * 10);
-    needsLayout = false;
+    if (needsLayout) {
+      stageW = stage.clientWidth || 900;
+      stageH = stage.clientHeight || 400;
+      needsLayout = false;
+    }
 
-    const w = stage.clientWidth || 900, h = stage.clientHeight || 400;
-    const rx = n === 1 ? 0 : Math.min(w * (n <= 4 ? 0.34 : 0.4), n <= 4 ? 330 : 410);
-    const ry = n === 1 ? 0 : Math.min(h * (n <= 4 ? 0.14 : 0.17), 62);
+    const rx = n === 1 ? 0 : Math.min(stageW * (n <= 4 ? 0.34 : 0.4), n <= 4 ? 330 : 410);
+    const ry = n === 1 ? 0 : Math.min(stageH * (n <= 4 ? 0.14 : 0.17), 62);
 
     let frontIdx = focusedIdx, maxZ = -2;
     for (let i = 0; i < n; i++) {
@@ -1663,27 +1515,39 @@ function initSpinShutter() {
 
 // Умная шапка: скрывается при скролле вниз и появляется при скролле вверх
 function initSmartHeader() {
-  const header = $('site-header');
+  const header = $('site-header'), mobileMenu = $('mobile-menu');
   if (!header) return;
-  let lastY = Math.max(0, window.scrollY), ticking = false;
+  let lastY = Math.max(0, window.scrollY), ticking = false, headerH = header.offsetHeight || 72;
+  window.addEventListener('resize', () => { headerH = header.offsetHeight || 72; }, { passive: true });
   window.addEventListener('scroll', () => {
     if (ticking || isScrollLocked) return;
     ticking = true;
     requestAnimationFrame(() => {
       const y = Math.max(0, window.scrollY);
-      const menuOpen = !$('mobile-menu')?.classList.contains('hidden');
+      const menuOpen = mobileMenu ? !mobileMenu.classList.contains('hidden') : false;
       const searchFocused = document.activeElement?.tagName === 'INPUT' && header.contains(document.activeElement);
       if (y <= 16 || menuOpen || searchFocused) {
         header.classList.remove('is-hidden');
         lastY = y;
       } else if (Math.abs(y - lastY) >= 6) {
-        if (y > lastY && y > header.offsetHeight) header.classList.add('is-hidden');
+        if (y > lastY && y > headerH) header.classList.add('is-hidden');
         else if (y < lastY) header.classList.remove('is-hidden');
         lastY = y;
       }
       ticking = false;
     });
   }, { passive: true });
+}
+
+// Пауза бесконечных CSS-анимаций (градиент hero и лента отзывов), когда секции вне экрана
+function initOffscreenAnimations() {
+  if (!('IntersectionObserver' in window)) return;
+  const targets = [$('hero-poster'), $('store-reviews')].filter(Boolean);
+  if (!targets.length) return;
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+  }, { rootMargin: '80px 0px' });
+  targets.forEach((el) => io.observe(el));
 }
 
 // Отслеживание состояния сети: показ офлайн-экрана при потере интернета
@@ -1842,20 +1706,24 @@ function initAuthModal() {
   syncHeader();
 }
 
+let catalogLoaded = false;
 // Подгрузка актуального каталога из Supabase REST API (если указаны url и anonKey в supabase-config.js)
 async function loadProductsFromSupabase() {
   const cfg = window.DAYZ_SUPABASE;
   const baseUrl = cfg?.url?.trim().replace(/\/$/, '');
   const anonKey = cfg?.anonKey?.trim();
-  if (!baseUrl || !anonKey) return;
+  if (!baseUrl || !anonKey) {
+    catalogLoaded = true;
+    spinShutterApi?.refresh();
+    return;
+  }
   try {
     const headers = { apikey: anonKey };
     if (anonKey.startsWith('eyJ')) headers.Authorization = `Bearer ${anonKey}`;
     const res = await fetch(`${baseUrl}/rest/v1/products?select=*&order=created_at.desc`, { headers });
     if (!res.ok) return;
     const rows = await res.json();
-    if (!Array.isArray(rows) || !rows.length) return;
-    PRODUCTS = rows.map(normalizeProduct);
+    PRODUCTS = Array.isArray(rows) ? rows.map(normalizeProduct) : [];
     rebuildProductMap();
     state.cart = state.cart.filter((c) => PRODUCT_MAP.has(c.productId));
     renderCartBadge();
@@ -1864,8 +1732,12 @@ async function loadProductsFromSupabase() {
     spinShutterApi?.refresh();
     if (state.viewMode === 'grid') renderCatalogGrid();
     initTransparentCutouts();
-  } catch { /* Офлайн или ошибка сети — остаётся резервный каталог */ }
+  } catch { /* Офлайн или ошибка сети */ }
+  finally {
+    catalogLoaded = true;
+    if (!PRODUCTS.length) spinShutterApi?.refresh();
+  }
 }
 
 // Инициализация всех модулей при загрузке страницы
-bindDynamicRipple(); initSmartHeader(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initTransparentCutouts(); initOfflineOverlay(); initAuthModal(); loadProductsFromSupabase();
+bindDynamicRipple(); initSmartHeader(); initOffscreenAnimations(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initOfflineOverlay(); initAuthModal(); loadProductsFromSupabase();

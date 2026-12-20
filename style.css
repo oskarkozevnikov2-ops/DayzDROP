@@ -3,16 +3,18 @@ html{overflow-x:clip}
 body{background-color:#100e0b;color:#f1f5f9;font-family:'Manrope','Inter',system-ui,sans-serif;overflow-x:clip}
 html.scroll-locked,body.scroll-locked{overflow:hidden!important;overscroll-behavior:none!important}
 body.scroll-locked{position:fixed;left:0;right:0;width:100%}
+
 /* Поведение шапки при прокрутке и тёмный фон выпадающих списков */
 .site-header{transition:transform .32s cubic-bezier(.22,1,.36,1);will-change:transform}
 .site-header.is-hidden{transform:translateY(-100%)}
 select option{background-color:#161920;color:#f1f5f9}
+
 /* Фоновое свечение сайта (лёгкие радиальные градиенты без тяжёлого blur) */
 .aura-bg{position:relative;overflow-x:clip;min-height:100vh}
-.aura-layer-1{position:fixed;inset:0;pointer-events:none;contain:strict}
-.aura-layer-1{background:radial-gradient(ellipse 62% 52% at 35% 50%,rgba(100,116,139,.26) 0%,rgba(100,116,139,.08) 42%,transparent 72%),radial-gradient(ellipse 48% 56% at 68% 38%,rgba(148,163,184,.22) 0%,rgba(148,163,184,.06) 40%,transparent 70%),radial-gradient(ellipse 38% 42% at 30% 72%,rgba(71,85,105,.22) 0%,transparent 65%),radial-gradient(ellipse 30% 34% at 78% 75%,rgba(203,213,225,.14) 0%,transparent 60%)}
+.aura-layer-1{position:fixed;inset:0;pointer-events:none;contain:strict;background:radial-gradient(ellipse 62% 52% at 35% 50%,rgba(100,116,139,.26) 0%,rgba(100,116,139,.08) 42%,transparent 72%),radial-gradient(ellipse 48% 56% at 68% 38%,rgba(148,163,184,.22) 0%,rgba(148,163,184,.06) 40%,transparent 70%),radial-gradient(ellipse 38% 42% at 30% 72%,rgba(71,85,105,.22) 0%,transparent 65%),radial-gradient(ellipse 30% 34% at 78% 75%,rgba(203,213,225,.14) 0%,transparent 60%)}
+
 /* Анимации кнопок: блик, эффект нажатия, волна (ripple) и подпрыгивание корзины */
-.btn-dynamic{position:relative;overflow:hidden;isolation:isolate;transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .25s cubic-bezier(.22,1,.36,1),background-color .2s ease,border-color .2s ease,color .2s ease;will-change:transform}
+.btn-dynamic{position:relative;overflow:hidden;isolation:isolate;transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .25s cubic-bezier(.22,1,.36,1),background-color .2s ease,border-color .2s ease,color .2s ease}
 @media (hover:hover){
   .btn-dynamic:hover{transform:translateY(-2px);box-shadow:0 12px 26px -10px rgba(0,0,0,.65)}
   .btn-shine::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.32) 50%,transparent 80%);transform:translateX(-130%);transition:transform .65s cubic-bezier(.22,1,.36,1);pointer-events:none}
@@ -24,9 +26,11 @@ select option{background-color:#161920;color:#f1f5f9}
 @keyframes btnRipple{to{transform:scale(3.2);opacity:0}}
 @keyframes cartPop{0%{transform:scale(1)}35%{transform:scale(1.22) rotate(-6deg)}70%{transform:scale(.94) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
 .cart-pop{animation:cartPop .45s cubic-bezier(.22,1,.36,1)}
+
 /* Фон и тень вырезанных изображений кроссовок */
 .sneaker-stage{position:relative;background:radial-gradient(ellipse at 50% 45%,rgba(148,163,184,.22) 0%,rgba(30,35,44,.72) 55%,rgba(14,16,20,.92) 100%)}
 .sneaker-cutout-img{filter:drop-shadow(0 18px 22px rgba(0,0,0,.65));transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .25s ease;user-select:none;-webkit-user-drag:none}
+
 /* Орбитальная 3D-витрина кроссовок */
 .shutter-stage{position:relative;perspective:1200px;touch-action:pan-y;user-select:none}
 .shutter-card{position:absolute;left:50%;top:50%;width:154px;height:126px;margin:-63px 0 0 -77px;border-radius:20px;border:1px solid rgba(148,163,184,.2);background:radial-gradient(ellipse at 50% 44%,rgba(148,163,184,.22) 0%,rgba(24,28,36,.88) 62%,rgba(14,16,20,.96) 100%);box-shadow:0 18px 40px -12px rgba(0,0,0,.7);will-change:transform,opacity;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:12px;transition:border-color .25s ease,box-shadow .25s ease}
@@ -40,15 +44,17 @@ select option{background-color:#161920;color:#f1f5f9}
 .shutter-brand-block[aria-pressed="true"],.shutter-brand-block[aria-selected="true"]{background:linear-gradient(135deg,rgba(226,232,240,.18),rgba(148,163,184,.08));border-color:rgba(226,232,240,.58);color:#f8fafc;box-shadow:0 12px 30px -14px rgba(0,0,0,.8),0 0 0 1px rgba(226,232,240,.18) inset}
 @keyframes shutterRingIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 .shutter-ring-enter{animation:shutterRingIn .34s cubic-bezier(.22,1,.36,1)}
+
 /* Переключатель режимов просмотра «Орбита / Сетка» */
 .view-mode-thumb{transform:translateX(0);transition:transform .34s cubic-bezier(.22,1,.36,1);will-change:transform}
 .view-mode-switch[data-mode="grid"] .view-mode-thumb{transform:translateX(100%)}
 @keyframes viewPanelIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 .view-panel-enter{animation:viewPanelIn .32s cubic-bezier(.22,1,.36,1)}
+
 /* Плавное открытие модального окна товара и «перелёт» кроссовка */
 .modal-overlay{opacity:0;pointer-events:none;transition:opacity .34s cubic-bezier(.22,1,.36,1)}
 .modal-overlay.is-open{opacity:1;pointer-events:auto}
-.modal-panel{opacity:0;transform:translateY(24px) scale(.94);transition:transform .44s cubic-bezier(.22,1,.36,1),opacity .34s ease;will-change:transform,opacity}
+.modal-panel{opacity:0;transform:translateY(24px) scale(.94);transition:transform .44s cubic-bezier(.22,1,.36,1),opacity .34s ease}
 .modal-overlay.is-open .modal-panel{opacity:1;transform:translateY(0) scale(1)}
 @keyframes modalDescIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 .modal-desc-stagger>*{opacity:0;animation:modalDescIn .44s cubic-bezier(.22,1,.36,1) both}
@@ -59,6 +65,7 @@ select option{background-color:#161920;color:#f1f5f9}
 .modal-desc-stagger>*:nth-child(5){animation-delay:.27s}
 .modal-desc-stagger>*:nth-child(6){animation-delay:.32s}
 .sneaker-fly-ghost{position:fixed;z-index:60;pointer-events:none;object-fit:contain;transform-origin:center center;filter:drop-shadow(0 24px 28px rgba(0,0,0,.78));will-change:transform,opacity;transition:transform .46s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+
 /* Анимации изменения количества, цены и удаления строк в корзине */
 .cart-qty-btn{transition:transform .16s cubic-bezier(.22,1,.36,1),background-color .18s ease,color .18s ease;border-radius:6px}
 @media (hover:hover){.cart-qty-btn:hover{background:rgba(255,255,255,.1)}}
@@ -74,7 +81,6 @@ select option{background-color:#161920;color:#f1f5f9}
 .cart-row-flash{animation:cartRowFlash .45s ease-out}
 .cart-row-item{overflow:hidden;max-height:180px;transition:opacity .24s ease,transform .24s cubic-bezier(.22,1,.36,1),max-height .24s ease,margin .24s ease,padding .24s ease,border-width .24s ease}
 .cart-row-item.cart-row-exit{opacity:0;transform:translateX(22px) scale(.96);max-height:0;margin-top:0!important;padding-top:0!important;padding-bottom:0!important;border-width:0}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn-ripple,.cart-pop,.modal-desc-stagger>*,.qty-bump-up,.qty-bump-down,.price-pulse,.cart-row-flash,.shutter-ring-enter{animation:none!important;opacity:1!important}.btn-dynamic,.sneaker-cutout-img,*{transition-duration:.01ms!important}}
 
 /* Главный баннер (Hero): размеры, переливающийся заголовок и кнопка CTA */
 .hero-poster{position:relative;width:100%;min-height:280px;height:46svh;max-height:360px}
@@ -86,12 +92,17 @@ select option{background-color:#161920;color:#f1f5f9}
 @media (min-width:640px){.hero-poster-title{top:50%}}
 .hero-cta-btn{background:linear-gradient(135deg,rgba(51,65,85,.78) 0%,rgba(24,29,39,.88) 100%);border:1px solid rgba(148,163,184,.38);color:#e2e8f0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 14px 32px -12px rgba(0,0,0,.78),inset 0 1px 0 rgba(248,250,252,.18)}
 @media (hover:hover){.hero-cta-btn:hover{background:linear-gradient(135deg,rgba(71,85,105,.9) 0%,rgba(30,41,59,.95) 100%);border-color:rgba(203,213,225,.6);color:#f8fafc;box-shadow:0 18px 38px -10px rgba(0,0,0,.85),0 0 24px -4px rgba(148,163,184,.28),inset 0 1px 0 rgba(248,250,252,.28)}}
-@media (prefers-reduced-motion:reduce){.hero-poster-title{animation:none;background-position:50% 50%}}
 
-/* Вертикальная бегущая лента отзывов о магазине (пауза при наведении) */
+/* Вертикальная бегущая лента отзывов о магазине (пауза при наведении и вне экрана) */
 .marquee-v{flex-direction:column;overflow:hidden;gap:1rem;height:100%}
-.marquee-v-track{display:flex;flex-direction:column;gap:1rem;flex-shrink:0;animation:marqueeV var(--duration,20s) linear infinite}
+.marquee-v-track{display:flex;flex-direction:column;gap:1rem;flex-shrink:0;will-change:transform;animation:marqueeV var(--duration,20s) linear infinite}
 .marquee-v.reverse .marquee-v-track{animation-direction:reverse}
-.marquee-v:hover .marquee-v-track{animation-play-state:paused}
+.marquee-v:hover .marquee-v-track,.is-offscreen .marquee-v-track,.is-offscreen .hero-poster-title{animation-play-state:paused}
 @keyframes marqueeV{from{transform:translateY(0)}to{transform:translateY(calc(-100% - 1rem))}}
-@media (prefers-reduced-motion:reduce){.marquee-v-track{animation:none}}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .btn-ripple,.cart-pop,.modal-desc-stagger>*,.qty-bump-up,.qty-bump-down,.price-pulse,.cart-row-flash,.shutter-ring-enter,.marquee-v-track{animation:none!important;opacity:1!important}
+  .hero-poster-title{animation:none!important;background-position:50% 50%}
+  .btn-dynamic,.sneaker-cutout-img,*{transition-duration:.01ms!important}
+}

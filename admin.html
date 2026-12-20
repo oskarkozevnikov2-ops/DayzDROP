@@ -7,6 +7,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://ybrwrqauestyfjigjngy.supabase.co" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="tailwind.css" />
   <link rel="stylesheet" href="style.css" />
@@ -84,31 +85,31 @@
         <section id="admin-workspace" class="hidden grid grid-cols-1 gap-8 lg:grid-cols-12">
           <!-- Форма добавления / редактирования товара -->
           <div class="lg:col-span-5">
-            <div class="rounded-2xl border border-slate-400/15 bg-[#161a22]/85 p-5 backdrop-blur-xl sm:p-6">
-              <div class="flex items-center justify-between gap-2">
-                <h2 id="form-heading" class="font-display text-lg font-black uppercase tracking-tight text-white">Новый товар</h2>
-                <button id="cancel-edit-btn" type="button" class="hidden rounded-lg border border-slate-400/25 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:text-white">Отменить</button>
+            <div class="rounded-2xl border border-white/10 bg-[#14171f]/90 p-5 backdrop-blur-xl sm:p-6">
+              <div class="flex items-center justify-between gap-2 pb-4 border-b border-white/[0.07]">
+                <h2 id="form-heading" class="font-display text-base font-extrabold tracking-tight text-white">Новый товар</h2>
+                <button id="cancel-edit-btn" type="button" class="hidden rounded-lg px-2.5 py-1 text-xs font-medium text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-white">Отменить</button>
               </div>
 
-              <form id="product-form" class="mt-5 space-y-4">
+              <form id="product-form" class="mt-4 space-y-4">
                 <input id="prod-id" name="id" type="hidden" />
 
-                <!-- Выбор категории с динамическим переключением сетки размеров -->
+                <!-- Основная информация -->
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label for="prod-category" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Категория</label>
-                    <select id="prod-category" name="category" required class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3 py-2.5 text-sm text-slate-100 focus:border-slate-300/60 focus:outline-none">
+                  <div id="prod-category-wrap">
+                    <label for="prod-category" class="block text-[11px] font-medium text-slate-400">Категория</label>
+                    <select id="prod-category" name="category" required class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 transition-colors focus:border-white/30 focus:outline-none">
                       <option value="sneakers">Кроссовки</option>
-                      <option value="hoodies">Одежда — Худи</option>
-                      <option value="tshirts">Одежда — Футболки</option>
-                      <option value="pants">Одежда — Штаны</option>
-                      <option value="jackets">Одежда — Куртки</option>
+                      <option value="hoodies">Худи</option>
+                      <option value="tshirts">Футболки</option>
+                      <option value="pants">Штаны</option>
+                      <option value="jackets">Куртки</option>
                       <option value="accessories">Аксессуары</option>
                     </select>
                   </div>
                   <div id="prod-brand-wrap">
-                    <label for="prod-brand" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Бренд</label>
-                    <input id="prod-brand" name="brand" type="text" list="brand-suggestions" required maxlength="50" placeholder="Nike, Balenciaga..." class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+                    <label for="prod-brand" class="block text-[11px] font-medium text-slate-400">Бренд</label>
+                    <input id="prod-brand" name="brand" type="text" list="brand-suggestions" required maxlength="50" placeholder="Nike, Balenciaga..." class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
                     <datalist id="brand-suggestions">
                       <option value="Nike"></option>
                       <option value="Adidas"></option>
@@ -122,74 +123,104 @@
                 </div>
 
                 <div id="prod-title-wrap">
-                  <label for="prod-title" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Название модели</label>
-                  <input id="prod-title" name="title" type="text" required maxlength="100" placeholder="Air Jordan 4 Retro" class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+                  <label for="prod-title" class="block text-[11px] font-medium text-slate-400">Модель</label>
+                  <input id="prod-title" name="title" type="text" required maxlength="100" placeholder="Air Jordan 4 Retro" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
                 </div>
 
+                <!-- Цена -->
                 <div class="grid grid-cols-2 gap-3">
                   <div>
-                    <label for="prod-price" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Цена (сум)</label>
-                    <input id="prod-price" name="price" type="number" min="0" step="1000" required placeholder="2290000" class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+                    <label for="prod-price" class="block text-[11px] font-medium text-slate-400">Цена</label>
+                    <div class="relative mt-1">
+                      <input id="prod-price" name="price" type="number" min="0" step="1000" required placeholder="2 290 000" class="w-full rounded-lg border border-white/10 bg-[#0d1016] py-2 pl-3 pr-11 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
+                      <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-500">сум</span>
+                    </div>
                   </div>
                   <div>
-                    <label for="prod-old-price" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Старая цена</label>
-                    <input id="prod-old-price" name="oldPrice" type="number" min="0" step="1000" placeholder="Необязательно" class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+                    <label for="prod-old-price" class="block text-[11px] font-medium text-slate-400">Старая цена</label>
+                    <div class="relative mt-1">
+                      <input id="prod-old-price" name="oldPrice" type="number" min="0" step="1000" placeholder="Опционально" class="w-full rounded-lg border border-white/10 bg-[#0d1016] py-2 pl-3 pr-11 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
+                      <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-500">сум</span>
+                    </div>
                   </div>
                 </div>
 
                 <!-- Динамическая сетка размеров -->
                 <div>
                   <div class="flex items-center justify-between">
-                    <span class="block text-xs font-bold uppercase tracking-wider text-slate-300">Доступные размеры</span>
-                    <div class="flex gap-2 text-[11px]">
-                      <button id="sizes-select-all" type="button" class="font-semibold text-slate-300 underline underline-offset-2 hover:text-white">Выбрать все</button>
-                      <button id="sizes-clear-all" type="button" class="font-semibold text-slate-400 underline underline-offset-2 hover:text-white">Сбросить</button>
+                    <span class="text-[11px] font-medium text-slate-400">Размеры</span>
+                    <div class="flex items-center gap-2.5 text-[11px]">
+                      <button id="sizes-select-all" type="button" class="text-slate-400 transition-colors hover:text-white">Все</button>
+                      <span class="text-slate-700">·</span>
+                      <button id="sizes-clear-all" type="button" class="text-slate-500 transition-colors hover:text-white">Сбросить</button>
                     </div>
                   </div>
-                  <div id="dynamic-sizes-grid" class="mt-2 flex flex-wrap gap-2"></div>
+                  <div id="dynamic-sizes-grid" class="mt-1.5 grid grid-cols-5 gap-1.5"></div>
                 </div>
 
-                <!-- Загрузка фотографий в Supabase Storage -->
+                <!-- Фотографии -->
                 <div>
-                  <span class="block text-xs font-bold uppercase tracking-wider text-slate-300">Фотографии товара</span>
-                  <label for="prod-file-input" class="mt-1.5 flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-400/35 bg-[#0e1015]/60 px-4 py-4 text-center transition-colors hover:border-slate-200/60 hover:bg-[#0e1015]">
-                    <span class="text-xs font-bold text-slate-200">Загрузить фото с устройства в Supabase Storage</span>
-                    <span id="upload-status" class="mt-1 text-[11px] text-slate-400">Можно выбрать несколько ракурсов (PNG, JPG, WebP)</span>
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium text-slate-400">Фотографии</span>
+                    <div class="flex items-center gap-2.5 text-[11px]">
+                      <button id="toggle-url-input" type="button" class="text-slate-400 transition-colors hover:text-white">По ссылке</button>
+                      <span class="text-slate-700">·</span>
+                      <button id="toggle-storage-picker" type="button" class="text-slate-400 transition-colors hover:text-white">Из Storage</button>
+                    </div>
+                  </div>
+
+                  <label id="photo-dropzone" for="prod-file-input" class="mt-1.5 flex cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-dashed border-white/15 bg-[#0d1016]/70 px-3.5 py-3 text-center transition-colors hover:border-white/30 hover:bg-[#0d1016]">
+                    <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                    </svg>
+                    <span id="upload-status" class="text-xs font-medium text-slate-300">Загрузить или перетащить фото</span>
                     <input id="prod-file-input" name="files" type="file" accept="image/*" multiple class="sr-only" />
                   </label>
-                  <div class="mt-2 flex gap-2">
-                    <input id="prod-image-url" name="imageUrl" type="url" placeholder="Или вставьте готовую ссылку https://..." class="min-w-0 flex-1 rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
-                    <button id="add-url-btn" type="button" class="btn-dynamic shrink-0 rounded-xl border border-slate-400/25 bg-white/[0.06] px-3 py-2 text-xs font-bold text-slate-100 hover:bg-white/[0.12]">Добавить</button>
+
+                  <div id="url-input-row" class="hidden mt-2 flex gap-1.5">
+                    <input id="prod-image-url" name="imageUrl" type="url" placeholder="https://..." class="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0d1016] px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    <button id="add-url-btn" type="button" class="shrink-0 rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:bg-white/[0.12]">Добавить</button>
                   </div>
-                  <div class="mt-2 flex items-center justify-between">
-                    <button id="toggle-storage-picker" type="button" class="text-[11px] font-semibold text-slate-300 underline underline-offset-2 hover:text-white">Выбрать из загруженных в Storage</button>
-                  </div>
-                  <div id="storage-picker-grid" class="hidden mt-2 grid grid-cols-4 gap-2 rounded-xl border border-slate-400/15 bg-[#0e1015]/70 p-2 max-h-44 overflow-y-auto"></div>
-                  <div id="images-preview-grid" class="mt-2.5 grid grid-cols-4 gap-2"></div>
+
+                  <div id="storage-picker-grid" class="hidden mt-2 grid grid-cols-4 gap-1.5 rounded-lg border border-white/10 bg-[#0d1016] p-2 max-h-40 overflow-y-auto"></div>
+                  <div id="images-preview-grid" class="hidden mt-2 grid grid-cols-4 gap-1.5"></div>
                 </div>
 
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label for="prod-material" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Материалы</label>
-                    <input id="prod-material" name="material" type="text" maxlength="120" placeholder="100% хлопок / замша..." class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+                <!-- Дополнительные поля (сворачиваемые) -->
+                <details id="prod-extra-details" class="group rounded-lg border border-white/[0.08] bg-[#0d1016]/50">
+                  <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-medium text-slate-400 transition-colors hover:text-slate-200 [&::-webkit-details-marker]:hidden">
+                    <span>Дополнительно <span class="text-slate-600">(материалы, сезон, описание)</span></span>
+                    <svg class="h-3.5 w-3.5 text-slate-500 transition-transform duration-200 group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </summary>
+                  <div class="space-y-3 border-t border-white/[0.06] px-3 py-3">
+                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div>
+                        <label for="prod-material" class="block text-[11px] font-medium text-slate-400">Материалы</label>
+                        <input id="prod-material" name="material" type="text" maxlength="120" placeholder="Кожа, замша..." class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                      </div>
+                      <div>
+                        <label for="prod-season" class="block text-[11px] font-medium text-slate-400">Сезон</label>
+                        <input id="prod-season" name="season" type="text" maxlength="60" placeholder="Весна / Осень" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                      </div>
+                    </div>
+                    <div>
+                      <label for="prod-desc" class="block text-[11px] font-medium text-slate-400">Описание</label>
+                      <textarea id="prod-desc" name="description" rows="2" maxlength="400" placeholder="Короткое описание модели..." class="mt-1 w-full resize-none rounded-lg border border-white/10 bg-[#0d1016] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none"></textarea>
+                    </div>
                   </div>
-                  <div>
-                    <label for="prod-season" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Сезон</label>
-                    <input id="prod-season" name="season" type="text" maxlength="60" placeholder="Весна / Осень" class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
-                  </div>
+                </details>
+
+                <!-- Наличие и сохранение -->
+                <div class="flex items-center justify-between gap-3 pt-1">
+                  <label class="flex cursor-pointer select-none items-center gap-2.5">
+                    <input id="prod-instock" name="inStock" type="checkbox" checked class="peer sr-only" />
+                    <span class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-white/15 transition-colors peer-checked:bg-primary after:ml-0.5 after:h-4 after:w-4 after:rounded-full after:bg-slate-400 after:transition-all peer-checked:after:translate-x-4 peer-checked:after:bg-primary-foreground"></span>
+                    <span class="text-xs font-medium text-slate-300">В наличии</span>
+                  </label>
+                  <button id="save-product-btn" type="submit" class="btn-dynamic btn-shine rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Сохранить товар</button>
                 </div>
-
-                <div>
-                  <label for="prod-desc" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Описание</label>
-                  <textarea id="prod-desc" name="description" rows="2" maxlength="400" placeholder="Короткое описание модели..." class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none"></textarea>
-                </div>
-
-                <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-400/15 bg-[#0e1015]/60 px-3.5 py-2.5 text-xs font-semibold text-slate-200">
-                  <input id="prod-instock" name="inStock" type="checkbox" checked class="h-4 w-4 accent-slate-100" />
-                  <span>Товар в наличии (показывать кнопку «В корзину»)</span>
-                </label>
-
-                <button id="save-product-btn" type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground hover:bg-primary-hover">Сохранить товар</button>
               </form>
             </div>
           </div>
@@ -203,7 +234,6 @@
                   <p id="admin-count" class="text-xs text-slate-400">Загрузка...</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <button id="seed-demo-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Загрузить стартовые 16 пар</button>
                   <button id="refresh-list-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Обновить</button>
                 </div>
               </div>
@@ -253,8 +283,10 @@
     const CLOTHES_SET = new Set(['hoodies', 'tshirts', 'pants', 'jackets']);
     const CFG_KEY = 'dayz_drop_supabase_cfg_v1';
     const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const fmtPrice = (n) => new Intl.NumberFormat('ru-RU').format(Number(n) || 0) + ' сум';
+    const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC_MAP[c]);
+    const PRICE_FMT = new Intl.NumberFormat('ru-RU');
+    const fmtPrice = (n) => PRICE_FMT.format(Number(n) || 0) + ' сум';
 
     let sb = null;
     let allRows = [];
@@ -344,11 +376,14 @@
       const preset = SIZE_PRESETS[category] || SIZE_PRESETS.sneakers;
       const defaultSelected = selected || (category === 'accessories' ? ['One Size'] : (category === 'sneakers' ? ['40', '41', '42', '43'] : ['S', 'M', 'L', 'XL']));
       const grid = $('dynamic-sizes-grid');
+      grid.className = category === 'sneakers'
+        ? 'mt-1.5 grid grid-cols-5 gap-1.5'
+        : 'mt-1.5 flex flex-wrap gap-1.5';
       grid.innerHTML = preset.map((sz) => {
         const checked = defaultSelected.includes(sz);
         return `<label class="cursor-pointer select-none">
           <input type="checkbox" name="prodSize" value="${esc(sz)}" ${checked ? 'checked' : ''} class="peer sr-only" />
-          <span class="inline-flex rounded-xl border border-slate-400/25 bg-[#0e1015] px-3 py-1.5 text-xs font-bold text-slate-300 transition-colors peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">${esc(sz)}</span>
+          <span class="flex w-full items-center justify-center rounded-lg border border-white/10 bg-[#0d1016] px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition-all hover:border-white/25 hover:text-slate-200 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">${esc(sz)}</span>
         </label>`;
       }).join('');
     }
@@ -359,29 +394,37 @@
 
     function renderImagePreviews() {
       const grid = $('images-preview-grid');
+      grid.classList.toggle('hidden', currentImages.length === 0);
       grid.innerHTML = currentImages.map((url, idx) => `
-        <div class="group relative aspect-square overflow-hidden rounded-xl border ${idx === 0 ? 'border-primary ring-1 ring-primary' : 'border-slate-400/20'} bg-[#0e1015]">
-          <img src="${esc(url)}" alt="" class="h-full w-full object-contain p-1" />
-          <button type="button" data-img-main="${idx}" title="Сделать главным" class="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white ${idx === 0 ? 'opacity-100' : 'opacity-80 hover:opacity-100'}">${idx === 0 ? 'Главное' : 'В начало'}</button>
-          <button type="button" data-img-del="${idx}" aria-label="Удалить фото" class="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/75 text-[10px] font-bold text-rose-300 hover:bg-rose-600 hover:text-white">✕</button>
+        <div class="group relative aspect-square overflow-hidden rounded-lg border ${idx === 0 ? 'border-primary ring-1 ring-primary' : 'border-white/10'} bg-[#0d1016]">
+          <img src="${esc(url)}" alt="" decoding="async" class="h-full w-full object-contain p-1" />
+          <button type="button" data-img-main="${idx}" title="Сделать главным" class="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white ${idx === 0 ? 'opacity-100' : 'opacity-0 transition-opacity group-hover:opacity-100'}">Главное</button>
+          <button type="button" data-img-del="${idx}" aria-label="Удалить фото" class="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/75 text-[10px] font-bold text-rose-300 opacity-85 transition-opacity hover:bg-rose-600 hover:text-white group-hover:opacity-100">✕</button>
         </div>
       `).join('');
-      grid.querySelectorAll('[data-img-del]').forEach((b) => b.addEventListener('click', () => {
-        currentImages.splice(Number(b.dataset.imgDel), 1);
+    }
+
+    $('images-preview-grid').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-img-del]');
+      if (delBtn) {
+        currentImages.splice(Number(delBtn.dataset.imgDel), 1);
         renderImagePreviews();
-      }));
-      grid.querySelectorAll('[data-img-main]').forEach((b) => b.addEventListener('click', () => {
-        const i = Number(b.dataset.imgMain);
+        return;
+      }
+      const mainBtn = e.target.closest('[data-img-main]');
+      if (mainBtn) {
+        const i = Number(mainBtn.dataset.imgMain);
         if (i > 0) {
           const [picked] = currentImages.splice(i, 1);
           currentImages.unshift(picked);
           renderImagePreviews();
         }
-      }));
-    }
+      }
+    });
 
     function syncCategoryFields(category) {
       const isSneakers = category === 'sneakers';
+      $('prod-category-wrap').classList.toggle('sm:col-span-2', !isSneakers);
       $('prod-brand-wrap').classList.toggle('hidden', !isSneakers);
       $('prod-brand').required = isSneakers;
       if (!isSneakers) $('prod-brand').value = '';
@@ -396,6 +439,9 @@
       $('prod-instock').checked = true;
       $('form-heading').textContent = 'Новый товар';
       $('cancel-edit-btn').classList.add('hidden');
+      $('prod-extra-details').open = false;
+      $('url-input-row').classList.add('hidden');
+      $('storage-picker-grid').classList.add('hidden');
       currentImages = [];
       renderImagePreviews();
       syncCategoryFields($('prod-category').value);
@@ -426,7 +472,7 @@
       $('admin-count').textContent = `Всего в базе: ${allRows.length} • Показано: ${filtered.length}`;
       const list = $('admin-products-list');
       if (!filtered.length) {
-        list.innerHTML = `<div class="rounded-xl border border-slate-400/15 bg-[#0e1015]/60 p-8 text-center text-xs text-slate-400">Товары не найдены. Добавьте первый товар слева или нажмите «Загрузить стартовые 16 пар».</div>`;
+        list.innerHTML = `<div class="rounded-xl border border-slate-400/15 bg-[#0e1015]/60 p-8 text-center text-xs text-slate-400">Товары не найдены. Добавьте первый товар слева.</div>`;
         return;
       }
       list.innerHTML = filtered.map((item) => {
@@ -436,7 +482,7 @@
         return `<div class="flex flex-col gap-3 rounded-xl border border-slate-400/15 bg-[#0e1015]/75 p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex min-w-0 items-center gap-3">
             <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-400/15 bg-[#161a22] p-1">
-              ${thumb ? `<img src="${esc(thumb)}" alt="" class="h-full w-full object-contain" />` : `<span class="text-[10px] text-slate-500">Нет фото</span>`}
+              ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" decoding="async" class="h-full w-full object-contain" />` : `<span class="text-[10px] text-slate-500">Нет фото</span>`}
             </div>
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -456,9 +502,12 @@
           </div>
         </div>`;
       }).join('');
+    }
 
-      list.querySelectorAll('[data-edit-id]').forEach((b) => b.addEventListener('click', () => {
-        const item = allRows.find((r) => String(r.id) === String(b.dataset.editId));
+    $('admin-products-list').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit-id]');
+      if (editBtn) {
+        const item = allRows.find((r) => String(r.id) === String(editBtn.dataset.editId));
         if (!item) return;
         $('prod-id').value = item.id;
         $('prod-category').value = item.category;
@@ -469,6 +518,7 @@
         $('prod-material').value = item.material || '';
         $('prod-season').value = item.season || '';
         $('prod-desc').value = item.description || '';
+        $('prod-extra-details').open = Boolean(item.material || item.season || item.description);
         $('prod-instock').checked = item.in_stock !== false;
         currentImages = parseImages(item);
         renderImagePreviews();
@@ -477,25 +527,27 @@
         $('form-heading').textContent = 'Редактирование товара';
         $('cancel-edit-btn').classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      }));
-
-      list.querySelectorAll('[data-toggle-id]').forEach((b) => b.addEventListener('click', async () => {
-        const item = allRows.find((r) => String(r.id) === String(b.dataset.toggleId));
+        return;
+      }
+      const toggleBtn = e.target.closest('[data-toggle-id]');
+      if (toggleBtn) {
+        const item = allRows.find((r) => String(r.id) === String(toggleBtn.dataset.toggleId));
         if (!item) return;
         const { error } = await sb.from('products').update({ in_stock: !item.in_stock }).eq('id', item.id);
         if (error) return showToast('Ошибка: ' + error.message);
         showToast(item.in_stock ? 'Товар отмечен как распроданный' : 'Товар снова в наличии');
         fetchProducts();
-      }));
-
-      list.querySelectorAll('[data-del-id]').forEach((b) => b.addEventListener('click', async () => {
+        return;
+      }
+      const delBtn = e.target.closest('[data-del-id]');
+      if (delBtn) {
         if (!confirm('Удалить этот товар из базы?')) return;
-        const { error } = await sb.from('products').delete().eq('id', b.dataset.delId);
+        const { error } = await sb.from('products').delete().eq('id', delBtn.dataset.delId);
         if (error) return showToast('Ошибка удаления: ' + error.message);
         showToast('Товар удалён');
         fetchProducts();
-      }));
-    }
+      }
+    });
 
     async function syncSessionUI() {
       if (!sb) {
@@ -553,12 +605,24 @@
     $('sizes-clear-all').addEventListener('click', () => document.querySelectorAll('input[name="prodSize"]').forEach((c) => { c.checked = false; }));
     $('cancel-edit-btn').addEventListener('click', resetProductForm);
 
-    $('add-url-btn').addEventListener('click', () => {
+    $('toggle-url-input').addEventListener('click', () => {
+      const row = $('url-input-row');
+      if (!row.classList.toggle('hidden')) $('prod-image-url').focus();
+    });
+
+    function addImageFromUrl() {
       const url = $('prod-image-url').value.trim();
       if (!url) return;
       currentImages.push(url);
       $('prod-image-url').value = '';
       renderImagePreviews();
+    }
+    $('add-url-btn').addEventListener('click', addImageFromUrl);
+    $('prod-image-url').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addImageFromUrl();
+      }
     });
 
     $('toggle-storage-picker').addEventListener('click', async () => {
@@ -583,36 +647,57 @@
           box.innerHTML = '<span class="col-span-4 py-3 text-center text-[11px] text-slate-400">В бакете пока нет файлов</span>';
           return;
         }
-        box.innerHTML = urls.map((u) => `<button type="button" data-pick-url="${esc(u.url)}" title="${esc(u.name)}" class="aspect-square overflow-hidden rounded-lg border border-slate-400/20 bg-[#161a22] p-1 hover:border-primary"><img src="${esc(u.url)}" alt="${esc(u.name)}" class="h-full w-full object-contain" /></button>`).join('');
-        box.querySelectorAll('[data-pick-url]').forEach((b) => b.addEventListener('click', () => {
-          if (!currentImages.includes(b.dataset.pickUrl)) currentImages.push(b.dataset.pickUrl);
-          renderImagePreviews();
-          showToast('Фото добавлено к товару');
-        }));
+        box.innerHTML = urls.map((u) => `<button type="button" data-pick-url="${esc(u.url)}" title="${esc(u.name)}" class="aspect-square overflow-hidden rounded-lg border border-slate-400/20 bg-[#161a22] p-1 hover:border-primary"><img src="${esc(u.url)}" alt="${esc(u.name)}" loading="lazy" decoding="async" class="h-full w-full object-contain" /></button>`).join('');
       }
     });
 
-    // Загрузка выбранных фото в Supabase Storage
-    $('prod-file-input').addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length || !sb) return;
+    $('storage-picker-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pick-url]');
+      if (!btn) return;
+      if (!currentImages.includes(btn.dataset.pickUrl)) currentImages.push(btn.dataset.pickUrl);
+      renderImagePreviews();
+      showToast('Фото добавлено к товару');
+    });
+
+    // Загрузка выбранных или перетащенных фото в Supabase Storage (параллельно)
+    async function uploadImageFiles(files) {
+      const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+      if (!imageFiles.length || !sb) return;
       const bucket = getConfig().bucket;
-      $('upload-status').textContent = `Загрузка (${files.length})...`;
-      for (const file of files) {
+      $('upload-status').textContent = `Загрузка (${imageFiles.length})...`;
+      const uploaded = await Promise.all(imageFiles.map(async (file) => {
         const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
         const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
         const { error } = await sb.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type });
         if (error) {
           showToast(`Ошибка загрузки ${file.name}: ${error.message}`);
-          continue;
+          return null;
         }
-        const { data } = sb.storage.from(bucket).getPublicUrl(path);
-        if (data?.publicUrl) currentImages.push(data.publicUrl);
-      }
-      $('upload-status').textContent = 'Можно выбрать несколько ракурсов (PNG, JPG, WebP)';
-      e.target.value = '';
+        return sb.storage.from(bucket).getPublicUrl(path).data?.publicUrl || null;
+      }));
+      uploaded.filter(Boolean).forEach((url) => currentImages.push(url));
+      $('upload-status').textContent = 'Загрузить или перетащить фото';
       renderImagePreviews();
-      showToast('Фотографии загружены в Storage');
+      if (uploaded.some(Boolean)) showToast('Фотографии загружены в Storage');
+    }
+
+    $('prod-file-input').addEventListener('change', async (e) => {
+      await uploadImageFiles(Array.from(e.target.files || []));
+      e.target.value = '';
+    });
+
+    const dropzone = $('photo-dropzone');
+    ['dragenter', 'dragover'].forEach((evt) => dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzone.classList.add('border-primary', 'bg-white/[0.04]');
+    }));
+    ['dragleave', 'drop'].forEach((evt) => dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('border-primary', 'bg-white/[0.04]');
+    }));
+    dropzone.addEventListener('drop', (e) => {
+      const files = Array.from(e.dataTransfer?.files || []);
+      if (files.length) uploadImageFiles(files);
     });
 
     $('product-form').addEventListener('submit', async (e) => {
@@ -647,35 +732,6 @@
       if (res.error) return showToast('Ошибка сохранения: ' + res.error.message);
       showToast(editId ? 'Товар обновлён' : 'Товар добавлен в каталог');
       resetProductForm();
-      fetchProducts();
-    });
-
-    // Импорт стартового каталога из 16 моделей кроссовок в пустую таблицу Supabase
-    $('seed-demo-btn').addEventListener('click', async () => {
-      if (!sb) return;
-      if (allRows.length && !confirm('В базе уже есть товары. Добавить к ним 16 стартовых кроссовок?')) return;
-      const SX = (slug) => `https://images.stockx.com/images/${slug}?fit=fill&bg=FFFFFF&w=1000&h=714&fm=webp&auto=compress&trim=color&q=92`;
-      const demo = [
-        { category: 'sneakers', brand: 'Nike', title: 'Nike Air Max 95', colorway: 'Triple Black', price: 2290000, old_price: 2790000, sizes: ['39','40','41','42','43','44'], images: [SX('Nike-Air-Max-95-Essential-Triple-Black-Product.jpg')], material: 'Многослойная кожа, замша, текстильная сетка', season: 'Демисезон / Осень', description: 'Культовый силуэт в монохромном тотал-блэк исполнении с волнистыми боковыми панелями и двойной амортизацией Max Air.', in_stock: true },
-        { category: 'sneakers', brand: 'Nike', title: 'Air Jordan 4 Retro', colorway: 'Black Cat', price: 2950000, sizes: ['40','41','42','43','44','45'], images: [SX('Air-Jordan-4-Retro-Black-Cat-2020-Product.jpg')], material: 'Премиальный чёрный нубук, графитовые крылья фиксации', season: 'Демисезон / Весна-Осень', description: 'Легендарная расцветка Black Cat из матового чёрного нубука — главный силуэт для тёмного уличного гардероба.', in_stock: true },
-        { category: 'sneakers', brand: 'Nike', title: 'Nike Zoom Vomero 5', colorway: 'Metallic Silver / Black', price: 2190000, sizes: ['38','39','40','41','42','43','44'], images: [SX('Nike-Zoom-Vomero-5-Metallic-Silver-Black-Product.jpg')], material: 'Дышащая сетка, металлические накладки, каркас TPU', season: 'Весна / Лето / Осень', description: 'Технологичный беговой силуэт с серебристым металликом и двойными подушками Zoom Air для комфорта на весь день.', in_stock: true },
-        { category: 'sneakers', brand: 'Nike', title: 'Nike Dunk Low', colorway: 'Grey Fog', price: 1790000, sizes: ['37','38','39','40','41','42','43','44'], images: [SX('Nike-Dunk-Low-Grey-Fog-Product.jpg')], material: 'Гладкая натуральная кожа, плотная резиновая подошва', season: 'Весна / Лето / Осень', description: 'Минималистичные низкие данки в холодном туманно-сером оттенке Grey Fog — чистая база под любой образ.', in_stock: true },
-        { category: 'sneakers', brand: 'New Balance', title: 'New Balance 9060', colorway: 'Black Castlerock', price: 2150000, old_price: 2690000, sizes: ['38','39','40','41','42','43','44'], images: [SX('New-Balance-9060-Black-Castlerock-Grey-Product.jpg')], material: 'Замша премиум-класса, дышащая сетка, ABZORB + SBS', season: 'Весна / Осень', description: 'Флагманский футуристичный силуэт в графитово-чёрной гамме Castlerock с объёмной волнистой подошвой двойной плотности.', in_stock: true },
-        { category: 'sneakers', brand: 'New Balance', title: 'New Balance 9060', colorway: 'Rain Cloud Grey', price: 2290000, sizes: ['38','39','40','41','42','43','44'], images: [SX('New-Balance-9060-Rain-Cloud-Grey-Product.jpg')], material: 'Мягкая серая замша, сетчатый текстиль, амортизация ABZORB', season: 'Весна / Лето / Осень', description: 'Знаковая расцветка Rain Cloud в холодных стальных оттенках с массивной геометрией Y2K и мягкой посадкой.', in_stock: true },
-        { category: 'sneakers', brand: 'New Balance', title: 'New Balance 1906R', colorway: 'Triple Black', price: 1990000, sizes: ['39','40','41','42','43','44','45'], images: [SX('New-Balance-1906R-Triple-Black-Product.jpg')], material: 'Синтетический каркас, сетка, амортизация N-ergy', season: 'Весна / Лето / Осень', description: 'Технологичный ретро-раннер в полностью чёрном исполнении с жёсткой фиксацией пятки Heel Web и лёгкой подошвой.', in_stock: true },
-        { category: 'sneakers', brand: 'New Balance', title: 'New Balance 530', colorway: 'White Silver Navy', price: 1590000, sizes: ['36','37','38','39','40','41','42','43'], images: [SX('New-Balance-530-White-Silver-Navy-Product.jpg')], material: 'Воздушная сетка, серебристые панели, подошва ABZORB', season: 'Весна / Лето', description: 'Ультралёгкая классика 2000-х с серебристыми акцентами — невесомая пара для динамичного городского ритма.', in_stock: true },
-        { category: 'sneakers', brand: 'Balenciaga', title: 'Balenciaga Track', colorway: 'Triple Black', price: 9400000, sizes: ['39','40','41','42','43','44'], images: [SX('Balenciaga-Track-Black-Product.jpg')], material: 'Многослойная сетка и нейлон (96 деталей без кожи)', season: 'Демисезон / Осень', description: 'Иконический многослойный силуэт в глубоком чёрном цвете с динамичной архитектурой и агрессивным протектором.', in_stock: true },
-        { category: 'sneakers', brand: 'Balenciaga', title: 'Balenciaga Track', colorway: 'Graphite Grey', price: 9550000, sizes: ['39','40','41','42','43','44'], images: [SX('Balenciaga-Track-Grey-Product.jpg')], material: 'Многослойный нейлон, сетка, двухслойная подошва', season: 'Весна / Осень', description: 'Архитектурный дизайн Track в холодной графитово-серой палитре — идеальное сочетание люкса и стритвира.', in_stock: true },
-        { category: 'sneakers', brand: 'Balenciaga', title: 'Balenciaga Runner', colorway: 'Washed Black', price: 9600000, sizes: ['39','40','41','42','43','44'], images: [SX('Balenciaga-Runner-Black-Product.jpg')], material: 'Сетка и полиуретан с фирменной винтажной обработкой', season: 'Демисезон / Весна-Осень', description: 'Деконструированный беговой силуэт в монохромном чёрном цвете с открытыми швами и эффектом ручной сборки.', in_stock: true },
-        { category: 'sneakers', brand: 'Balenciaga', title: 'Balenciaga 3XL', colorway: 'Metallic Grey', price: 9800000, sizes: ['39','40','41','42','43','44'], images: [SX('Balenciaga-3XL-Grey-Product.jpg')], material: 'Техническая сетка, металлизированные вставки, резина', season: 'Весна / Осень', description: 'Флагманская модель 3XL в стальном графитовом оттенке с фирменной расширенной геометрией подошвы.', in_stock: true },
-        { category: 'sneakers', brand: 'Adidas', title: 'Adidas Yeezy Boost 350 V2', colorway: 'Onyx', price: 3290000, sizes: ['38','39','40','41','42','43','44','45'], images: [SX('adidas-Yeezy-Boost-350-V2-Onyx-Product.jpg')], material: 'Плетёный верх Primeknit, полноразмерная пена Boost', season: 'Весна / Лето / Осень', description: 'Легендарный силуэт в угольно-чёрной расцветке Onyx с бесшовной посадкой и непревзойдённой мягкостью Boost.', in_stock: true },
-        { category: 'sneakers', brand: 'Adidas', title: 'Adidas Campus 00s', colorway: 'Core Black', price: 1650000, sizes: ['37','38','39','40','41','42','43','44'], images: [SX('adidas-Campus-00s-Core-Black-Product.jpg')], material: 'Плотная чёрная замша, широкие шнурки, резиновая подошва', season: 'Весна / Осень', description: 'Хит скейт-эстетики 2000-х с объёмным язычком, мягкой чёрной замшей и контрастными белыми полосками.', in_stock: true },
-        { category: 'sneakers', brand: 'Adidas', title: 'Adidas Samba OG', colorway: 'Cloud White / Core Black', price: 1790000, sizes: ['36','37','38','39','40','41','42','43','44'], images: [SX('adidas-Samba-OG-Cloud-White-Core-Black-Product.jpg')], material: 'Гладкая кожа, замшевый T-мысок, подошва Gum', season: 'Весна / Лето / Осень', description: 'Иконический низкопрофильный силуэт с контрастными чёрными полосками и классической подошвой из натурального каучука.', in_stock: true },
-        { category: 'sneakers', brand: 'Adidas', title: 'Adidas Superstar', colorway: 'Core Black / White', price: 1690000, sizes: ['37','38','39','40','41','42','43','44'], images: [SX('adidas-Superstar-Core-Black-Cloud-White-Product.jpg')], material: 'Натуральная кожа, легендарный резиновый мысок shell-toe', season: 'Весна / Осень', description: 'Вневременная классика уличной культуры в контрастной чёрно-белой гамме с износостойкой кожаной основой.', in_stock: true },
-      ];
-      const { error } = await sb.from('products').insert(demo.map(buildPayload));
-      if (error) return showToast('Ошибка импорта: ' + error.message);
-      showToast('16 моделей добавлены в Supabase!');
       fetchProducts();
     });
 
