@@ -1043,7 +1043,7 @@ function renderCheckoutModal() {
   });
   $('pay-card-number')?.addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 '); });
   $('pay-card-exp')?.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; });
-  $('checkout-form').addEventListener('submit', (e) => {
+  $('checkout-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (state.paymentMethod === 'card') {
       if ($('pay-card-number').value.replace(/\D/g, '').length < 16) return showToast('Введите 16 цифр номера карты');
@@ -1057,10 +1057,46 @@ function renderCheckoutModal() {
       }
     }
     const walletPhone = (state.paymentMethod === 'payme' || state.paymentMethod === 'click') ? ($('pay-wallet-phone')?.value.trim() || '') : '';
-    const method = PAYMENT_METHODS.find((m) => m.id === state.paymentMethod), orderId = '#DD-' + Math.floor(10000 + Math.random() * 90000);
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const origText = submitBtn ? submitBtn.textContent : '';
+    const cardLast4 = state.paymentMethod === 'card' ? $('pay-card-number').value.replace(/\D/g, '').slice(-4) : '';
+    const orderItems = state.cart.map((c) => {
+      const p = findProduct(c.productId);
+      return { productId: c.productId, title: p ? p.title : c.productId, brand: p ? p.brand : '', size: c.size, qty: c.qty, price: p ? p.price : 0 };
+    });
+    const method = PAYMENT_METHODS.find((m) => m.id === state.paymentMethod);
+    let orderId = '#DD-' + Math.floor(10000 + Math.random() * 90000);
+    let paymentStatus = state.paymentMethod === 'cash' ? 'Оплата при получении' : 'Оплачено успешно';
+    try {
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Оформление...'; }
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: $('co-name').value.trim(),
+          phone: $('co-phone').value.trim(),
+          address: $('co-address').value.trim(),
+          items: orderItems,
+          subtotal,
+          discount,
+          total,
+          promoCode: state.promoCode || '',
+          paymentMethod: state.paymentMethod,
+          cardLast4,
+          walletPhone,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Не удалось оформить заказ');
+      orderId = data.orderId || orderId;
+      paymentStatus = data.paymentStatus || paymentStatus;
+    } catch (err) {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
+      return showToast(err.message || 'Ошибка при сохранении заказа');
+    }
     state.checkoutSuccess = {
       orderId, name: $('co-name').value.trim(), phone: $('co-phone').value.trim(), address: $('co-address').value.trim(),
-      walletPhone, methodTitle: method ? method.title : 'Оплата', paymentStatus: state.paymentMethod === 'cash' ? 'Оплата при получении' : 'Оплачено успешно', total,
+      walletPhone, methodTitle: method ? method.title : 'Оплата', paymentStatus, total,
     };
     state.cart = []; state.promoCode = ''; state.promoDiscount = 0; state.checkoutForm = { name: '', phone: '', address: '' };
     saveStored(STORAGE_KEYS.cart, state.cart);

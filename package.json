@@ -2,8 +2,11 @@
   "name": "dayz-drop",
   "version": "1.0.0",
   "description": "",
-  "main": "script.js",
+  "main": "server.js",
   "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:init": "node -e \"require('dotenv').config(); require('./lib/db').ensureSchema().then(() => { console.log('Схема Turso готова'); process.exit(0); })\"",
     "build:css": "tailwindcss -i ./src/input.css -o ./tailwind.css --minify",
     "watch:css": "tailwindcss -i ./src/input.css -o ./tailwind.css --watch"
   },
@@ -19,6 +22,11 @@
     "url": "https://github.com/oskarkozevnikov2-ops/DayzDROP/issues"
   },
   "homepage": "https://github.com/oskarkozevnikov2-ops/DayzDROP#readme",
+  "dependencies": {
+    "@libsql/client": "^0.14.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
   "devDependencies": {
     "tailwindcss": "^3.4.17"
   }
