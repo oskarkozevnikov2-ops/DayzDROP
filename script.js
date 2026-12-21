@@ -693,7 +693,7 @@ function showCartNotch(product, normSize) {
   clearTimeout(cartNotchTimer);
   cartNotchTimer = setTimeout(() => {
     notch.classList.remove('is-open', 'is-bump');
-  }, 3200);
+  }, 5000);
 }
 
 $('cart-notch')?.addEventListener('click', () => {
