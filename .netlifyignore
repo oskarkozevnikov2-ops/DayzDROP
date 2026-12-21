@@ -1,0 +1,9 @@
+.env
+.env.*
+local.db
+local.db-*
+.git/
+node_modules/
+server.js
+turso-schema.sql
+supabase-schema.sql
