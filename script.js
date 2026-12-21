@@ -667,8 +667,40 @@ function addToCart(productId, size) {
     cartBtn.classList.remove('cart-pop');
     requestAnimationFrame(() => cartBtn.classList.add('cart-pop'));
   }
-  showToast(`${p.title} (${formatSizeLabel(normSize, p.category)}) добавлено в корзину`);
+  showCartNotch(p, normSize);
 }
+
+let cartNotchTimer = null;
+function showCartNotch(product, normSize) {
+  const notch = $('cart-notch');
+  if (!notch) return showToast(`${product.title} (${formatSizeLabel(normSize, product.category)}) добавлено в корзину`);
+  const img = $('cart-notch-img');
+  const titleEl = $('cart-notch-title');
+  const metaEl = $('cart-notch-meta');
+  const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
+  if (img) {
+    img.src = product.image || '';
+    img.style.visibility = product.image ? 'visible' : 'hidden';
+  }
+  if (titleEl) titleEl.textContent = product.title || 'Добавлено в корзину';
+  if (metaEl) metaEl.textContent = `${formatSizeLabel(normSize, product.category)} • В корзине: ${totalQty}`;
+  const alreadyOpen = notch.classList.contains('is-open');
+  notch.classList.add('is-open');
+  if (alreadyOpen) {
+    notch.classList.remove('is-bump');
+    requestAnimationFrame(() => notch.classList.add('is-bump'));
+  }
+  clearTimeout(cartNotchTimer);
+  cartNotchTimer = setTimeout(() => {
+    notch.classList.remove('is-open', 'is-bump');
+  }, 3200);
+}
+
+$('cart-notch')?.addEventListener('click', () => {
+  clearTimeout(cartNotchTimer);
+  $('cart-notch')?.classList.remove('is-open', 'is-bump');
+  openCartDrawer();
+});
 
 const renderCartBadge = () => {
   const badge = $('cart-badge');

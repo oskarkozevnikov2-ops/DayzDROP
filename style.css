@@ -100,6 +100,21 @@ select option{background-color:#161920;color:#f1f5f9}
 .marquee-v:hover .marquee-v-track,.is-offscreen .marquee-v-track,.is-offscreen .hero-poster-title{animation-play-state:paused}
 @keyframes marqueeV{from{transform:translateY(0)}to{transform:translateY(calc(-100% - 1rem))}}
 
+/* Динамическая «чёлка» (Dynamic Island) при добавлении товара в корзину */
+.cart-notch{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;z-index:70;display:flex;align-items:center;gap:11px;width:max-content;max-width:calc(100vw - 24px);padding:7px 10px 7px 8px;border-radius:9999px;border:1px solid rgba(255,255,255,.14);background:rgba(7,8,11,.94);color:#f8fafc;text-align:left;cursor:pointer;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 16px 40px -8px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.12);opacity:0;pointer-events:none;transform:translate(-50%,-150%) scaleX(.42) scaleY(.72);transform-origin:top center;transition:transform .46s cubic-bezier(.22,1.28,.36,1),opacity .26s ease}
+.cart-notch.is-open{opacity:1;pointer-events:auto;transform:translate(-50%,0) scaleX(1) scaleY(1)}
+.cart-notch.is-bump{animation:cartNotchBump .32s cubic-bezier(.22,1.35,.36,1)}
+@keyframes cartNotchBump{0%{transform:translate(-50%,0) scale(1)}45%{transform:translate(-50%,2px) scale(1.045)}100%{transform:translate(-50%,0) scale(1)}}
+.cart-notch-thumb{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0;border-radius:9999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);overflow:visible}
+.cart-notch-thumb img{width:100%;height:100%;object-fit:contain;border-radius:9999px;padding:3px}
+.cart-notch-check{position:absolute;right:-2px;bottom:-2px;display:flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:9999px;background:#10b981;color:#052e16;border:2px solid #07080b}
+.cart-notch-check svg{width:9px;height:9px}
+.cart-notch-body{display:flex;flex-direction:column;min-width:0;max-width:min(210px,46vw);line-height:1.2}
+.cart-notch-title{font-size:12px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-notch-meta{margin-top:2px;font-size:11px;font-weight:500;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-notch-pill{flex-shrink:0;padding:5px 10px;border-radius:9999px;background:rgba(255,255,255,.12);color:#f8fafc;font-size:11px;font-weight:700;letter-spacing:.01em;transition:background .18s ease}
+@media (hover:hover){.cart-notch:hover .cart-notch-pill{background:rgba(255,255,255,.22)}}
+
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .btn-ripple,.cart-pop,.modal-desc-stagger>*,.qty-bump-up,.qty-bump-down,.price-pulse,.cart-row-flash,.shutter-ring-enter,.marquee-v-track{animation:none!important;opacity:1!important}

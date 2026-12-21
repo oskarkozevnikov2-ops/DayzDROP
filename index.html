@@ -21,6 +21,21 @@
 </head>
 <body class="min-h-screen text-foreground antialiased selection:bg-slate-200 selection:text-slate-950">
 
+  <!-- Динамическая «чёлка» при добавлении товара в корзину -->
+  <button id="cart-notch" type="button" role="status" aria-live="polite" aria-label="Открыть корзину" class="cart-notch">
+    <span class="cart-notch-thumb">
+      <img id="cart-notch-img" src="" alt="" decoding="async" />
+      <span class="cart-notch-check" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+      </span>
+    </span>
+    <span class="cart-notch-body">
+      <span id="cart-notch-title" class="cart-notch-title"></span>
+      <span id="cart-notch-meta" class="cart-notch-meta"></span>
+    </span>
+    <span class="cart-notch-pill">Корзина</span>
+  </button>
+
   <!-- Всплывающие уведомления (toast) при добавлении в корзину, отзыве и т.д. -->
   <div id="toast" role="status" class="hidden fixed left-4 right-4 top-20 z-[60] flex items-center gap-3 rounded-xl border border-slate-400/25 bg-[#161920]/95 px-4 py-3 text-sm font-medium text-slate-100 shadow-2xl backdrop-blur-xl sm:bottom-5 sm:left-auto sm:right-5 sm:top-auto sm:max-w-[calc(100vw-2.5rem)]">
     <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-700/80 text-slate-100">
