@@ -924,7 +924,14 @@ $('cart-items-body')?.addEventListener('click', (e) => {
 });
 
 $('cart-footer')?.addEventListener('click', (e) => {
-  if (e.target.closest('#checkout-btn')) { closeCartDrawer(); openCheckoutModal(); }
+  if (e.target.closest('#checkout-btn')) { closeCartDrawer(); openCheckoutModal(); return; }
+  if (e.target.closest('#clear-cart-btn')) {
+    state.cart = [];
+    saveStored(STORAGE_KEYS.cart, state.cart);
+    renderCartBadge();
+    renderCartDrawer();
+    showToast('Корзина очищена');
+  }
 });
 
 function renderCartDrawer(animMeta = null) {
@@ -959,7 +966,7 @@ function renderCartDrawer(animMeta = null) {
     </div>`;
   }).join('')}</div>`;
 
-  footer.innerHTML = `<div class="flex items-center justify-between text-base font-black text-primary mb-3"><span>Итого</span><span class="${animMeta ? 'price-pulse' : ''}">${formatPrice(total)}</span></div><button id="checkout-btn" type="button" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">Перейти к оплате</button><p class="mt-2.5 text-center text-[11px] text-muted-foreground">Карта (Uzcard / Humo / Visa / MC), Payme, Click или при получении</p>`;
+  footer.innerHTML = `<div class="flex items-center justify-between text-base font-black text-primary mb-3"><span>Итого</span><span class="${animMeta ? 'price-pulse' : ''}">${formatPrice(total)}</span></div><button id="checkout-btn" type="button" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">Перейти к оплате</button><button id="clear-cart-btn" type="button" class="btn-dynamic mt-2 w-full rounded-xl border border-slate-400/20 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-slate-300 transition-colors hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200">Очистить корзину</button><p class="mt-2.5 text-center text-[11px] text-muted-foreground">Карта (Uzcard / Humo / Visa / MC), Payme, Click или при получении</p>`;
 }
 
 // Подсчёт суммы заказа и управление окном оформления
