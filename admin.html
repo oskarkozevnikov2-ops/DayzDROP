@@ -424,10 +424,9 @@
 
     function syncCategoryFields(category) {
       const isSneakers = category === 'sneakers';
-      $('prod-category-wrap').classList.toggle('sm:col-span-2', !isSneakers);
-      $('prod-brand-wrap').classList.toggle('hidden', !isSneakers);
+      $('prod-category-wrap').classList.remove('sm:col-span-2');
+      $('prod-brand-wrap').classList.remove('hidden');
       $('prod-brand').required = isSneakers;
-      if (!isSneakers) $('prod-brand').value = '';
       $('prod-title-wrap').classList.toggle('hidden', !isSneakers);
       $('prod-title').required = isSneakers;
       if (!isSneakers) $('prod-title').value = '';
@@ -486,7 +485,7 @@
             </div>
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                ${item.category === 'sneakers'
+                ${item.brand
                   ? `<span>${esc(item.brand)}</span><span>•</span><span>${esc(CATEGORY_NAMES[item.category] || item.category)}</span>`
                   : `<span>${esc(CATEGORY_NAMES[item.category] || item.category)}</span>`}
                 ${item.in_stock ? `<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-300">В наличии</span>` : `<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-300">Распродано</span>`}
@@ -711,7 +710,7 @@
       const category = $('prod-category').value;
       const payload = buildPayload({
         category,
-        brand: category === 'sneakers' ? $('prod-brand').value.trim() : '',
+        brand: $('prod-brand').value.trim(),
         title: category === 'sneakers' ? $('prod-title').value.trim() : (CATEGORY_NAMES[category] || category),
         colorway: '',
         price: Number($('prod-price').value),

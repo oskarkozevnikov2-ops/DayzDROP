@@ -37,7 +37,7 @@ function normalizeProduct(raw, idx = 0) {
   const category = CATEGORY_LABELS[raw.category] ? raw.category : 'sneakers';
   const brand = category === 'sneakers'
     ? String(raw.brand || (['Nike', 'Adidas', 'New Balance', 'Balenciaga'].includes(raw.category) ? raw.category : '') || 'Dayz Drop')
-    : '';
+    : String(raw.brand || '').trim();
   return {
     id: String(raw.id),
     category,
@@ -60,7 +60,7 @@ function normalizeProduct(raw, idx = 0) {
 // Мета-строка товара: для кроссовок — бренд и категория, для одежды/аксессуаров — только тип
 function formatProductMeta(p) {
   const catLabel = CATEGORY_LABELS[p.category] || '';
-  if (p.category === 'sneakers') {
+  if (p.brand) {
     return catLabel ? `${p.brand} • ${catLabel}` : p.brand;
   }
   return catLabel;
