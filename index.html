@@ -122,42 +122,90 @@
   </header>
 
   <main id="top">
-    <!-- Главный баннер (Hero) с анимированным заголовком и кнопкой к коллекции -->
+    <!-- Главный баннер (Hero) с анимированным заголовком и кнопкой-капсулой к коллекции -->
     <section class="relative overflow-hidden">
-      <!-- Unbordered-style hero, blended into the page background -->
       <div id="hero-poster" class="hero-poster">
-        <!-- Giant headline with smooth animated color gradient -->
-        <h1 class="hero-poster-title" aria-label="Dayz Drop — магазин оригинальных кроссовок">DAYZ&nbsp;DRØP</h1>
+        <!-- Верхний стеклянный бейдж в стиле Graphite Flow -->
+        <div class="pointer-events-none absolute inset-x-0 top-5 z-20 flex justify-center px-4 sm:top-8">
+          <span class="inline-flex items-center gap-2 rounded-full bg-white/[0.045] px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-300 backdrop-blur-md">
+            <span class="h-1.5 w-1.5 rounded-full bg-slate-100"></span>
+            Original Sneakers &amp; Streetwear
+          </span>
+        </div>
 
-        <!-- Bottom CTA -->
-        <div class="absolute inset-x-0 bottom-0 z-30 mx-auto flex max-w-7xl items-center justify-center px-4 pb-10 sm:px-6 sm:pb-14 lg:px-8">
-          <a href="#spin-shutter" class="hero-cta-btn btn-dynamic btn-shine inline-flex items-center justify-center rounded-full px-8 py-3.5 text-[11px] font-bold uppercase tracking-[0.18em] sm:px-10 sm:py-4 sm:text-xs">
-            К товарам
+        <!-- Giant headline with smooth animated color gradient -->
+        <h1 class="hero-poster-title" aria-label="Dayz Drop — магазин оригинальных кроссовок и одежды">DAYZ&nbsp;DRØP</h1>
+
+        <!-- Bottom CTA Capsule -->
+        <div class="absolute inset-x-0 bottom-0 z-30 mx-auto flex max-w-7xl flex-col items-center justify-center gap-2.5 px-4 pb-6 sm:px-6 sm:pb-12 lg:px-8">
+          <a href="#spin-shutter" class="hero-cta-btn btn-dynamic btn-shine group inline-flex items-center gap-3.5 rounded-full py-1.5 pl-5 pr-1.5 sm:gap-4 sm:py-2 sm:pl-7 sm:pr-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-[0.18em] text-slate-100 sm:text-xs">К товарам</span>
+            <span class="hero-cta-disc flex h-8 w-8 shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9" aria-hidden="true">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 13l-7 7-7-7m7 7V4" />
+              </svg>
+            </span>
           </a>
+          <p class="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 sm:block">100% оригинал • Примерка перед оплатой</p>
         </div>
       </div>
     </section>
 
-    <!-- Блок преимуществ магазина -->
-    <section id="advantages" class="scroll-mt-20 py-10">
+    <!-- Блок преимуществ магазина (Bento-сетка в едином стеклянном стиле Graphite Flow) -->
+    <section id="advantages" class="scroll-mt-20 py-8 sm:py-12">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="flex items-start gap-3.5 rounded-2xl border border-slate-400/15 bg-[#161a22]/65 p-4 backdrop-blur-md">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-400/15 text-slate-200"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
-            <div><h3 class="text-sm font-bold text-slate-100">Проверка подлинности</h3><p class="mt-0.5 text-xs leading-relaxed text-slate-400">Каждая пара проходит контроль по серийному номеру и материалам.</p></div>
-          </div>
-          <div class="flex items-start gap-3.5 rounded-2xl border border-slate-400/15 bg-[#161a22]/65 p-4 backdrop-blur-md">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-400/15 text-slate-200"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg></div>
-            <div><h3 class="text-sm font-bold text-slate-100">Доставка за 24–48 часов</h3><p class="mt-0.5 text-xs leading-relaxed text-slate-400">Курьером до двери с возможностью примерки двух размеров.</p></div>
-          </div>
-          <div class="flex items-start gap-3.5 rounded-2xl border border-slate-400/15 bg-[#161a22]/65 p-4 backdrop-blur-md">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-400/15 text-slate-200"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
-            <div><h3 class="text-sm font-bold text-slate-100">Честные скидки</h3><p class="mt-0.5 text-xs leading-relaxed text-slate-400">Реальная выгода до 20% от базовой цены на популярные модели.</p></div>
-          </div>
-          <div class="flex items-start gap-3.5 rounded-2xl border border-slate-400/15 bg-[#161a22]/65 p-4 backdrop-blur-md">
-            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-400/15 text-slate-200"><svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg></div>
-            <div><h3 class="text-sm font-bold text-slate-100">Возврат 30 дней</h3><p class="mt-0.5 text-xs leading-relaxed text-slate-400">Бесплатный обмен размера или возврат средств без лишних вопросов.</p></div>
-          </div>
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+          <article class="review-glass-card flex flex-col justify-between rounded-2xl p-4 sm:rounded-3xl sm:p-5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
+                <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+              </div>
+              <span class="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">100% Legit</span>
+            </div>
+            <div class="mt-4 sm:mt-5">
+              <h3 class="font-display text-xs font-extrabold uppercase tracking-tight text-slate-50 sm:text-sm">Проверка оригинала</h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400 sm:text-xs">Контроль бирок, швов, серийных кодов и материалов каждой вещи.</p>
+            </div>
+          </article>
+
+          <article class="review-glass-card flex flex-col justify-between rounded-2xl p-4 sm:rounded-3xl sm:p-5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
+                <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+              </div>
+              <span class="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">24–48 ч</span>
+            </div>
+            <div class="mt-4 sm:mt-5">
+              <h3 class="font-display text-xs font-extrabold uppercase tracking-tight text-slate-50 sm:text-sm">Быстрая доставка</h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400 sm:text-xs">Курьером до двери с возможностью спокойной примерки дома.</p>
+            </div>
+          </article>
+
+          <article class="review-glass-card flex flex-col justify-between rounded-2xl p-4 sm:rounded-3xl sm:p-5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
+                <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
+              </div>
+              <span class="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">До −20%</span>
+            </div>
+            <div class="mt-4 sm:mt-5">
+              <h3 class="font-display text-xs font-extrabold uppercase tracking-tight text-slate-50 sm:text-sm">Честные скидки</h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400 sm:text-xs">Прямые поставки и реальная выгода на востребованные дропы.</p>
+            </div>
+          </article>
+
+          <article class="review-glass-card flex flex-col justify-between rounded-2xl p-4 sm:rounded-3xl sm:p-5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
+                <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+              </div>
+              <span class="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">30 дней</span>
+            </div>
+            <div class="mt-4 sm:mt-5">
+              <h3 class="font-display text-xs font-extrabold uppercase tracking-tight text-slate-50 sm:text-sm">Лёгкий возврат</h3>
+              <p class="mt-1 text-[11px] leading-relaxed text-slate-400 sm:text-xs">Бесплатный обмен размера или возврат средств без лишних вопросов.</p>
+            </div>
+          </article>
         </div>
       </div>
     </section>
@@ -165,53 +213,58 @@
     <!-- Витрина кроссовок: переключатель Орбита/Сетка, фильтр брендов и 3D-карусель -->
     <section id="spin-shutter" class="scroll-mt-20 overflow-hidden py-12 sm:py-16">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="mb-6 flex flex-col gap-3.5 sm:mb-8">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="font-display text-2xl font-black uppercase tracking-tight text-slate-50 sm:text-3xl">Коллекция</h2>
-            <div id="view-mode-switch" role="group" aria-label="Режим просмотра коллекции" data-mode="orbit" class="view-mode-switch relative inline-grid h-10 shrink-0 grid-cols-2 items-center rounded-full border border-slate-400/25 bg-[#161a22]/75 p-1 backdrop-blur-md">
+        <div class="mb-5 flex flex-col gap-3.5 sm:mb-7 sm:gap-4">
+          <!-- Шапка каталога: заголовок + счётчик слева, переключатель Орбита/Сетка справа -->
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h2 class="font-display text-2xl font-black uppercase tracking-tight text-slate-50 sm:text-3xl">Коллекция</h2>
+              <p id="catalog-grid-count" class="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Найдено: 0 товаров</p>
+            </div>
+            <div id="view-mode-switch" role="group" aria-label="Режим просмотра коллекции" data-mode="orbit" class="view-mode-switch relative inline-grid h-9 shrink-0 grid-cols-2 items-center rounded-full bg-white/[0.06] p-1 backdrop-blur-md sm:h-10">
               <span aria-hidden="true" class="view-mode-thumb pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-primary shadow-sm"></span>
-              <button id="view-orbit-btn" type="button" aria-pressed="true" class="relative z-10 h-8 rounded-full px-3.5 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 text-primary-foreground">Орбита</button>
-              <button id="view-grid-btn" type="button" aria-pressed="false" class="relative z-10 h-8 rounded-full px-3.5 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 text-slate-300 hover:text-white">Сетка</button>
+              <button id="view-orbit-btn" type="button" aria-pressed="true" class="relative z-10 h-7 rounded-full px-3 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 text-primary-foreground sm:h-8 sm:px-3.5">Орбита</button>
+              <button id="view-grid-btn" type="button" aria-pressed="false" class="relative z-10 h-7 rounded-full px-3 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 text-slate-300 hover:text-white sm:h-8 sm:px-3.5">Сетка</button>
             </div>
           </div>
-          <!-- Верхний уровень табов: тип товара -->
-          <div id="category-tabs" role="tablist" aria-label="Категория товара" class="flex flex-wrap items-center gap-2">
-            <button type="button" role="tab" data-category-tab="all" aria-selected="true" class="shutter-brand-block btn-dynamic inline-flex h-9 items-center rounded-full border border-slate-400/25 bg-[#161a22]/75 px-4 text-[11px] font-bold uppercase tracking-wider text-slate-300 backdrop-blur-md hover:border-slate-200/50 hover:text-white sm:text-xs">Все товары</button>
-            <button type="button" role="tab" data-category-tab="sneakers" aria-selected="false" class="shutter-brand-block btn-dynamic inline-flex h-9 items-center rounded-full border border-slate-400/25 bg-[#161a22]/75 px-4 text-[11px] font-bold uppercase tracking-wider text-slate-300 backdrop-blur-md hover:border-slate-200/50 hover:text-white sm:text-xs">Кроссовки</button>
-            <button type="button" role="tab" data-category-tab="clothes" aria-selected="false" class="shutter-brand-block btn-dynamic inline-flex h-9 items-center rounded-full border border-slate-400/25 bg-[#161a22]/75 px-4 text-[11px] font-bold uppercase tracking-wider text-slate-300 backdrop-blur-md hover:border-slate-200/50 hover:text-white sm:text-xs">Одежда</button>
-            <button type="button" role="tab" data-category-tab="accessories" aria-selected="false" class="shutter-brand-block btn-dynamic inline-flex h-9 items-center rounded-full border border-slate-400/25 bg-[#161a22]/75 px-4 text-[11px] font-bold uppercase tracking-wider text-slate-300 backdrop-blur-md hover:border-slate-200/50 hover:text-white sm:text-xs">Аксессуары</button>
+
+          <!-- Верхний уровень табов: категории (в одну линию с горизонтальным скроллом на телефоне) -->
+          <div id="category-tabs" role="tablist" aria-label="Категория товара" class="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:gap-2 sm:px-0">
+            <button type="button" role="tab" data-category-tab="all" aria-selected="true" class="cat-tab-pill btn-dynamic inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[11px] font-bold uppercase tracking-wider sm:h-9 sm:px-4 sm:text-xs">Все</button>
+            <button type="button" role="tab" data-category-tab="sneakers" aria-selected="false" class="cat-tab-pill btn-dynamic inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[11px] font-bold uppercase tracking-wider sm:h-9 sm:px-4 sm:text-xs">Кроссовки</button>
+            <button type="button" role="tab" data-category-tab="clothes" aria-selected="false" class="cat-tab-pill btn-dynamic inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[11px] font-bold uppercase tracking-wider sm:h-9 sm:px-4 sm:text-xs">Одежда</button>
+            <button type="button" role="tab" data-category-tab="accessories" aria-selected="false" class="cat-tab-pill btn-dynamic inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[11px] font-bold uppercase tracking-wider sm:h-9 sm:px-4 sm:text-xs">Аксессуары</button>
           </div>
-          <!-- Фильтр по брендам (обновляется динамически под выбранную категорию) -->
-          <div id="brand-filter-bar" role="group" aria-label="Фильтр по бренду" class="flex flex-wrap items-center gap-2"></div>
+
+          <!-- Вторичная панель: бренды/подтипы слева, компактные селекты размера и сортировки справа -->
+          <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+            <div id="brand-filter-bar" role="group" aria-label="Фильтр по бренду" class="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"></div>
+            <div class="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center sm:gap-2.5 lg:ml-auto">
+              <div class="relative">
+                <select id="catalog-size-filter" name="size" aria-label="Фильтр по размеру" class="w-full appearance-none rounded-full bg-white/[0.06] py-1.5 pl-3.5 pr-8 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/[0.1] focus:bg-white/[0.1] focus:outline-none sm:w-auto">
+                  <option value="" selected class="bg-[#12151c] text-slate-100">Все размеры</option>
+                </select>
+                <svg aria-hidden="true" class="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+              </div>
+              <div class="relative">
+                <select id="catalog-sort" name="sort" aria-label="Сортировка" class="w-full appearance-none rounded-full bg-white/[0.06] py-1.5 pl-3.5 pr-8 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/[0.1] focus:bg-white/[0.1] focus:outline-none sm:w-auto">
+                  <option value="default" class="bg-[#12151c] text-slate-100">По умолчанию</option>
+                  <option value="newest" class="bg-[#12151c] text-slate-100">Новинки</option>
+                  <option value="price-asc" class="bg-[#12151c] text-slate-100">Сначала дешевле</option>
+                  <option value="price-desc" class="bg-[#12151c] text-slate-100">Сначала дороже</option>
+                  <option value="discount" class="bg-[#12151c] text-slate-100">Со скидкой</option>
+                </select>
+                <svg aria-hidden="true" class="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- Каталог в режиме сетки с фильтром по размеру и сортировкой -->
+        <!-- Каталог в режиме сетки -->
         <div id="catalog-grid-wrap" class="hidden">
-          <div class="mb-5 flex flex-col gap-3 rounded-2xl border border-slate-400/15 bg-[#161a22]/70 p-3.5 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
-            <p id="catalog-grid-count" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Найдено: 0 товаров</p>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <label class="flex items-center gap-2 text-xs font-semibold text-slate-300">
-                <span>Размер:</span>
-                <select id="catalog-size-filter" name="size" class="rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-2.5 py-1.5 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none">
-                  <option value="" selected>Все размеры</option>
-                </select>
-              </label>
-              <label class="flex items-center gap-2 text-xs font-semibold text-slate-300">
-                <span>Сортировка:</span>
-                <select id="catalog-sort" name="sort" class="rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-2.5 py-1.5 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none">
-                  <option value="default">По умолчанию</option>
-                  <option value="newest">Новинки</option>
-                  <option value="price-asc">Сначала дешевле</option>
-                  <option value="price-desc">Сначала дороже</option>
-                  <option value="discount">Со скидкой</option>
-                </select>
-              </label>
-            </div>
-          </div>
-          <div id="catalog-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+          <div id="catalog-grid" class="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4"></div>
         </div>
 
-        <div id="spin-shutter-stage" tabindex="0" aria-label="Орбитальная витрина кроссовок" class="shutter-stage relative mx-auto h-[310px] w-full cursor-grab overflow-hidden rounded-[28px] border border-slate-400/15 bg-[#12151b]/55 backdrop-blur-sm active:cursor-grabbing focus:outline-none focus:ring-1 focus:ring-slate-300/40 sm:h-[390px] lg:h-[430px]">
+        <div id="spin-shutter-stage" tabindex="0" aria-label="Орбитальная витрина кроссовок" class="shutter-stage relative mx-auto h-[310px] w-full cursor-grab overflow-hidden active:cursor-grabbing focus:outline-none sm:h-[390px] lg:h-[430px]">
           <svg aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-40" viewBox="0 0 1000 420" fill="none" preserveAspectRatio="xMidYMid meet">
             <ellipse cx="500" cy="215" rx="410" ry="74" stroke="#cbd5e1" stroke-opacity="0.22" stroke-dasharray="4 6" />
             <ellipse cx="500" cy="215" rx="285" ry="48" stroke="#94a3b8" stroke-opacity="0.14" />
@@ -221,10 +274,11 @@
         </div>
 
         <!-- Информация о выбранной в орбите модели и быстрые кнопки -->
-        <div id="shutter-readout" class="hidden mt-5 flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-400/15 bg-[#161a22]/70 px-5 py-4 backdrop-blur-md sm:flex-row sm:items-center">
+        <div id="shutter-readout" class="hidden mt-5 flex flex-col items-start justify-between gap-4 rounded-2xl bg-white/[0.04] px-5 py-4 shadow-lg shadow-black/30 backdrop-blur-md sm:flex-row sm:items-center">
           <div class="min-w-0">
             <p id="shutter-meta" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400"></p>
             <h3 id="shutter-title" class="break-words font-display text-lg font-extrabold uppercase leading-snug tracking-tight text-slate-50 sm:text-xl"></h3>
+            <div id="shutter-specs" class="hidden mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400"></div>
           </div>
           <div class="flex w-full shrink-0 flex-wrap items-center justify-between gap-3 sm:w-auto sm:justify-end">
             <div id="shutter-price" class="flex flex-col items-start font-display"></div>
@@ -237,53 +291,134 @@
       </div>
     </section>
 
-    <!-- Отзывы о магазине: бегущая лента, форма добавления отзыва и соцсети -->
-    <section id="store-reviews">
+    <!-- Отзывы о магазине: Bento-сводка рейтинга, стеклянная лента отзывов и форма -->
+    <section id="store-reviews" class="scroll-mt-20 py-12 sm:py-16">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div><span class="text-xs font-bold uppercase tracking-widest text-slate-400">Сервис и доставка</span><h2 class="mt-1 font-display text-2xl font-black uppercase tracking-tight text-slate-50 sm:text-3xl">Отзывы о магазине Dayz Drop</h2></div>
-          <p class="text-sm font-semibold text-slate-300">Средняя оценка сервиса: <span class="text-slate-50">4.9 ★</span></p>
+        <!-- Верхняя Bento-шапка: заголовок слева + живая сводка оценок справа -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end lg:gap-8">
+          <div class="lg:col-span-5">
+            <span class="inline-flex items-center gap-2 rounded-full bg-white/[0.05] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-slate-300">
+              <span class="h-1.5 w-1.5 rounded-full bg-slate-200"></span>
+              Сервис и доставка
+            </span>
+            <h2 class="mt-3 font-display text-2xl font-black uppercase tracking-tight text-slate-50 sm:text-3xl lg:text-4xl">Отзывы покупателей</h2>
+            <p class="mt-2 max-w-md text-xs leading-relaxed text-slate-400 sm:text-sm">Реальные впечатления клиентов Dayz Drop после доставки, проверки бирок и примерки дома.</p>
+          </div>
+
+          <div class="review-bento-panel rounded-3xl p-5 sm:p-6 lg:col-span-7">
+            <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+              <div class="flex shrink-0 items-center gap-4 sm:flex-col sm:items-start sm:gap-1.5 sm:pr-2">
+                <div class="flex items-baseline gap-1.5">
+                  <span id="reviews-avg-score" class="font-display text-4xl font-black tracking-tighter text-slate-50 sm:text-5xl">4.9</span>
+                  <span class="text-xs font-bold text-slate-500">/ 5.0</span>
+                </div>
+                <div>
+                  <div id="reviews-avg-stars" class="flex items-center gap-1 text-slate-50" aria-hidden="true"></div>
+                  <p id="reviews-total-count" class="mt-1 text-xs font-medium text-slate-400">На основе 12 отзывов</p>
+                </div>
+              </div>
+              <div id="reviews-breakdown-bars" class="flex-1 space-y-1.5 border-t border-white/[0.06] pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0"></div>
+            </div>
+          </div>
         </div>
-        <div class="relative flex h-[32rem] w-full flex-row items-center justify-center overflow-hidden">
+
+        <!-- Бегущая 3-колоночная витрина отзывов с мягким растворением краёв (mask-image) -->
+        <div class="reviews-mask relative mt-8 flex h-[30rem] w-full flex-row items-center justify-center overflow-hidden sm:h-[34rem]">
           <div id="store-reviews-grid" class="flex h-full w-full flex-row items-center justify-center gap-4"></div>
-          <div class="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-background"></div>
-          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-background"></div>
         </div>
-        <form id="store-review-form" class="mt-8 grid grid-cols-1 gap-3 rounded-2xl border border-slate-400/15 bg-[#161a22]/75 p-5 backdrop-blur-md sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
-          <div class="lg:col-span-3"><label for="str-author" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Ваше имя</label><input id="str-author" name="author" type="text" required maxlength="40" autocomplete="name" placeholder="Мария" class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/85 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" /></div>
-          <div class="lg:col-span-2"><label for="str-rating" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Оценка</label><select id="str-rating" name="rating" class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/85 px-3 py-2 text-sm text-slate-100 focus:border-slate-300/60 focus:outline-none"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option></select></div>
-          <div class="sm:col-span-2 lg:col-span-5"><label for="str-text" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Впечатление о заказе</label><input id="str-text" name="text" type="text" required maxlength="200" placeholder="Быстро доставили, курьер подождал примерку..." class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/85 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" /></div>
-          <div class="sm:col-span-2 lg:col-span-2"><button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary-hover">Оставить</button></div>
+
+        <!-- Bento-конструктор нового отзыва (единый монохромный стиль Graphite Flow) -->
+        <form id="store-review-form" class="review-bento-panel mt-8 grid grid-cols-1 gap-6 rounded-3xl p-5 sm:p-7 lg:grid-cols-12 lg:items-center lg:gap-8">
+          <div class="space-y-4 lg:col-span-5">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Ваш опыт</span>
+              <h3 class="mt-1 font-display text-lg font-black uppercase tracking-tight text-slate-50 sm:text-xl">Поделитесь впечатлением</h3>
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">Оцените работу курьера, упаковку и качество модели — отзыв сразу появится в ленте.</p>
+            </div>
+
+            <div>
+              <div class="flex flex-wrap items-center gap-3">
+                <input id="str-rating" name="rating" type="hidden" value="5" />
+                <div id="str-star-group" role="radiogroup" aria-label="Оценка магазина" class="inline-flex items-center gap-1.5 rounded-2xl bg-black/30 px-3.5 py-2 ring-1 ring-white/[0.07]">
+                  <button type="button" data-star-val="1" aria-label="1 звезда" class="review-star-btn is-active p-0.5"><svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.17 3.603a1 1 0 00.95.69h3.788c.969 0 1.371 1.24.588 1.81l-3.064 2.227a1 1 0 00-.364 1.118l1.17 3.603c.3.921-.755 1.688-1.54 1.118l-3.064-2.227a1 1 0 00-1.176 0l-3.064 2.227c-.784.57-1.838-.197-1.539-1.118l1.17-3.603a1 1 0 00-.364-1.118L2.553 9.03c-.783-.57-.38-1.81.588-1.81h3.788a1 1 0 00.95-.69l1.17-3.603z"/></svg></button>
+                  <button type="button" data-star-val="2" aria-label="2 звезды" class="review-star-btn is-active p-0.5"><svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.17 3.603a1 1 0 00.95.69h3.788c.969 0 1.371 1.24.588 1.81l-3.064 2.227a1 1 0 00-.364 1.118l1.17 3.603c.3.921-.755 1.688-1.54 1.118l-3.064-2.227a1 1 0 00-1.176 0l-3.064 2.227c-.784.57-1.838-.197-1.539-1.118l1.17-3.603a1 1 0 00-.364-1.118L2.553 9.03c-.783-.57-.38-1.81.588-1.81h3.788a1 1 0 00.95-.69l1.17-3.603z"/></svg></button>
+                  <button type="button" data-star-val="3" aria-label="3 звезды" class="review-star-btn is-active p-0.5"><svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.17 3.603a1 1 0 00.95.69h3.788c.969 0 1.371 1.24.588 1.81l-3.064 2.227a1 1 0 00-.364 1.118l1.17 3.603c.3.921-.755 1.688-1.54 1.118l-3.064-2.227a1 1 0 00-1.176 0l-3.064 2.227c-.784.57-1.838-.197-1.539-1.118l1.17-3.603a1 1 0 00-.364-1.118L2.553 9.03c-.783-.57-.38-1.81.588-1.81h3.788a1 1 0 00.95-.69l1.17-3.603z"/></svg></button>
+                  <button type="button" data-star-val="4" aria-label="4 звезды" class="review-star-btn is-active p-0.5"><svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.17 3.603a1 1 0 00.95.69h3.788c.969 0 1.371 1.24.588 1.81l-3.064 2.227a1 1 0 00-.364 1.118l1.17 3.603c.3.921-.755 1.688-1.54 1.118l-3.064-2.227a1 1 0 00-1.176 0l-3.064 2.227c-.784.57-1.838-.197-1.539-1.118l1.17-3.603a1 1 0 00-.364-1.118L2.553 9.03c-.783-.57-.38-1.81.588-1.81h3.788a1 1 0 00.95-.69l1.17-3.603z"/></svg></button>
+                  <button type="button" data-star-val="5" aria-label="5 звёзд" class="review-star-btn is-active p-0.5"><svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.17 3.603a1 1 0 00.95.69h3.788c.969 0 1.371 1.24.588 1.81l-3.064 2.227a1 1 0 00-.364 1.118l1.17 3.603c.3.921-.755 1.688-1.54 1.118l-3.064-2.227a1 1 0 00-1.176 0l-3.064 2.227c-.784.57-1.838-.197-1.539-1.118l1.17-3.603a1 1 0 00-.364-1.118L2.553 9.03c-.783-.57-.38-1.81.588-1.81h3.788a1 1 0 00.95-.69l1.17-3.603z"/></svg></button>
+                </div>
+                <span id="str-rating-label" class="rounded-full bg-white/[0.06] px-3 py-1 text-xs font-bold text-slate-200">5.0 • Безупречно</span>
+              </div>
+            </div>
+
+            <div>
+              <p class="mb-2 text-[11px] font-semibold text-slate-400">Быстрые теги:</p>
+              <div id="str-quick-tags" class="flex flex-wrap gap-1.5">
+                <button type="button" data-review-tag="Быстрая доставка" class="review-quick-tag rounded-full px-3 py-1 text-[11px] font-semibold">+ Быстрая доставка</button>
+                <button type="button" data-review-tag="100% оригинал" class="review-quick-tag rounded-full px-3 py-1 text-[11px] font-semibold">+ 100% оригинал</button>
+                <button type="button" data-review-tag="Удобная примерка" class="review-quick-tag rounded-full px-3 py-1 text-[11px] font-semibold">+ Удобная примерка</button>
+                <button type="button" data-review-tag="Размер подошёл идеально" class="review-quick-tag rounded-full px-3 py-1 text-[11px] font-semibold">+ Размер подошёл</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3 lg:col-span-7">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="str-author" class="mb-1.5 block text-[11px] font-semibold text-slate-400">Ваше имя</label>
+                <input id="str-author" name="author" type="text" required maxlength="40" autocomplete="name" placeholder="Например, Тимур" class="w-full rounded-2xl bg-black/30 px-4 py-2.5 text-sm text-slate-100 ring-1 ring-white/[0.07] placeholder:text-slate-500 transition-all hover:bg-black/40 focus:bg-black/45 focus:outline-none focus:ring-slate-300/40" />
+              </div>
+              <div>
+                <label for="str-city" class="mb-1.5 block text-[11px] font-semibold text-slate-400">Город <span class="font-normal text-slate-500">(необязательно)</span></label>
+                <input id="str-city" name="city" type="text" maxlength="40" placeholder="Ташкент" class="w-full rounded-2xl bg-black/30 px-4 py-2.5 text-sm text-slate-100 ring-1 ring-white/[0.07] placeholder:text-slate-500 transition-all hover:bg-black/40 focus:bg-black/45 focus:outline-none focus:ring-slate-300/40" />
+              </div>
+            </div>
+
+            <div>
+              <label for="str-text" class="mb-1.5 block text-[11px] font-semibold text-slate-400">Комментарий к заказу</label>
+              <textarea id="str-text" name="text" rows="3" required maxlength="200" placeholder="Расскажите о доставке, упаковке и посадке по размеру..." class="w-full resize-none rounded-2xl bg-black/30 px-4 py-3 text-sm leading-relaxed text-slate-100 ring-1 ring-white/[0.07] placeholder:text-slate-500 transition-all hover:bg-black/40 focus:bg-black/45 focus:outline-none focus:ring-slate-300/40"></textarea>
+            </div>
+
+            <div class="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+              <span id="str-char-count" class="text-[11px] font-medium text-slate-500">0 / 200 символов</span>
+              <button type="submit" class="btn-dynamic btn-shine inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-primary-foreground hover:bg-primary-hover sm:w-auto">
+                <span>Опубликовать отзыв</span>
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" /></svg>
+              </button>
+            </div>
+          </div>
         </form>
-        <ul class="mt-5 flex items-center justify-center gap-3 sm:justify-start">
-          <li class="relative group">
-            <a href="https://www.instagram.com/n1ckyng" aria-label="Instagram" target="_blank" rel="noopener noreferrer" class="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-background transition-all duration-300 ease-in-out sm:group-hover:shadow-lg">
-              <div class="absolute bottom-0 left-0 h-0 w-full transition-all duration-300 ease-in-out sm:group-hover:h-full" style="background: linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);"></div>
-              <svg class="relative z-10 h-5 w-5 text-foreground transition-colors duration-300 ease-in-out sm:group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.2-4.35-2.62-6.78-6.98-6.98C15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm6.4-11.85a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44z"/></svg>
-            </a>
-            <div class="invisible absolute bottom-[-28px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-xs text-white opacity-0 transition-all duration-300 ease-in-out sm:group-hover:visible sm:group-hover:bottom-[-34px] sm:group-hover:opacity-100" style="background:#d62976;">Instagram</div>
-          </li>
-          <li class="relative group">
-            <a href="https://t.me/narcisnick" aria-label="Telegram" target="_blank" rel="noopener noreferrer" class="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-background transition-all duration-300 ease-in-out sm:group-hover:shadow-lg">
-              <div class="absolute bottom-0 left-0 h-0 w-full transition-all duration-300 ease-in-out sm:group-hover:h-full" style="background-color:#0088cc;"></div>
-              <svg class="relative z-10 h-5 w-5 text-foreground transition-colors duration-300 ease-in-out sm:group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.94 0A12 12 0 1 0 24 12 12 12 0 0 0 11.94 0zm5.57 8.16-1.86 8.78c-.14.62-.5.77-1.02.48l-2.83-2.09-1.37 1.31c-.15.15-.28.28-.57.28l.2-2.88 5.25-4.74c.23-.2-.05-.32-.35-.12l-6.49 4.09-2.8-.87c-.61-.19-.62-.61.13-.9l10.93-4.21c.51-.18.95.12.78.87z"/></svg>
-            </a>
-            <div class="invisible absolute bottom-[-28px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-xs text-white opacity-0 transition-all duration-300 ease-in-out sm:group-hover:visible sm:group-hover:bottom-[-34px] sm:group-hover:opacity-100" style="background:#0088cc;">Telegram</div>
-          </li>
-        </ul>
       </div>
     </section>
   </main>
 
   <!-- Подвал сайта (Footer) -->
-  <footer class="text-slate-400">
-    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 pt-4 pb-8 text-xs sm:flex-row sm:px-6 lg:px-8">
-      <div class="flex flex-wrap justify-center gap-x-5 gap-y-2">
-        <a href="#spin-shutter" class="transition-colors hover:text-inverse-foreground">Коллекция</a>
-        <a href="#advantages" class="transition-colors hover:text-inverse-foreground">Гарантии</a>
-        <a href="#store-reviews" class="transition-colors hover:text-inverse-foreground">Отзывы о магазине</a>
+  <footer class="mt-8 border-t border-white/[0.06] text-slate-400">
+    <div class="mx-auto max-w-7xl px-4 pt-8 pb-10 sm:px-6 lg:px-8">
+      <div class="flex flex-col items-center justify-between gap-5 sm:flex-row">
+        <div class="text-center sm:text-left">
+          <a href="#top" class="font-display text-lg font-black uppercase tracking-tight text-slate-100 transition-colors hover:text-white">DAYZ DROP</a>
+          <p class="mt-1 text-xs text-slate-500">Оригинальные кроссовки, одежда и аксессуары • Доставка с примеркой</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <a href="https://www.instagram.com/n1ckyng" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-2 rounded-full bg-white/[0.05] px-4 py-2 text-xs font-semibold text-slate-300 ring-1 ring-white/[0.07] transition-all hover:bg-white/[0.1] hover:text-white">
+            <svg class="h-4 w-4 text-slate-300 transition-transform duration-200 group-hover:scale-110 group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.2-4.35-2.62-6.78-6.98-6.98C15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm6.4-11.85a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44z"/></svg>
+            <span>Instagram</span>
+          </a>
+          <a href="https://t.me/narcisnick" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-2 rounded-full bg-white/[0.05] px-4 py-2 text-xs font-semibold text-slate-300 ring-1 ring-white/[0.07] transition-all hover:bg-white/[0.1] hover:text-white">
+            <svg class="h-4 w-4 text-slate-300 transition-transform duration-200 group-hover:scale-110 group-hover:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.94 0A12 12 0 1 0 24 12 12 12 0 0 0 11.94 0zm5.57 8.16-1.86 8.78c-.14.62-.5.77-1.02.48l-2.83-2.09-1.37 1.31c-.15.15-.28.28-.57.28l.2-2.88 5.25-4.74c.23-.2-.05-.32-.35-.12l-6.49 4.09-2.8-.87c-.61-.19-.62-.61.13-.9l10.93-4.21c.51-.18.95.12.78.87z"/></svg>
+            <span>Telegram</span>
+          </a>
+        </div>
       </div>
-      <p class="text-center sm:text-right">© 2026 Dayz Drop. Все права защищены.</p>
+
+      <div class="mt-6 flex flex-col items-center justify-between gap-3 border-t border-white/[0.04] pt-5 text-xs text-slate-500 sm:flex-row">
+        <nav aria-label="Навигация в подвале" class="flex flex-wrap justify-center gap-x-5 gap-y-2">
+          <a href="#spin-shutter" class="transition-colors hover:text-slate-200">Коллекция</a>
+          <a href="#advantages" class="transition-colors hover:text-slate-200">Гарантии</a>
+          <a href="#store-reviews" class="transition-colors hover:text-slate-200">Отзывы о магазине</a>
+        </nav>
+        <p class="text-center sm:text-right">© 2026 Dayz Drop. Все права защищены.</p>
+      </div>
     </div>
   </footer>
     </div>
@@ -291,7 +426,7 @@
 
   <!-- Модальное окно карточки товара (фото, размеры, таблица размеров, отзывы) -->
   <div id="product-modal" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center overscroll-none bg-black/75 p-2 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true">
-    <div class="modal-panel relative max-h-[92dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-400/20 bg-[#151820]/95 shadow-2xl backdrop-blur-xl">
+    <div class="modal-panel relative max-h-[92dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl bg-[#151820]/70 shadow-2xl backdrop-blur-2xl">
       <button id="close-modal-btn" type="button" aria-label="Закрыть" class="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-slate-100 transition-colors hover:bg-white/20 sm:right-4 sm:top-4">
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
       </button>

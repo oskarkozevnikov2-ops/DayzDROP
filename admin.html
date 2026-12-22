@@ -127,6 +127,11 @@
                   <input id="prod-title" name="title" type="text" required maxlength="100" placeholder="Air Jordan 4 Retro" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
                 </div>
 
+                <div id="prod-colorway-wrap">
+                  <label for="prod-colorway" class="block text-[11px] font-medium text-slate-400">Цвет</label>
+                  <input id="prod-colorway" name="colorway" type="text" maxlength="80" placeholder="Чёрный, Белый, Графит..." class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
+                </div>
+
                 <!-- Цена -->
                 <div class="grid grid-cols-2 gap-3">
                   <div>
@@ -291,7 +296,16 @@
     let sb = null;
     let allRows = [];
     let currentImages = [];
+    let editingItem = null;
     let schemaCaps = { images: false, image_url: true, colorway: false, old_price: false, material: false, season: false, description: false };
+
+    function parseSizes(row) {
+      let raw = row?.sizes;
+      if (typeof raw === 'string') {
+        try { raw = JSON.parse(raw); } catch { raw = raw ? [raw] : []; }
+      }
+      return Array.isArray(raw) ? raw.map((s) => String(s).trim()).filter(Boolean) : [];
+    }
 
     function parseImages(row) {
       if (Array.isArray(row.images) && row.images.length) return row.images.filter(Boolean);
@@ -373,14 +387,18 @@
 
     // Отрисовка динамических чекбоксов размеров при смене категории
     function renderSizeCheckboxes(category, selected = null) {
-      const preset = SIZE_PRESETS[category] || SIZE_PRESETS.sneakers;
-      const defaultSelected = selected || (category === 'accessories' ? ['One Size'] : (category === 'sneakers' ? ['40', '41', '42', '43'] : ['S', 'M', 'L', 'XL']));
+      const basePreset = SIZE_PRESETS[category] || SIZE_PRESETS.sneakers;
+      const normalizedSelected = Array.isArray(selected) ? selected.map((s) => String(s).trim()).filter(Boolean) : null;
+      const preset = normalizedSelected
+        ? Array.from(new Set([...basePreset, ...normalizedSelected]))
+        : basePreset;
+      const defaultSelected = normalizedSelected || (category === 'accessories' ? ['One Size'] : (category === 'sneakers' ? ['40', '41', '42', '43'] : ['S', 'M', 'L', 'XL']));
       const grid = $('dynamic-sizes-grid');
       grid.className = category === 'sneakers'
         ? 'mt-1.5 grid grid-cols-5 gap-1.5'
         : 'mt-1.5 flex flex-wrap gap-1.5';
       grid.innerHTML = preset.map((sz) => {
-        const checked = defaultSelected.includes(sz);
+        const checked = defaultSelected.includes(String(sz));
         return `<label class="cursor-pointer select-none">
           <input type="checkbox" name="prodSize" value="${esc(sz)}" ${checked ? 'checked' : ''} class="peer sr-only" />
           <span class="flex w-full items-center justify-center rounded-lg border border-white/10 bg-[#0d1016] px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition-all hover:border-white/25 hover:text-slate-200 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">${esc(sz)}</span>
@@ -422,21 +440,23 @@
       }
     });
 
-    function syncCategoryFields(category) {
+    function syncCategoryFields(category, preserveTitle = false) {
       const isSneakers = category === 'sneakers';
       $('prod-category-wrap').classList.remove('sm:col-span-2');
       $('prod-brand-wrap').classList.remove('hidden');
       $('prod-brand').required = isSneakers;
       $('prod-title-wrap').classList.toggle('hidden', !isSneakers);
       $('prod-title').required = isSneakers;
-      if (!isSneakers) $('prod-title').value = '';
+      if (!isSneakers && !preserveTitle) $('prod-title').value = '';
     }
 
     function resetProductForm() {
+      editingItem = null;
       $('product-form').reset();
       $('prod-id').value = '';
       $('prod-instock').checked = true;
       $('form-heading').textContent = 'Новый товар';
+      $('save-product-btn').textContent = 'Сохранить товар';
       $('cancel-edit-btn').classList.add('hidden');
       $('prod-extra-details').open = false;
       $('url-input-row').classList.add('hidden');
@@ -445,6 +465,7 @@
       renderImagePreviews();
       syncCategoryFields($('prod-category').value);
       renderSizeCheckboxes($('prod-category').value);
+      renderProductsList();
     }
 
     async function fetchProducts() {
@@ -477,8 +498,9 @@
       list.innerHTML = filtered.map((item) => {
         const imgs = parseImages(item);
         const thumb = imgs[0] || '';
-        const sizes = Array.isArray(item.sizes) ? item.sizes.join(', ') : '';
-        return `<div class="flex flex-col gap-3 rounded-xl border border-slate-400/15 bg-[#0e1015]/75 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        const sizes = parseSizes(item).join(', ');
+        const isEditing = editingItem && String(editingItem.id) === String(item.id);
+        return `<div class="flex flex-col gap-3 rounded-xl border ${isEditing ? 'border-primary/70 bg-white/[0.06]' : 'border-slate-400/15 bg-[#0e1015]/75'} p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex min-w-0 items-center gap-3">
             <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-400/15 bg-[#161a22] p-1">
               ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" decoding="async" class="h-full w-full object-contain" />` : `<span class="text-[10px] text-slate-500">Нет фото</span>`}
@@ -491,7 +513,7 @@
                 ${item.in_stock ? `<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-300">В наличии</span>` : `<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-300">Распродано</span>`}
               </div>
               <p class="truncate text-sm font-extrabold text-white">${esc(item.title)}</p>
-              <p class="text-xs font-bold text-slate-200">${fmtPrice(item.price)} <span class="font-normal text-slate-400">• Размеры: ${esc(sizes || '—')}</span></p>
+              <p class="text-xs font-bold text-slate-200">${fmtPrice(item.price)} <span class="font-normal text-slate-400">• Размеры: ${esc(sizes || '—')}${item.colorway ? ` • Цвет: ${esc(item.colorway)}` : ''}</span></p>
             </div>
           </div>
           <div class="flex shrink-0 flex-wrap gap-1.5">
@@ -508,23 +530,28 @@
       if (editBtn) {
         const item = allRows.find((r) => String(r.id) === String(editBtn.dataset.editId));
         if (!item) return;
+        editingItem = item;
+        const cat = CATEGORY_NAMES[item.category] ? item.category : 'sneakers';
         $('prod-id').value = item.id;
-        $('prod-category').value = item.category;
-        $('prod-brand').value = item.brand;
-        $('prod-title').value = item.title;
-        $('prod-price').value = item.price;
+        $('prod-category').value = cat;
+        $('prod-brand').value = item.brand || '';
+        $('prod-title').value = item.title || '';
+        $('prod-colorway').value = item.colorway || '';
+        $('prod-price').value = item.price ?? '';
         $('prod-old-price').value = item.old_price ?? '';
         $('prod-material').value = item.material || '';
         $('prod-season').value = item.season || '';
         $('prod-desc').value = item.description || '';
-        $('prod-extra-details').open = Boolean(item.material || item.season || item.description);
+        $('prod-extra-details').open = true;
         $('prod-instock').checked = item.in_stock !== false;
         currentImages = parseImages(item);
         renderImagePreviews();
-        syncCategoryFields(item.category);
-        renderSizeCheckboxes(item.category, Array.isArray(item.sizes) ? item.sizes : []);
+        syncCategoryFields(cat, true);
+        renderSizeCheckboxes(cat, parseSizes(item));
         $('form-heading').textContent = 'Редактирование товара';
+        $('save-product-btn').textContent = 'Сохранить изменения';
         $('cancel-edit-btn').classList.remove('hidden');
+        renderProductsList();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
@@ -597,8 +624,11 @@
     });
 
     $('prod-category').addEventListener('change', (e) => {
-      syncCategoryFields(e.target.value);
-      renderSizeCheckboxes(e.target.value);
+      const prevSelected = getSelectedSizes();
+      syncCategoryFields(e.target.value, Boolean(editingItem));
+      const newPreset = SIZE_PRESETS[e.target.value] || SIZE_PRESETS.sneakers;
+      const kept = prevSelected.filter((s) => newPreset.includes(s));
+      renderSizeCheckboxes(e.target.value, kept.length ? kept : null);
     });
     $('sizes-select-all').addEventListener('click', () => document.querySelectorAll('input[name="prodSize"]').forEach((c) => { c.checked = true; }));
     $('sizes-clear-all').addEventListener('click', () => document.querySelectorAll('input[name="prodSize"]').forEach((c) => { c.checked = false; }));
@@ -708,11 +738,16 @@
 
       const oldVal = $('prod-old-price').value.trim();
       const category = $('prod-category').value;
-      const payload = buildPayload({
+      const resolvedTitle = category === 'sneakers'
+        ? $('prod-title').value.trim()
+        : (editingItem && editingItem.category === category && editingItem.title
+            ? editingItem.title
+            : (CATEGORY_NAMES[category] || category));
+      const rawData = {
         category,
         brand: $('prod-brand').value.trim(),
-        title: category === 'sneakers' ? $('prod-title').value.trim() : (CATEGORY_NAMES[category] || category),
-        colorway: '',
+        title: resolvedTitle,
+        colorway: $('prod-colorway').value.trim(),
         price: Number($('prod-price').value),
         old_price: oldVal ? Number(oldVal) : null,
         sizes,
@@ -721,7 +756,15 @@
         season: $('prod-season').value.trim(),
         description: $('prod-desc').value.trim(),
         in_stock: $('prod-instock').checked,
-      });
+      };
+      const skipped = [];
+      if (rawData.colorway && !schemaCaps.colorway) skipped.push('colorway');
+      if (rawData.material && !schemaCaps.material) skipped.push('material');
+      if (rawData.season && !schemaCaps.season) skipped.push('season');
+      if (rawData.description && !schemaCaps.description) skipped.push('description');
+      if (rawData.old_price != null && !schemaCaps.old_price) skipped.push('old_price');
+
+      const payload = buildPayload(rawData);
 
       const editId = $('prod-id').value.trim();
       const res = editId
@@ -729,7 +772,11 @@
         : await sb.from('products').insert([payload]);
 
       if (res.error) return showToast('Ошибка сохранения: ' + res.error.message);
-      showToast(editId ? 'Товар обновлён' : 'Товар добавлен в каталог');
+      if (skipped.length) {
+        showToast(`Сохранено без полей (${skipped.join(', ')}): добавьте эти колонки в Supabase`);
+      } else {
+        showToast(editId ? 'Товар обновлён' : 'Товар добавлен в каталог');
+      }
       resetProductForm();
       fetchProducts();
     });
