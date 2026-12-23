@@ -16,6 +16,8 @@ const BLOCKED_PREFIXES = ['/lib/', '/node_modules/', '/src/', '/.git/'];
 const BLOCKED_FILES = new Set([
   '/.env',
   '/.env.example',
+  '/.gitignore',
+  '/.netlifyignore',
   '/local.db',
   '/package.json',
   '/package-lock.json',
@@ -24,6 +26,11 @@ const BLOCKED_FILES = new Set([
   '/supabase-schema.sql',
   '/tailwind.config.js',
 ]);
+
+const toSafeAmount = (v) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+};
 
 app.use((req, res, next) => {
   const reqPath = req.path.toLowerCase();
@@ -66,14 +73,24 @@ app.post('/api/orders', async (req, res) => {
       return res.status(400).json({ error: 'Некорректный способ оплаты' });
     }
 
-    const items = Array.isArray(body.items) ? body.items : [];
+    const rawItems = Array.isArray(body.items) ? body.items.slice(0, 100) : [];
+    const items = rawItems
+      .filter((it) => it && typeof it === 'object')
+      .map((it) => ({
+        productId: String(it.productId || '').slice(0, 80),
+        title: String(it.title || '').slice(0, 160),
+        brand: String(it.brand || '').slice(0, 80),
+        size: String(it.size || '').slice(0, 24),
+        qty: Math.max(1, Math.min(999, Math.trunc(Number(it.qty) || 1))),
+        price: toSafeAmount(it.price),
+      }));
     if (!items.length) {
       return res.status(400).json({ error: 'Корзина пуста' });
     }
 
-    const subtotal = Number(body.subtotal) || 0;
-    const discount = Number(body.discount) || 0;
-    const total = Math.max(0, Number(body.total) || 0);
+    const subtotal = toSafeAmount(body.subtotal);
+    const discount = toSafeAmount(body.discount);
+    const total = toSafeAmount(body.total);
     const promoCode = String(body.promoCode || '').trim().slice(0, 32);
     const walletPhone = String(body.walletPhone || '').trim().slice(0, 30);
     const cardLast4 = String(body.cardLast4 || '').replace(/\D/g, '').slice(-4);

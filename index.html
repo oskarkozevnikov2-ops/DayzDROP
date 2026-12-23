@@ -11,15 +11,101 @@
   <meta property="og:description" content="Оригинальные кроссовки Nike, Adidas, New Balance и Balenciaga с доставкой за 1–2 дня и примеркой двух размеров." />
   <!-- Иконка вкладки (favicon) и шрифты Manrope / Montserrat -->
   <link rel="icon" type="image/png" href="data:image/png;base64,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" />
+  <link rel="preconnect" href="https://ybrwrqauestyfjigjngy.supabase.co" crossorigin />
+  <link rel="dns-prefetch" href="https://ybrwrqauestyfjigjngy.supabase.co" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://images.stockx.com" crossorigin />
-  <link rel="preconnect" href="https://ybrwrqauestyfjigjngy.supabase.co" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="tailwind.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="min-h-screen text-foreground antialiased selection:bg-slate-200 selection:text-slate-950">
+
+  <!-- Скелетон загрузки всего сайта до готовности каталога и первых фото -->
+  <div id="site-skeleton" class="site-skeleton" aria-hidden="true">
+    <div class="border-b border-white/[0.06] bg-[#100e0b]/90">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-3.5 py-3 sm:px-6 sm:py-3.5 lg:px-8">
+        <div class="flex items-center gap-2.5">
+          <div class="sk-box h-11 w-11 rounded-xl"></div>
+          <div class="space-y-1.5">
+            <div class="sk-box h-4 w-28 rounded-md"></div>
+            <div class="sk-box h-2.5 w-16 rounded-md"></div>
+          </div>
+        </div>
+        <div class="hidden items-center gap-6 lg:flex">
+          <div class="sk-box h-3.5 w-20 rounded-full"></div>
+          <div class="sk-box h-3.5 w-24 rounded-full"></div>
+          <div class="sk-box h-3.5 w-28 rounded-full"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="sk-box h-11 w-11 rounded-full sm:w-24"></div>
+          <div class="sk-box h-11 w-11 rounded-full"></div>
+          <div class="sk-box h-11 w-11 rounded-xl lg:hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mx-auto max-w-7xl px-4 pt-10 sm:px-6 sm:pt-16 lg:px-8">
+      <!-- Скелетон Hero -->
+      <div class="flex flex-col items-center justify-center py-10 sm:py-20">
+        <div class="sk-box h-14 w-64 rounded-2xl sm:h-28 sm:w-[32rem]"></div>
+        <div class="sk-box mt-8 h-11 w-40 rounded-full sm:mt-12 sm:h-12 sm:w-44"></div>
+      </div>
+
+      <!-- Скелетон преимуществ -->
+      <div class="mt-4 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-4 lg:grid-cols-4">
+        <div class="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3 sm:rounded-3xl sm:p-5">
+          <div class="flex items-center justify-between"><div class="sk-box h-7 w-7 rounded-lg sm:h-10 sm:w-10 sm:rounded-2xl"></div><div class="sk-box h-4 w-12 rounded-full"></div></div>
+          <div class="sk-box mt-3 h-3 w-24 rounded sm:mt-5 sm:h-3.5 sm:w-32"></div>
+          <div class="sk-box mt-2 h-2.5 w-full rounded"></div>
+          <div class="sk-box mt-1.5 h-2.5 w-3/4 rounded"></div>
+        </div>
+        <div class="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3 sm:rounded-3xl sm:p-5">
+          <div class="flex items-center justify-between"><div class="sk-box h-7 w-7 rounded-lg sm:h-10 sm:w-10 sm:rounded-2xl"></div><div class="sk-box h-4 w-12 rounded-full"></div></div>
+          <div class="sk-box mt-3 h-3 w-24 rounded sm:mt-5 sm:h-3.5 sm:w-32"></div>
+          <div class="sk-box mt-2 h-2.5 w-full rounded"></div>
+          <div class="sk-box mt-1.5 h-2.5 w-3/4 rounded"></div>
+        </div>
+        <div class="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3 sm:rounded-3xl sm:p-5">
+          <div class="flex items-center justify-between"><div class="sk-box h-7 w-7 rounded-lg sm:h-10 sm:w-10 sm:rounded-2xl"></div><div class="sk-box h-4 w-12 rounded-full"></div></div>
+          <div class="sk-box mt-3 h-3 w-24 rounded sm:mt-5 sm:h-3.5 sm:w-32"></div>
+          <div class="sk-box mt-2 h-2.5 w-full rounded"></div>
+          <div class="sk-box mt-1.5 h-2.5 w-3/4 rounded"></div>
+        </div>
+        <div class="rounded-xl border border-white/[0.05] bg-white/[0.02] p-3 sm:rounded-3xl sm:p-5">
+          <div class="flex items-center justify-between"><div class="sk-box h-7 w-7 rounded-lg sm:h-10 sm:w-10 sm:rounded-2xl"></div><div class="sk-box h-4 w-12 rounded-full"></div></div>
+          <div class="sk-box mt-3 h-3 w-24 rounded sm:mt-5 sm:h-3.5 sm:w-32"></div>
+          <div class="sk-box mt-2 h-2.5 w-full rounded"></div>
+          <div class="sk-box mt-1.5 h-2.5 w-3/4 rounded"></div>
+        </div>
+      </div>
+
+      <!-- Скелетон каталога -->
+      <div class="mt-10 sm:mt-14">
+        <div class="flex items-center justify-between">
+          <div class="space-y-2">
+            <div class="sk-box h-6 w-36 rounded-lg sm:h-8 sm:w-44"></div>
+            <div class="sk-box h-3 w-28 rounded"></div>
+          </div>
+          <div class="sk-box h-9 w-36 rounded-full sm:h-10 sm:w-40"></div>
+        </div>
+        <div class="mt-4 flex gap-2">
+          <div class="sk-box h-8 w-14 rounded-full sm:h-9"></div>
+          <div class="sk-box h-8 w-24 rounded-full sm:h-9"></div>
+          <div class="sk-box h-8 w-20 rounded-full sm:h-9"></div>
+          <div class="sk-box h-8 w-24 rounded-full sm:h-9"></div>
+        </div>
+        <div class="mt-6 grid grid-cols-2 gap-x-5 gap-y-8 px-2 sm:gap-x-6 sm:px-0 lg:grid-cols-4 lg:gap-x-7">
+          <div class="space-y-2.5"><div class="sk-box aspect-square w-full rounded-2xl"></div><div class="sk-box h-2.5 w-16 rounded"></div><div class="sk-box h-3.5 w-3/4 rounded"></div><div class="flex gap-1.5"><div class="sk-box h-7 flex-1 rounded-lg"></div><div class="sk-box h-7 flex-1 rounded-lg"></div></div></div>
+          <div class="space-y-2.5"><div class="sk-box aspect-square w-full rounded-2xl"></div><div class="sk-box h-2.5 w-16 rounded"></div><div class="sk-box h-3.5 w-3/4 rounded"></div><div class="flex gap-1.5"><div class="sk-box h-7 flex-1 rounded-lg"></div><div class="sk-box h-7 flex-1 rounded-lg"></div></div></div>
+          <div class="space-y-2.5"><div class="sk-box aspect-square w-full rounded-2xl"></div><div class="sk-box h-2.5 w-16 rounded"></div><div class="sk-box h-3.5 w-3/4 rounded"></div><div class="flex gap-1.5"><div class="sk-box h-7 flex-1 rounded-lg"></div><div class="sk-box h-7 flex-1 rounded-lg"></div></div></div>
+          <div class="space-y-2.5"><div class="sk-box aspect-square w-full rounded-2xl"></div><div class="sk-box h-2.5 w-16 rounded"></div><div class="sk-box h-3.5 w-3/4 rounded"></div><div class="flex gap-1.5"><div class="sk-box h-7 flex-1 rounded-lg"></div><div class="sk-box h-7 flex-1 rounded-lg"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Динамическая «чёлка» при добавлении товара в корзину -->
   <button id="cart-notch" type="button" role="status" aria-live="polite" aria-label="Открыть корзину" class="cart-notch">
@@ -52,7 +138,7 @@
 
     <div class="relative z-[1]">
   <!-- Шапка сайта: логотип, навигация, поиск, аккаунт, корзина и кнопка меню -->
-  <header id="site-header" class="site-header sticky top-0 z-40 border-b border-slate-400/15 bg-[#100e0b]/70 backdrop-blur-xl">
+  <header id="site-header" class="site-header z-40 border-b border-slate-400/15 bg-[#100e0b]/70 backdrop-blur-xl">
     <div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:flex lg:justify-between lg:px-8">
       <a href="#top" class="group flex shrink-0 items-center gap-2.5">
         <div class="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-border bg-[#ededed] transition-transform group-hover:scale-105">
@@ -86,14 +172,15 @@
           <span id="auth-btn-label" class="hidden sm:inline">Войти</span>
         </button>
 
-        <div class="relative inline-flex shrink-0">
-          <button id="open-cart-btn" type="button" aria-label="Корзина" class="btn-dynamic btn-shine relative flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover">
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+        <div class="cart-btn-wrap relative inline-flex shrink-0">
+          <button id="open-cart-btn" type="button" aria-label="Корзина" class="cart-btn-live btn-dynamic btn-shine relative flex h-11 w-11 items-center justify-center rounded-full text-primary-foreground">
+            <svg class="cart-bag-icon h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path class="cart-bag-handle" stroke-linecap="round" stroke-linejoin="round" d="M8.5 10.5V7a3.5 3.5 0 017 0v3.5" />
+              <path class="cart-bag-body" stroke-linecap="round" stroke-linejoin="round" d="M5 9.5h14l1.1 10.2a1.5 1.5 0 01-1.49 1.66H5.39a1.5 1.5 0 01-1.49-1.66L5 9.5z" />
             </svg>
             <span class="sr-only">Корзина</span>
           </button>
-          <span id="cart-badge" class="hidden pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-slate-400/40 bg-[#100e0b] px-1 text-[11px] font-extrabold leading-none text-slate-100 shadow-sm"></span>
+          <span id="cart-badge" class="cart-badge-live hidden pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-emerald-400 px-1 text-[11px] font-black leading-none text-slate-950 shadow-md ring-2 ring-[#100e0b]"></span>
         </div>
 
         <button id="menu-toggle-btn" type="button" aria-label="Меню" aria-expanded="false" class="btn-dynamic flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-400/20 bg-white/[0.04] text-slate-200 hover:bg-white/[0.08] lg:hidden">
@@ -125,14 +212,6 @@
     <!-- Главный баннер (Hero) с анимированным заголовком и кнопкой-капсулой к коллекции -->
     <section class="relative overflow-hidden">
       <div id="hero-poster" class="hero-poster">
-        <!-- Верхний стеклянный бейдж в стиле Graphite Flow -->
-        <div class="pointer-events-none absolute inset-x-0 top-5 z-20 flex justify-center px-4 sm:top-8">
-          <span class="inline-flex items-center gap-2 rounded-full bg-white/[0.045] px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-300 backdrop-blur-md">
-            <span class="h-1.5 w-1.5 rounded-full bg-slate-100"></span>
-            Original Sneakers &amp; Streetwear
-          </span>
-        </div>
-
         <!-- Giant headline with smooth animated color gradient -->
         <h1 class="hero-poster-title" aria-label="Dayz Drop — магазин оригинальных кроссовок и одежды">DAYZ&nbsp;DRØP</h1>
 
@@ -146,64 +225,63 @@
               </svg>
             </span>
           </a>
-          <p class="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 sm:block">100% оригинал • Примерка перед оплатой</p>
         </div>
       </div>
     </section>
 
     <!-- Блок преимуществ магазина (Bento-сетка в едином стеклянном стиле Graphite Flow) -->
-    <section id="advantages" class="scroll-mt-20 py-8 sm:py-12">
+    <section id="advantages" class="scroll-mt-20 py-6 sm:py-12">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
-          <article class="review-glass-card flex flex-col justify-between rounded-2xl p-4 sm:rounded-3xl sm:p-5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
-                <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+        <div class="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+          <article class="review-glass-card flex flex-col justify-between rounded-xl p-3 sm:rounded-3xl sm:p-5">
+            <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+              <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
+                <svg class="h-3.5 w-3.5 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
               </div>
-              <span class="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">100% Legit</span>
+              <span class="rounded-full bg-white/[0.05] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">100% Legit</span>
             </div>
-            <div class="mt-4 sm:mt-5">
-              <h3 class="font-display text-xs font-extrabold uppercase tracking-tight text-slate-50 sm:text-sm">Проверка оригинала</h3>
-              <p class="mt-1 text-[11px] leading-relaxed text-slate-400 sm:text-xs">Контроль бирок, швов, серийных кодов и материалов каждой вещи.</p>
+            <div class="mt-2.5 sm:mt-5">
+              <h3 class="font-display text-[11px] font-extrabold uppercase leading-tight tracking-tight text-slate-50 sm:text-sm">Проверка оригинала</h3>
+              <p class="mt-0.5 text-[10px] leading-snug text-slate-400 sm:mt-1 sm:text-xs sm:leading-relaxed">Контроль бирок, швов, серийных кодов и материалов каждой вещи.</p>
             </div>
           </article>
 
-          <article class="review-glass-card flex flex-col justify-between rounded-2xl p-4 sm:rounded-3xl sm:p-5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
-                <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+          <article class="review-glass-card flex flex-col justify-between rounded-xl p-3 sm:rounded-3xl sm:p-5">
+            <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+              <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
+                <svg class="h-3.5 w-3.5 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
               </div>
-              <span class="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">24–48 ч</span>
+              <span class="rounded-full bg-white/[0.05] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">24–48 ч</span>
             </div>
-            <div class="mt-4 sm:mt-5">
-              <h3 class="font-display text-xs font-extrabold uppercase tracking-tight text-slate-50 sm:text-sm">Быстрая доставка</h3>
-              <p class="mt-1 text-[11px] leading-relaxed text-slate-400 sm:text-xs">Курьером до двери с возможностью спокойной примерки дома.</p>
+            <div class="mt-2.5 sm:mt-5">
+              <h3 class="font-display text-[11px] font-extrabold uppercase leading-tight tracking-tight text-slate-50 sm:text-sm">Быстрая доставка</h3>
+              <p class="mt-0.5 text-[10px] leading-snug text-slate-400 sm:mt-1 sm:text-xs sm:leading-relaxed">Курьером до двери с возможностью спокойной примерки дома.</p>
             </div>
           </article>
 
-          <article class="review-glass-card flex flex-col justify-between rounded-2xl p-4 sm:rounded-3xl sm:p-5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
-                <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
+          <article class="review-glass-card flex flex-col justify-between rounded-xl p-3 sm:rounded-3xl sm:p-5">
+            <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+              <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
+                <svg class="h-3.5 w-3.5 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
               </div>
-              <span class="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">До −20%</span>
+              <span class="rounded-full bg-white/[0.05] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">До −20%</span>
             </div>
-            <div class="mt-4 sm:mt-5">
-              <h3 class="font-display text-xs font-extrabold uppercase tracking-tight text-slate-50 sm:text-sm">Честные скидки</h3>
-              <p class="mt-1 text-[11px] leading-relaxed text-slate-400 sm:text-xs">Прямые поставки и реальная выгода на востребованные дропы.</p>
+            <div class="mt-2.5 sm:mt-5">
+              <h3 class="font-display text-[11px] font-extrabold uppercase leading-tight tracking-tight text-slate-50 sm:text-sm">Честные скидки</h3>
+              <p class="mt-0.5 text-[10px] leading-snug text-slate-400 sm:mt-1 sm:text-xs sm:leading-relaxed">Прямые поставки и реальная выгода на востребованные дропы.</p>
             </div>
           </article>
 
-          <article class="review-glass-card flex flex-col justify-between rounded-2xl p-4 sm:rounded-3xl sm:p-5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
-                <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          <article class="review-glass-card flex flex-col justify-between rounded-xl p-3 sm:rounded-3xl sm:p-5">
+            <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+              <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-200/15 to-slate-500/5 text-slate-100 ring-1 ring-white/10 sm:h-10 sm:w-10 sm:rounded-2xl">
+                <svg class="h-3.5 w-3.5 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
               </div>
-              <span class="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">30 дней</span>
+              <span class="rounded-full bg-white/[0.05] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-slate-300 sm:px-2.5 sm:text-[10px]">30 дней</span>
             </div>
-            <div class="mt-4 sm:mt-5">
-              <h3 class="font-display text-xs font-extrabold uppercase tracking-tight text-slate-50 sm:text-sm">Лёгкий возврат</h3>
-              <p class="mt-1 text-[11px] leading-relaxed text-slate-400 sm:text-xs">Бесплатный обмен размера или возврат средств без лишних вопросов.</p>
+            <div class="mt-2.5 sm:mt-5">
+              <h3 class="font-display text-[11px] font-extrabold uppercase leading-tight tracking-tight text-slate-50 sm:text-sm">Лёгкий возврат</h3>
+              <p class="mt-0.5 text-[10px] leading-snug text-slate-400 sm:mt-1 sm:text-xs sm:leading-relaxed">Бесплатный обмен размера или возврат средств без лишних вопросов.</p>
             </div>
           </article>
         </div>
@@ -218,12 +296,12 @@
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
               <h2 class="font-display text-2xl font-black uppercase tracking-tight text-slate-50 sm:text-3xl">Коллекция</h2>
-              <p id="catalog-grid-count" class="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Найдено: 0 товаров</p>
+              <p id="catalog-grid-count" class="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Загрузка коллекции...</p>
             </div>
-            <div id="view-mode-switch" role="group" aria-label="Режим просмотра коллекции" data-mode="orbit" class="view-mode-switch relative inline-grid h-9 shrink-0 grid-cols-2 items-center rounded-full bg-white/[0.06] p-1 backdrop-blur-md sm:h-10">
+            <div id="view-mode-switch" role="group" aria-label="Режим просмотра коллекции" data-mode="grid" class="view-mode-switch relative inline-grid h-9 shrink-0 grid-cols-2 items-center rounded-full bg-white/[0.06] p-1 backdrop-blur-md sm:h-10">
               <span aria-hidden="true" class="view-mode-thumb pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-primary shadow-sm"></span>
-              <button id="view-orbit-btn" type="button" aria-pressed="true" class="relative z-10 h-7 rounded-full px-3 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 text-primary-foreground sm:h-8 sm:px-3.5">Орбита</button>
-              <button id="view-grid-btn" type="button" aria-pressed="false" class="relative z-10 h-7 rounded-full px-3 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 text-slate-300 hover:text-white sm:h-8 sm:px-3.5">Сетка</button>
+              <button id="view-grid-btn" type="button" aria-pressed="true" class="relative z-10 h-7 rounded-full px-3 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 text-primary-foreground sm:h-8 sm:px-3.5">Сетка</button>
+              <button id="view-orbit-btn" type="button" aria-pressed="false" class="relative z-10 h-7 rounded-full px-3 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 text-slate-300 hover:text-white sm:h-8 sm:px-3.5">Орбита</button>
             </div>
           </div>
 
@@ -260,11 +338,11 @@
         </div>
 
         <!-- Каталог в режиме сетки -->
-        <div id="catalog-grid-wrap" class="hidden">
-          <div id="catalog-grid" class="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4"></div>
+        <div id="catalog-grid-wrap">
+          <div id="catalog-grid" class="grid grid-cols-2 gap-x-5 gap-y-8 px-2 sm:gap-x-6 sm:gap-y-11 sm:px-0 lg:grid-cols-4 lg:gap-x-7"></div>
         </div>
 
-        <div id="spin-shutter-stage" tabindex="0" aria-label="Орбитальная витрина кроссовок" class="shutter-stage relative mx-auto h-[310px] w-full cursor-grab overflow-hidden active:cursor-grabbing focus:outline-none sm:h-[390px] lg:h-[430px]">
+        <div id="spin-shutter-stage" tabindex="0" aria-label="Орбитальная витрина кроссовок" class="hidden shutter-stage relative mx-auto h-[310px] w-full cursor-grab overflow-hidden active:cursor-grabbing focus:outline-none sm:h-[390px] lg:h-[430px]">
           <svg aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-40" viewBox="0 0 1000 420" fill="none" preserveAspectRatio="xMidYMid meet">
             <ellipse cx="500" cy="215" rx="410" ry="74" stroke="#cbd5e1" stroke-opacity="0.22" stroke-dasharray="4 6" />
             <ellipse cx="500" cy="215" rx="285" ry="48" stroke="#94a3b8" stroke-opacity="0.14" />
@@ -425,9 +503,9 @@
   </div>
 
   <!-- Модальное окно карточки товара (фото, размеры, таблица размеров, отзывы) -->
-  <div id="product-modal" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center overscroll-none bg-black/75 p-2 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true">
-    <div class="modal-panel relative max-h-[92dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-2xl bg-[#151820]/70 shadow-2xl backdrop-blur-2xl">
-      <button id="close-modal-btn" type="button" aria-label="Закрыть" class="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-slate-100 transition-colors hover:bg-white/20 sm:right-4 sm:top-4">
+  <div id="product-modal" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center overscroll-none bg-black/75 p-5 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true">
+    <div class="modal-panel relative max-h-[82dvh] w-full max-w-[340px] overflow-y-auto overscroll-contain rounded-2xl bg-[#151820]/85 shadow-2xl backdrop-blur-2xl sm:max-h-[90dvh] sm:max-w-lg md:max-w-3xl">
+      <button id="close-modal-btn" type="button" aria-label="Закрыть" class="absolute right-2.5 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75 sm:right-4 sm:top-4 sm:h-10 sm:w-10">
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
       </button>
       <div id="product-modal-body"></div>
@@ -475,14 +553,33 @@
         <h2 id="auth-modal-title" class="font-display text-2xl font-bold tracking-tight text-white">Dayz Drop</h2>
       </div>
 
-      <form id="auth-form" class="mt-6 space-y-3">
-        <input id="auth-email" name="email" type="email" required maxlength="120" autocomplete="email" placeholder="Email" class="w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
-        <input id="auth-phone" name="phone" type="tel" inputmode="tel" required maxlength="25" autocomplete="tel" placeholder="Номер телефона (+998 90 123 45 67)" class="w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
-        <input id="auth-password" name="password" type="password" required minlength="6" maxlength="80" autocomplete="new-password" placeholder="Пароль" class="w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
+      <form id="auth-form" class="mt-5 space-y-3">
+        <div role="tablist" aria-label="Способ регистрации" class="grid grid-cols-2 gap-1 rounded-2xl bg-[#1e1e22] p-1">
+          <button id="auth-method-phone" type="button" role="tab" aria-selected="true" class="rounded-xl bg-[#2f2f35] py-2 text-xs font-semibold text-white transition-colors">По номеру</button>
+          <button id="auth-method-email" type="button" role="tab" aria-selected="false" class="rounded-xl py-2 text-xs font-semibold text-slate-400 transition-colors hover:text-white">По Email</button>
+        </div>
 
-        <div class="pt-2 space-y-2.5">
-          <button id="auth-submit-btn" type="submit" class="btn-dynamic w-full rounded-full bg-[#2a2a2e] py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#38383e]">Зарегистрироваться</button>
-          <button id="auth-google-btn" type="button" class="btn-dynamic flex w-full items-center justify-center gap-2.5 rounded-full bg-[#2a2a2e] py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#38383e]">
+        <input id="auth-email" name="email" type="email" maxlength="120" autocomplete="email" placeholder="Email" class="hidden w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
+        <input id="auth-phone" name="phone" type="tel" inputmode="tel" required maxlength="25" autocomplete="tel" placeholder="Номер телефона (+998 90 123 45 67)" class="w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
+        <input id="auth-password" name="password" type="password" minlength="6" maxlength="80" autocomplete="new-password" placeholder="Пароль" class="hidden w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
+
+        <div class="pt-1 space-y-2.5">
+          <button id="auth-submit-btn" type="submit" class="btn-dynamic btn-shine w-full rounded-full bg-primary py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover">Получить код</button>
+
+          <div class="flex items-center gap-3 py-1">
+            <span class="h-px flex-1 bg-white/10"></span>
+            <span class="text-[11px] font-medium text-slate-500">или</span>
+            <span class="h-px flex-1 bg-white/10"></span>
+          </div>
+
+          <button id="auth-apple-btn" type="button" class="btn-dynamic flex w-full items-center justify-center gap-2.5 rounded-full bg-white py-3 text-sm font-semibold text-black transition-colors hover:bg-slate-200">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/>
+            </svg>
+            <span>Продолжить с Apple</span>
+          </button>
+
+          <button id="auth-google-btn" type="button" class="btn-dynamic flex w-full items-center justify-center gap-2.5 rounded-full bg-[#2a2a2e] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#38383e]">
             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.5 3.6-5.4 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/>
               <path fill="#34A853" d="M3.3 7.5l3.2 2.4C7.4 7.7 9.5 6.2 12 6.2c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 8.2 2.2 4.9 4.4 3.3 7.5z"/>
@@ -492,6 +589,18 @@
             <span>Продолжить с Google</span>
           </button>
         </div>
+      </form>
+
+      <form id="auth-social-view" class="hidden mt-5 space-y-3">
+        <div class="flex items-center justify-center gap-2 pb-1">
+          <span id="auth-social-icon" class="flex h-7 w-7 items-center justify-center rounded-full bg-white/10"></span>
+          <h3 id="auth-social-title" class="font-display text-base font-bold text-white">Вход через Google</h3>
+        </div>
+        <p id="auth-social-hint" class="text-center text-xs text-slate-400">Введите почту и пароль вашего аккаунта</p>
+        <input id="auth-social-email" name="socialEmail" type="email" required maxlength="120" autocomplete="email" placeholder="example@gmail.com" class="w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
+        <input id="auth-social-password" name="socialPassword" type="password" required minlength="6" maxlength="80" autocomplete="current-password" placeholder="Пароль" class="w-full rounded-2xl border border-white/5 bg-[#252528] px-4 py-3.5 text-sm text-white placeholder:text-slate-400 transition-colors focus:border-white/25 focus:bg-[#2c2c30] focus:outline-none" />
+        <button id="auth-social-submit" type="submit" class="btn-dynamic btn-shine w-full rounded-full bg-primary py-3.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover">Продолжить</button>
+        <button id="auth-social-back" type="button" class="w-full py-1.5 text-xs font-medium text-slate-400 underline underline-offset-4 hover:text-white">Выбрать другой способ</button>
       </form>
 
       <div id="auth-otp-view" class="hidden text-center">

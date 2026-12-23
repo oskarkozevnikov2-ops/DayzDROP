@@ -1,7 +1,7 @@
 -- Универсальная таблица товаров Dayz Drop (кроссовки, одежда, аксессуары)
 create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
-  category text not null check (category in ('sneakers', 'hoodies', 'tshirts', 'pants', 'jackets', 'accessories')),
+  category text not null check (category in ('sneakers', 'hoodies', 'tshirts', 'pants', 'jackets', 'belts', 'glasses', 'bags', 'caps', 'jewelry', 'wallets', 'accessories')),
   brand text not null,
   title text not null,
   colorway text default '',

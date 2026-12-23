@@ -100,11 +100,21 @@
                     <label for="prod-category" class="block text-[11px] font-medium text-slate-400">Категория</label>
                     <select id="prod-category" name="category" required class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 transition-colors focus:border-white/30 focus:outline-none">
                       <option value="sneakers">Кроссовки</option>
-                      <option value="hoodies">Худи</option>
-                      <option value="tshirts">Футболки</option>
-                      <option value="pants">Штаны</option>
-                      <option value="jackets">Куртки</option>
-                      <option value="accessories">Аксессуары</option>
+                      <optgroup label="Одежда">
+                        <option value="hoodies">Худи</option>
+                        <option value="tshirts">Футболки</option>
+                        <option value="pants">Штаны</option>
+                        <option value="jackets">Куртки</option>
+                      </optgroup>
+                      <optgroup label="Аксессуары">
+                        <option value="belts">Ремни</option>
+                        <option value="glasses">Очки</option>
+                        <option value="bags">Сумки</option>
+                        <option value="caps">Кепки</option>
+                        <option value="jewelry">Украшения</option>
+                        <option value="wallets">Кошельки</option>
+                        <option value="accessories">Другие аксессуары</option>
+                      </optgroup>
                     </select>
                   </div>
                   <div id="prod-brand-wrap">
@@ -163,10 +173,13 @@
                   <div id="dynamic-sizes-grid" class="mt-1.5 grid grid-cols-5 gap-1.5"></div>
                 </div>
 
-                <!-- Фотографии -->
+                <!-- Фотографии (мультизагрузка, порядок и главное фото) -->
                 <div>
-                  <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-medium text-slate-400">Фотографии</span>
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] font-medium text-slate-400">Фотографии</span>
+                      <span id="images-count-badge" class="hidden rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200">0</span>
+                    </div>
                     <div class="flex items-center gap-2.5 text-[11px]">
                       <button id="toggle-url-input" type="button" class="text-slate-400 transition-colors hover:text-white">По ссылке</button>
                       <span class="text-slate-700">·</span>
@@ -178,17 +191,17 @@
                     <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
                     </svg>
-                    <span id="upload-status" class="text-xs font-medium text-slate-300">Загрузить или перетащить фото</span>
+                    <span id="upload-status" class="text-xs font-medium text-slate-300">Загрузить одно или несколько фото</span>
                     <input id="prod-file-input" name="files" type="file" accept="image/*" multiple class="sr-only" />
                   </label>
 
                   <div id="url-input-row" class="hidden mt-2 flex gap-1.5">
-                    <input id="prod-image-url" name="imageUrl" type="url" placeholder="https://..." class="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0d1016] px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    <input id="prod-image-url" name="imageUrl" type="text" placeholder="Вставьте одну или несколько ссылок через запятую..." class="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0d1016] px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
                     <button id="add-url-btn" type="button" class="shrink-0 rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:bg-white/[0.12]">Добавить</button>
                   </div>
 
                   <div id="storage-picker-grid" class="hidden mt-2 grid grid-cols-4 gap-1.5 rounded-lg border border-white/10 bg-[#0d1016] p-2 max-h-40 overflow-y-auto"></div>
-                  <div id="images-preview-grid" class="hidden mt-2 grid grid-cols-4 gap-1.5"></div>
+                  <div id="images-preview-grid" class="hidden mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4"></div>
                 </div>
 
                 <!-- Дополнительные поля (сворачиваемые) -->
@@ -253,7 +266,14 @@
                   <option value="tshirts">Футболки</option>
                   <option value="pants">Штаны</option>
                   <option value="jackets">Куртки</option>
-                  <option value="accessories">Аксессуары</option>
+                  <option value="accessories_all">Все аксессуары</option>
+                  <option value="belts">Ремни</option>
+                  <option value="glasses">Очки</option>
+                  <option value="bags">Сумки</option>
+                  <option value="caps">Кепки</option>
+                  <option value="jewelry">Украшения</option>
+                  <option value="wallets">Кошельки</option>
+                  <option value="accessories">Другие аксессуары</option>
                 </select>
               </div>
 
@@ -275,6 +295,12 @@
       tshirts: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
       pants: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
       jackets: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+      belts: ['One Size', '85', '90', '95', '100', '105', '110'],
+      glasses: ['One Size'],
+      bags: ['One Size'],
+      caps: ['One Size'],
+      jewelry: ['One Size'],
+      wallets: ['One Size'],
       accessories: ['One Size'],
     };
     const CATEGORY_NAMES = {
@@ -283,9 +309,16 @@
       tshirts: 'Футболки',
       pants: 'Штаны',
       jackets: 'Куртки',
+      belts: 'Ремни',
+      glasses: 'Очки',
+      bags: 'Сумки',
+      caps: 'Кепки',
+      jewelry: 'Украшения',
+      wallets: 'Кошельки',
       accessories: 'Аксессуары',
     };
     const CLOTHES_SET = new Set(['hoodies', 'tshirts', 'pants', 'jackets']);
+    const ACCESSORIES_SET = new Set(['accessories', 'belts', 'glasses', 'bags', 'caps', 'jewelry', 'wallets']);
     const CFG_KEY = 'dayz_drop_supabase_cfg_v1';
     const $ = (id) => document.getElementById(id);
     const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -298,6 +331,61 @@
     let currentImages = [];
     let editingItem = null;
     let schemaCaps = { images: false, image_url: true, colorway: false, old_price: false, material: false, season: false, description: false };
+    let storageFilesCache = [];
+    let storageExactPaths = new Set();
+    let storageByFileName = new Map();
+    let activeStorageFolder = 'all';
+
+    async function loadAllStorageFiles() {
+      if (!sb) return [];
+      const cfg = getConfig();
+      const bucket = cfg.bucket;
+      const files = [];
+      const exactPaths = new Set();
+      const byFileName = new Map();
+      const walk = async (prefix, depth = 0) => {
+        if (depth > 3) return;
+        const { data, error } = await sb.storage.from(bucket).list(prefix, { limit: 200 });
+        if (error || !Array.isArray(data)) return;
+        const subFolders = [];
+        for (const f of data) {
+          if (!f?.name || f.name === '.emptyFolderPlaceholder') continue;
+          const fullPath = prefix ? `${prefix}/${f.name}` : f.name;
+          if (f.id) {
+            const { data: pub } = sb.storage.from(bucket).getPublicUrl(fullPath);
+            if (pub?.publicUrl) {
+              const parts = fullPath.split('/');
+              const folder = parts.length > 1 ? parts[parts.length - 2] : 'Корень';
+              files.push({ name: f.name, path: fullPath, folder, url: pub.publicUrl });
+              exactPaths.add(fullPath);
+              const key = f.name.toLowerCase();
+              if (!byFileName.has(key)) byFileName.set(key, pub.publicUrl);
+            }
+          } else {
+            subFolders.push(fullPath);
+          }
+        }
+        if (subFolders.length) await Promise.all(subFolders.map((dir) => walk(dir, depth + 1)));
+      };
+      await walk('');
+      storageFilesCache = files;
+      storageExactPaths = exactPaths;
+      storageByFileName = byFileName;
+      return files;
+    }
+
+    function resolveAdminImageUrl(url) {
+      if (!url || !storageByFileName.size) return url;
+      const cfg = getConfig();
+      const publicPrefix = `${cfg.url}/storage/v1/object/public/${encodeURIComponent(cfg.bucket)}/`;
+      if (!url.startsWith(publicPrefix)) return url;
+      const rawRel = url.slice(publicPrefix.length).split('?')[0];
+      let rel = rawRel;
+      try { rel = decodeURIComponent(rawRel); } catch {}
+      if (storageExactPaths.has(rel)) return url;
+      const fileName = rel.split('/').pop()?.toLowerCase();
+      return (fileName && storageByFileName.get(fileName)) || url;
+    }
 
     function parseSizes(row) {
       let raw = row?.sizes;
@@ -308,18 +396,19 @@
     }
 
     function parseImages(row) {
-      if (Array.isArray(row.images) && row.images.length) return row.images.filter(Boolean);
-      if (typeof row.image_url === 'string' && row.image_url.trim()) {
+      let list = [];
+      if (Array.isArray(row.images) && row.images.length) list = row.images.filter(Boolean);
+      else if (typeof row.image_url === 'string' && row.image_url.trim()) {
         const str = row.image_url.trim();
         if (str.startsWith('[')) {
           try {
             const arr = JSON.parse(str);
-            if (Array.isArray(arr)) return arr.filter(Boolean);
+            if (Array.isArray(arr)) list = arr.filter(Boolean);
           } catch {}
         }
-        return [str];
+        if (!list.length) list = [str];
       }
-      return [];
+      return list.map(resolveAdminImageUrl);
     }
 
     async function detectSchema() {
@@ -342,13 +431,20 @@
         in_stock: raw.in_stock,
       };
       if (schemaCaps.images) out.images = imgs;
-      else if (schemaCaps.image_url) out.image_url = imgs.length > 1 ? JSON.stringify(imgs) : (imgs[0] || '');
+      if (schemaCaps.image_url) out.image_url = schemaCaps.images ? (imgs[0] || '') : (imgs.length > 1 ? JSON.stringify(imgs) : (imgs[0] || ''));
       if (schemaCaps.colorway) out.colorway = raw.colorway || '';
       if (schemaCaps.old_price) out.old_price = raw.old_price ?? null;
       if (schemaCaps.material) out.material = raw.material || '';
       if (schemaCaps.season) out.season = raw.season || '';
       if (schemaCaps.description) out.description = raw.description || '';
       return out;
+    }
+
+    function clearStorefrontCache() {
+      try {
+        localStorage.removeItem('dayz_drop_catalog_cache_v1');
+        localStorage.removeItem('dayz_drop_storage_map_v1');
+      } catch {}
     }
 
     function showToast(msg) {
@@ -392,7 +488,7 @@
       const preset = normalizedSelected
         ? Array.from(new Set([...basePreset, ...normalizedSelected]))
         : basePreset;
-      const defaultSelected = normalizedSelected || (category === 'accessories' ? ['One Size'] : (category === 'sneakers' ? ['40', '41', '42', '43'] : ['S', 'M', 'L', 'XL']));
+      const defaultSelected = normalizedSelected || (ACCESSORIES_SET.has(category) ? ['One Size'] : (category === 'sneakers' ? ['40', '41', '42', '43'] : ['S', 'M', 'L', 'XL']));
       const grid = $('dynamic-sizes-grid');
       grid.className = category === 'sneakers'
         ? 'mt-1.5 grid grid-cols-5 gap-1.5'
@@ -410,23 +506,77 @@
       return Array.from(document.querySelectorAll('input[name="prodSize"]:checked')).map((el) => el.value);
     }
 
+    function syncStoragePickerSelection() {
+      const box = $('storage-picker-grid');
+      if (!box || box.classList.contains('hidden')) return;
+      box.querySelectorAll('[data-pick-url]').forEach((btn) => {
+        const picked = currentImages.includes(btn.dataset.pickUrl);
+        btn.classList.toggle('border-primary', picked);
+        btn.classList.toggle('ring-1', picked);
+        btn.classList.toggle('ring-primary', picked);
+        btn.classList.toggle('border-slate-400/20', !picked);
+        const check = btn.querySelector('[data-pick-check]');
+        if (check) check.classList.toggle('hidden', !picked);
+      });
+    }
+
     function renderImagePreviews() {
       const grid = $('images-preview-grid');
+      const badge = $('images-count-badge');
+      if (badge) {
+        badge.textContent = `${currentImages.length} фото`;
+        badge.classList.toggle('hidden', currentImages.length === 0);
+      }
       grid.classList.toggle('hidden', currentImages.length === 0);
-      grid.innerHTML = currentImages.map((url, idx) => `
-        <div class="group relative aspect-square overflow-hidden rounded-lg border ${idx === 0 ? 'border-primary ring-1 ring-primary' : 'border-white/10'} bg-[#0d1016]">
-          <img src="${esc(url)}" alt="" decoding="async" class="h-full w-full object-contain p-1" />
-          <button type="button" data-img-main="${idx}" title="Сделать главным" class="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white ${idx === 0 ? 'opacity-100' : 'opacity-0 transition-opacity group-hover:opacity-100'}">Главное</button>
-          <button type="button" data-img-del="${idx}" aria-label="Удалить фото" class="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/75 text-[10px] font-bold text-rose-300 opacity-85 transition-opacity hover:bg-rose-600 hover:text-white group-hover:opacity-100">✕</button>
+      if (!currentImages.length) {
+        grid.innerHTML = '';
+        syncStoragePickerSelection();
+        return;
+      }
+      const itemsHtml = currentImages.map((url, idx) => `
+        <div class="group relative flex flex-col overflow-hidden rounded-lg border ${idx === 0 ? 'border-primary ring-1 ring-primary' : 'border-white/10'} bg-[#0d1016]">
+          <div class="relative aspect-square w-full overflow-hidden">
+            <img src="${esc(url)}" alt="Фото ${idx + 1}" decoding="async" class="h-full w-full object-contain p-1" />
+            <span class="pointer-events-none absolute left-1 top-1 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold ${idx === 0 ? 'text-primary' : 'text-slate-300'}">${idx === 0 ? 'Главное' : `#${idx + 1}`}</span>
+            <button type="button" data-img-del="${idx}" aria-label="Удалить фото" class="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-[10px] font-bold text-rose-300 transition-colors hover:bg-rose-600 hover:text-white">✕</button>
+          </div>
+          <div class="flex items-center justify-between border-t border-white/[0.06] bg-white/[0.02] px-1 py-0.5 text-[10px] text-slate-300">
+            <button type="button" data-img-move="${idx}:-1" ${idx === 0 ? 'disabled' : ''} title="Сдвинуть влево" class="rounded px-1 py-0.5 transition-colors hover:bg-white/10 disabled:opacity-25">←</button>
+            ${idx > 0
+              ? `<button type="button" data-img-main="${idx}" title="Сделать главным" class="rounded px-1 py-0.5 text-[9px] font-semibold text-slate-400 transition-colors hover:bg-white/10 hover:text-white">★</button>`
+              : `<span class="text-[9px] font-semibold text-primary">★</span>`}
+            <button type="button" data-img-move="${idx}:1" ${idx === currentImages.length - 1 ? 'disabled' : ''} title="Сдвинуть вправо" class="rounded px-1 py-0.5 transition-colors hover:bg-white/10 disabled:opacity-25">→</button>
+          </div>
         </div>
       `).join('');
+      const addMoreHtml = `
+        <button type="button" data-img-add-more class="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/15 bg-[#0d1016]/60 p-2 text-center text-[10px] font-semibold text-slate-400 transition-colors hover:border-white/35 hover:bg-white/[0.04] hover:text-white">
+          <span class="text-base leading-none">+</span>
+          <span>Ещё фото</span>
+        </button>`;
+      grid.innerHTML = itemsHtml + addMoreHtml;
+      syncStoragePickerSelection();
     }
 
     $('images-preview-grid').addEventListener('click', (e) => {
+      if (e.target.closest('[data-img-add-more]')) {
+        $('prod-file-input').click();
+        return;
+      }
       const delBtn = e.target.closest('[data-img-del]');
       if (delBtn) {
         currentImages.splice(Number(delBtn.dataset.imgDel), 1);
         renderImagePreviews();
+        return;
+      }
+      const moveBtn = e.target.closest('[data-img-move]');
+      if (moveBtn) {
+        const [rawIdx, rawDelta] = moveBtn.dataset.imgMove.split(':');
+        const i = Number(rawIdx), target = i + Number(rawDelta);
+        if (target >= 0 && target < currentImages.length) {
+          [currentImages[i], currentImages[target]] = [currentImages[target], currentImages[i]];
+          renderImagePreviews();
+        }
         return;
       }
       const mainBtn = e.target.closest('[data-img-main]');
@@ -485,7 +635,10 @@
       const q = $('admin-search').value.trim().toLowerCase();
       const cat = $('admin-filter-cat').value;
       const filtered = allRows.filter((item) => {
-        const catOk = cat === 'all' || (cat === 'clothes' ? CLOTHES_SET.has(item.category) : item.category === cat);
+        const catOk = cat === 'all'
+          || (cat === 'clothes' ? CLOTHES_SET.has(item.category)
+          : cat === 'accessories_all' ? ACCESSORIES_SET.has(item.category)
+          : item.category === cat);
         const qOk = !q || `${item.title} ${item.brand} ${item.colorway || ''}`.toLowerCase().includes(q);
         return catOk && qOk;
       });
@@ -502,8 +655,9 @@
         const isEditing = editingItem && String(editingItem.id) === String(item.id);
         return `<div class="flex flex-col gap-3 rounded-xl border ${isEditing ? 'border-primary/70 bg-white/[0.06]' : 'border-slate-400/15 bg-[#0e1015]/75'} p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex min-w-0 items-center gap-3">
-            <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-400/15 bg-[#161a22] p-1">
+            <div class="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-400/15 bg-[#161a22] p-1">
               ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" decoding="async" class="h-full w-full object-contain" />` : `<span class="text-[10px] text-slate-500">Нет фото</span>`}
+              ${imgs.length > 1 ? `<span class="absolute bottom-0.5 right-0.5 rounded bg-black/80 px-1 py-0.5 text-[9px] font-bold leading-none text-slate-200">${imgs.length} фото</span>` : ''}
             </div>
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -561,6 +715,7 @@
         if (!item) return;
         const { error } = await sb.from('products').update({ in_stock: !item.in_stock }).eq('id', item.id);
         if (error) return showToast('Ошибка: ' + error.message);
+        clearStorefrontCache();
         showToast(item.in_stock ? 'Товар отмечен как распроданный' : 'Товар снова в наличии');
         fetchProducts();
         return;
@@ -570,6 +725,7 @@
         if (!confirm('Удалить этот товар из базы?')) return;
         const { error } = await sb.from('products').delete().eq('id', delBtn.dataset.delId);
         if (error) return showToast('Ошибка удаления: ' + error.message);
+        clearStorefrontCache();
         showToast('Товар удалён');
         fetchProducts();
       }
@@ -588,7 +744,7 @@
       $('admin-workspace').classList.toggle('hidden', !loggedIn);
       $('admin-logout-btn').classList.toggle('hidden', !loggedIn);
       if (loggedIn) {
-        await detectSchema();
+        await Promise.all([detectSchema(), loadAllStorageFiles()]);
         fetchProducts();
       }
     }
@@ -640,11 +796,20 @@
     });
 
     function addImageFromUrl() {
-      const url = $('prod-image-url').value.trim();
-      if (!url) return;
-      currentImages.push(url);
+      const raw = $('prod-image-url').value.trim();
+      if (!raw) return;
+      const urls = raw.split(/[\s,]+/).map((u) => u.trim()).filter((u) => /^https?:\/\//i.test(u));
+      if (!urls.length) return showToast('Введите корректную ссылку (https://...)');
+      let added = 0;
+      urls.forEach((url) => {
+        if (!currentImages.includes(url)) {
+          currentImages.push(url);
+          added++;
+        }
+      });
       $('prod-image-url').value = '';
       renderImagePreviews();
+      if (added) showToast(added > 1 ? `Добавлено фото: ${added}` : 'Фото добавлено к товару');
     }
     $('add-url-btn').addEventListener('click', addImageFromUrl);
     $('prod-image-url').addEventListener('keydown', (e) => {
@@ -654,38 +819,57 @@
       }
     });
 
+    function renderStoragePicker() {
+      const box = $('storage-picker-grid');
+      if (!box) return;
+      if (!storageFilesCache.length) {
+        box.innerHTML = '<span class="col-span-4 py-3 text-center text-[11px] text-slate-400">В бакете пока нет файлов</span>';
+        return;
+      }
+      const folders = Array.from(new Set(storageFilesCache.map((u) => u.folder))).sort();
+      if (activeStorageFolder !== 'all' && !folders.includes(activeStorageFolder)) activeStorageFolder = 'all';
+      const visible = activeStorageFolder === 'all'
+        ? storageFilesCache
+        : storageFilesCache.filter((u) => u.folder === activeStorageFolder);
+      const tabsHtml = `<div class="col-span-4 mb-1 flex flex-wrap gap-1">
+        <button type="button" data-storage-folder="all" class="rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${activeStorageFolder === 'all' ? 'bg-primary text-primary-foreground' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12]'}">Все (${storageFilesCache.length})</button>
+        ${folders.map((f) => `<button type="button" data-storage-folder="${esc(f)}" class="rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${activeStorageFolder === f ? 'bg-primary text-primary-foreground' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12]'}">${esc(f)}</button>`).join('')}
+      </div>`;
+      const itemsHtml = visible.map((u) => {
+        const picked = currentImages.includes(u.url);
+        return `<button type="button" data-pick-url="${esc(u.url)}" title="${esc(u.path)}" class="relative aspect-square overflow-hidden rounded-lg border ${picked ? 'border-primary ring-1 ring-primary' : 'border-slate-400/20'} bg-[#161a22] p-1 hover:border-primary"><img src="${esc(u.url)}" alt="${esc(u.name)}" loading="lazy" decoding="async" class="h-full w-full object-contain" /><span data-pick-check class="${picked ? '' : 'hidden '}absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground">✓</span></button>`;
+      }).join('');
+      box.innerHTML = tabsHtml + itemsHtml;
+    }
+
     $('toggle-storage-picker').addEventListener('click', async () => {
       const box = $('storage-picker-grid');
       if (!box.classList.toggle('hidden') && sb) {
         box.innerHTML = '<span class="col-span-4 py-3 text-center text-[11px] text-slate-400">Загрузка списка Storage...</span>';
-        const bucket = getConfig().bucket;
-        const [rootRes, subRes] = await Promise.all([
-          sb.storage.from(bucket).list('', { limit: 100 }),
-          sb.storage.from(bucket).list('products', { limit: 100 }),
-        ]);
-        const urls = [];
-        (rootRes.data || []).filter((f) => f.id).forEach((f) => {
-          const { data } = sb.storage.from(bucket).getPublicUrl(f.name);
-          if (data?.publicUrl) urls.push({ name: f.name, url: data.publicUrl });
-        });
-        (subRes.data || []).filter((f) => f.id).forEach((f) => {
-          const { data } = sb.storage.from(bucket).getPublicUrl(`products/${f.name}`);
-          if (data?.publicUrl) urls.push({ name: f.name, url: data.publicUrl });
-        });
-        if (!urls.length) {
-          box.innerHTML = '<span class="col-span-4 py-3 text-center text-[11px] text-slate-400">В бакете пока нет файлов</span>';
-          return;
-        }
-        box.innerHTML = urls.map((u) => `<button type="button" data-pick-url="${esc(u.url)}" title="${esc(u.name)}" class="aspect-square overflow-hidden rounded-lg border border-slate-400/20 bg-[#161a22] p-1 hover:border-primary"><img src="${esc(u.url)}" alt="${esc(u.name)}" loading="lazy" decoding="async" class="h-full w-full object-contain" /></button>`).join('');
+        await loadAllStorageFiles();
+        renderStoragePicker();
       }
     });
 
     $('storage-picker-grid').addEventListener('click', (e) => {
+      const folderBtn = e.target.closest('[data-storage-folder]');
+      if (folderBtn) {
+        activeStorageFolder = folderBtn.dataset.storageFolder;
+        renderStoragePicker();
+        return;
+      }
       const btn = e.target.closest('[data-pick-url]');
       if (!btn) return;
-      if (!currentImages.includes(btn.dataset.pickUrl)) currentImages.push(btn.dataset.pickUrl);
+      const url = btn.dataset.pickUrl;
+      const idx = currentImages.indexOf(url);
+      if (idx === -1) {
+        currentImages.push(url);
+        showToast('Фото добавлено к товару');
+      } else {
+        currentImages.splice(idx, 1);
+        showToast('Фото убрано из товара');
+      }
       renderImagePreviews();
-      showToast('Фото добавлено к товару');
     });
 
     // Загрузка выбранных или перетащенных фото в Supabase Storage (параллельно)
@@ -705,9 +889,12 @@
         return sb.storage.from(bucket).getPublicUrl(path).data?.publicUrl || null;
       }));
       uploaded.filter(Boolean).forEach((url) => currentImages.push(url));
-      $('upload-status').textContent = 'Загрузить или перетащить фото';
+      $('upload-status').textContent = 'Загрузить одно или несколько фото';
       renderImagePreviews();
-      if (uploaded.some(Boolean)) showToast('Фотографии загружены в Storage');
+      if (uploaded.some(Boolean)) {
+        clearStorefrontCache();
+        showToast('Фотографии загружены в Storage');
+      }
     }
 
     $('prod-file-input').addEventListener('change', async (e) => {
@@ -729,14 +916,21 @@
       if (files.length) uploadImageFiles(files);
     });
 
+    let isSavingProduct = false;
     $('product-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!sb) return;
+      if (!sb || isSavingProduct) return;
       const sizes = getSelectedSizes();
       if (!sizes.length) return showToast('Выберите хотя бы один размер');
       if (!currentImages.length) return showToast('Добавьте хотя бы одно фото товара');
+      const priceNum = Number($('prod-price').value);
+      if (!Number.isFinite(priceNum) || priceNum < 0) return showToast('Укажите корректную цену');
 
       const oldVal = $('prod-old-price').value.trim();
+      const oldPriceNum = oldVal ? Number(oldVal) : null;
+      if (oldPriceNum !== null && (!Number.isFinite(oldPriceNum) || oldPriceNum < 0)) {
+        return showToast('Укажите корректную старую цену');
+      }
       const category = $('prod-category').value;
       const resolvedTitle = category === 'sneakers'
         ? $('prod-title').value.trim()
@@ -748,8 +942,8 @@
         brand: $('prod-brand').value.trim(),
         title: resolvedTitle,
         colorway: $('prod-colorway').value.trim(),
-        price: Number($('prod-price').value),
-        old_price: oldVal ? Number(oldVal) : null,
+        price: priceNum,
+        old_price: oldPriceNum,
         sizes,
         images: currentImages,
         material: $('prod-material').value.trim(),
@@ -765,20 +959,31 @@
       if (rawData.old_price != null && !schemaCaps.old_price) skipped.push('old_price');
 
       const payload = buildPayload(rawData);
-
       const editId = $('prod-id').value.trim();
-      const res = editId
-        ? await sb.from('products').update(payload).eq('id', editId)
-        : await sb.from('products').insert([payload]);
+      const saveBtn = $('save-product-btn');
+      const prevLabel = saveBtn.textContent;
+      isSavingProduct = true;
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Сохранение...';
+      try {
+        const res = editId
+          ? await sb.from('products').update(payload).eq('id', editId)
+          : await sb.from('products').insert([payload]);
 
-      if (res.error) return showToast('Ошибка сохранения: ' + res.error.message);
-      if (skipped.length) {
-        showToast(`Сохранено без полей (${skipped.join(', ')}): добавьте эти колонки в Supabase`);
-      } else {
-        showToast(editId ? 'Товар обновлён' : 'Товар добавлен в каталог');
+        if (res.error) return showToast('Ошибка сохранения: ' + res.error.message);
+        clearStorefrontCache();
+        if (skipped.length) {
+          showToast(`Сохранено без полей (${skipped.join(', ')}): добавьте эти колонки в Supabase`);
+        } else {
+          showToast(editId ? 'Товар обновлён' : 'Товар добавлен в каталог');
+        }
+        resetProductForm();
+        fetchProducts();
+      } finally {
+        isSavingProduct = false;
+        saveBtn.disabled = false;
+        saveBtn.textContent = prevLabel;
       }
-      resetProductForm();
-      fetchProducts();
     });
 
     $('refresh-list-btn').addEventListener('click', fetchProducts);

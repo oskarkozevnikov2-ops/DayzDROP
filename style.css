@@ -5,9 +5,17 @@ body{background-color:#100e0b;color:#f1f5f9;font-family:'Manrope','Inter',system
 html.scroll-locked,body.scroll-locked{overflow:hidden!important;overscroll-behavior:none!important}
 body.scroll-locked{position:fixed;left:0;right:0;width:100%}
 
+/* Скелетон загрузки всего сайта до готовности каталога и первых фото */
+.site-skeleton{position:fixed;inset:0;z-index:80;background:#100e0b;overflow:hidden;opacity:1;visibility:visible;transition:opacity .38s cubic-bezier(.22,1,.36,1),visibility .38s ease}
+.site-skeleton.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes skShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.sk-box{background:linear-gradient(100deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.11) 50%,rgba(255,255,255,.04) 75%);background-size:240% 100%;animation:skShimmer 1.45s ease-in-out infinite}
+
 /* Поведение шапки при прокрутке и тёмный фон выпадающих списков */
-.site-header{transition:transform .32s cubic-bezier(.22,1,.36,1);will-change:transform}
-.site-header.is-hidden{transform:translateY(-100%)}
+.site-header{position:fixed;top:0;left:0;right:0;z-index:40;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .28s cubic-bezier(.22,1,.36,1);will-change:transform}
+.site-header.is-hidden{transform:translate3d(0,-100%,0)}
+#top{padding-top:var(--header-h,69px)}
+@media (min-width:640px){#top{padding-top:var(--header-h,73px)}}
 select option{background-color:#161920;color:#f1f5f9}
 
 /* Фоновое свечение сайта (лёгкие радиальные градиенты без тяжёлого blur) */
@@ -25,8 +33,24 @@ select option{background-color:#161920;color:#f1f5f9}
 .btn-dynamic:active{transform:translateY(0) scale(.95)!important;box-shadow:0 4px 10px -4px rgba(0,0,0,.45)}
 .btn-ripple{position:absolute;border-radius:9999px;background:currentColor;opacity:.24;transform:scale(0);animation:btnRipple .55s cubic-bezier(.22,1,.36,1) forwards;pointer-events:none}
 @keyframes btnRipple{to{transform:scale(3.2);opacity:0}}
-@keyframes cartPop{0%{transform:scale(1)}35%{transform:scale(1.22) rotate(-6deg)}70%{transform:scale(.94) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
-.cart-pop{animation:cartPop .45s cubic-bezier(.22,1,.36,1)}
+@keyframes cartPop{0%{transform:scale(1)}30%{transform:scale(1.18) rotate(-8deg)}60%{transform:scale(.93) rotate(5deg)}82%{transform:scale(1.05) rotate(-2deg)}100%{transform:scale(1) rotate(0)}}
+.cart-pop{animation:cartPop .52s cubic-bezier(.22,1,.36,1)}
+@keyframes cartPulseRing{0%{transform:scale(.95);opacity:.55}70%{transform:scale(1.38);opacity:0}100%{transform:scale(1.38);opacity:0}}
+@keyframes cartBadgePop{0%{transform:scale(.55)}55%{transform:scale(1.24)}100%{transform:scale(1)}}
+@keyframes cartBagIdle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.2px) rotate(-3deg)}}
+.cart-btn-wrap{isolation:isolate}
+.cart-btn-wrap::before{content:'';position:absolute;inset:-2px;z-index:-1;border-radius:9999px;border:1.5px solid rgba(248,250,252,.55);opacity:0;pointer-events:none}
+.cart-btn-wrap.has-items::before{animation:cartPulseRing 2.6s cubic-bezier(.22,1,.36,1) infinite}
+.cart-btn-live{background:linear-gradient(145deg,#ffffff 0%,#e2e8f0 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 18px -6px rgba(248,250,252,.45)}
+.cart-bag-icon{transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.cart-bag-handle{transform-origin:12px 9px;transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.cart-btn-live.has-items .cart-bag-icon{animation:cartBagIdle 3.2s ease-in-out infinite}
+@media (hover:hover){
+  .cart-btn-live:hover{background:linear-gradient(145deg,#ffffff 0%,#f1f5f9 100%);box-shadow:inset 0 1px 0 #fff,0 10px 26px -6px rgba(248,250,252,.65)}
+  .cart-btn-live:hover .cart-bag-icon{transform:scale(1.08) rotate(-7deg)}
+  .cart-btn-live:hover .cart-bag-handle{transform:translateY(-1.4px) scaleY(1.08)}
+}
+.cart-badge-pop{animation:cartBadgePop .36s cubic-bezier(.22,1.28,.36,1)}
 
 /* Фон и тень вырезанных изображений кроссовок */
 .sneaker-stage{position:relative;background:radial-gradient(ellipse at 50% 45%,rgba(148,163,184,.22) 0%,rgba(30,35,44,.72) 55%,rgba(14,16,20,.92) 100%)}
@@ -43,18 +67,25 @@ select option{background-color:#161920;color:#f1f5f9}
 @media (hover:hover){.shutter-card:hover img{transform:scale(1.24) translateY(-5px)}}
 .no-scrollbar::-webkit-scrollbar{display:none}
 .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
-.cat-tab-pill{background:rgba(255,255,255,.055);color:#cbd5e1;transition:background-color .22s ease,color .22s ease,transform .2s cubic-bezier(.22,1,.36,1),box-shadow .22s ease}
-.cat-tab-pill:hover{background:rgba(255,255,255,.11);color:#fff}
-.cat-tab-pill[aria-selected="true"]{background:#f8fafc;color:#0b0d12;box-shadow:0 8px 22px -6px rgba(248,250,252,.42)}
-.sub-filter-chip{background:transparent;border:1px solid rgba(148,163,184,.16);color:#94a3b8;transition:background-color .22s ease,border-color .22s ease,color .22s ease,transform .2s cubic-bezier(.22,1,.36,1)}
-.sub-filter-chip:hover{border-color:rgba(226,232,240,.35);color:#e2e8f0}
-.sub-filter-chip[aria-pressed="true"]{background:rgba(248,250,252,.13);border-color:rgba(248,250,252,.45);color:#f8fafc}
+#category-tabs,#brand-filter-bar{padding-top:4px;padding-bottom:4px;margin-top:-4px;margin-bottom:-4px}
+.cat-tab-pill{background:rgba(255,255,255,.055);color:#cbd5e1;box-shadow:none;transition:background-color .22s ease,color .22s ease,transform .2s cubic-bezier(.22,1,.36,1)}
+@media (hover:hover){.cat-tab-pill:hover{background:rgba(255,255,255,.11);color:#fff;box-shadow:none!important;transform:translateY(-1.5px)}}
+.cat-tab-pill:active{background:rgba(255,255,255,.11);color:#fff;box-shadow:none!important}
+.cat-tab-pill[aria-selected="true"]{background:#f8fafc;color:#0b0d12;box-shadow:none!important}
+@media (hover:hover){.cat-tab-pill[aria-selected="true"]:hover{background:#f8fafc;color:#0b0d12;box-shadow:none!important;transform:translateY(-1.5px)}}
+.cat-tab-pill[aria-selected="true"]:active{background:#f8fafc;color:#0b0d12;box-shadow:none!important}
+.sub-filter-chip{background:transparent;border:1px solid rgba(148,163,184,.16);color:#94a3b8;box-shadow:none;transition:background-color .22s ease,border-color .22s ease,color .22s ease,transform .2s cubic-bezier(.22,1,.36,1)}
+@media (hover:hover){.sub-filter-chip:hover{border-color:rgba(226,232,240,.35);color:#e2e8f0;box-shadow:none!important;transform:translateY(-1.5px)}}
+.sub-filter-chip:active{border-color:rgba(226,232,240,.35);color:#e2e8f0;box-shadow:none!important}
+.sub-filter-chip[aria-pressed="true"]{background:rgba(248,250,252,.13);border-color:rgba(248,250,252,.45);color:#f8fafc;box-shadow:none!important}
+@media (hover:hover){.sub-filter-chip[aria-pressed="true"]:hover{background:rgba(248,250,252,.13);border-color:rgba(248,250,252,.45);color:#f8fafc;box-shadow:none!important;transform:translateY(-1.5px)}}
+.sub-filter-chip[aria-pressed="true"]:active{background:rgba(248,250,252,.13);border-color:rgba(248,250,252,.45);color:#f8fafc;box-shadow:none!important}
 @keyframes shutterRingIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 .shutter-ring-enter{animation:shutterRingIn .34s cubic-bezier(.22,1,.36,1)}
 
-/* Переключатель режимов просмотра «Орбита / Сетка» */
+/* Переключатель режимов просмотра «Сетка / Орбита» */
 .view-mode-thumb{transform:translateX(0);transition:transform .34s cubic-bezier(.22,1,.36,1);will-change:transform}
-.view-mode-switch[data-mode="grid"] .view-mode-thumb{transform:translateX(100%)}
+.view-mode-switch[data-mode="orbit"] .view-mode-thumb{transform:translateX(100%)}
 @keyframes viewPanelIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 .view-panel-enter{animation:viewPanelIn .32s cubic-bezier(.22,1,.36,1)}
 
@@ -71,7 +102,18 @@ select option{background-color:#161920;color:#f1f5f9}
 .modal-desc-stagger>*:nth-child(4){animation-delay:.22s}
 .modal-desc-stagger>*:nth-child(5){animation-delay:.27s}
 .modal-desc-stagger>*:nth-child(6){animation-delay:.32s}
-.sneaker-fly-ghost{position:fixed;z-index:60;pointer-events:none;object-fit:contain;border-radius:12px;transform-origin:center center;filter:drop-shadow(0 18px 22px rgba(0,0,0,.65));will-change:transform,opacity;transition:transform .46s cubic-bezier(.22,1,.36,1),border-radius .46s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+.sneaker-fly-ghost{position:fixed;z-index:60;pointer-events:none;object-fit:cover;border-radius:16px;transform-origin:center center;box-shadow:0 18px 36px -12px rgba(0,0,0,.65);will-change:transform,opacity,border-radius;transition:transform .46s cubic-bezier(.22,1,.36,1),border-radius .46s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+
+/* Галерея фото в карточке товара со свайпом и перемоткой */
+.modal-gallery-track{display:flex;width:100%;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none;-ms-overflow-style:none}
+.modal-gallery-track::-webkit-scrollbar{display:none}
+.modal-gallery-slide{flex:0 0 100%;width:100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;padding:0}
+.modal-gallery-nav{display:none;position:absolute;top:50%;z-index:5;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9999px;border:1px solid rgba(255,255,255,.14);background:rgba(15,17,23,.68);color:#f8fafc;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transform:translateY(-50%);transition:background-color .2s ease,transform .2s ease,opacity .2s ease;opacity:.85}
+@media (min-width:768px) and (hover:hover){.modal-gallery-nav{display:flex}}
+.modal-gallery-nav:hover{background:rgba(255,255,255,.18);opacity:1}
+.modal-gallery-nav:active{transform:translateY(-50%) scale(.92)}
+.modal-gallery-dot{height:6px;width:6px;border-radius:9999px;background:rgba(248,250,252,.28);transition:width .24s cubic-bezier(.22,1,.36,1),background-color .24s ease}
+.modal-gallery-dot.is-active{width:18px;background:#f8fafc}
 
 /* Анимации изменения количества, цены и удаления строк в корзине */
 .cart-qty-btn{transition:transform .16s cubic-bezier(.22,1,.36,1),background-color .18s ease,color .18s ease;border-radius:6px}
@@ -138,7 +180,7 @@ select option{background-color:#161920;color:#f1f5f9}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .btn-ripple,.cart-pop,.modal-desc-stagger>*,.qty-bump-up,.qty-bump-down,.price-pulse,.cart-row-flash,.shutter-ring-enter,.marquee-v-track{animation:none!important;opacity:1!important}
+  .btn-ripple,.cart-pop,.cart-btn-wrap.has-items::before,.cart-btn-live.has-items .cart-bag-icon,.cart-badge-pop,.sk-box,.modal-desc-stagger>*,.qty-bump-up,.qty-bump-down,.price-pulse,.cart-row-flash,.shutter-ring-enter,.marquee-v-track{animation:none!important;opacity:1!important}
   .hero-poster-title{animation:none!important;background-position:50% 50%}
   .btn-dynamic,.sneaker-cutout-img,*{transition-duration:.01ms!important}
 }

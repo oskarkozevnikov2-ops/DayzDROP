@@ -1,14 +1,21 @@
 // Каталог товаров (загружается из Supabase)
 let PRODUCTS = [];
 
-// Категории одежды и подписи категорий для универсального каталога (кроссовки, одежда, аксессуары)
+// Категории одежды, аксессуаров и подписи категорий для универсального каталога
 const CLOTHES_CATEGORIES = new Set(['hoodies', 'tshirts', 'pants', 'jackets']);
+const ACCESSORY_CATEGORIES = new Set(['accessories', 'belts', 'glasses', 'bags', 'caps', 'jewelry', 'wallets']);
 const CATEGORY_LABELS = {
   sneakers: 'Кроссовки',
   hoodies: 'Худи',
   tshirts: 'Футболки',
   pants: 'Штаны',
   jackets: 'Куртки',
+  belts: 'Ремни',
+  glasses: 'Очки',
+  bags: 'Сумки',
+  caps: 'Кепки',
+  jewelry: 'Украшения',
+  wallets: 'Кошельки',
   accessories: 'Аксессуары',
 };
 const CLOTHES_SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'One Size'];
@@ -65,6 +72,12 @@ const CATEGORY_TITLE_ALIASES = {
   tshirts: ['футболки', 'футболка'],
   pants: ['штаны'],
   jackets: ['куртки', 'куртка'],
+  belts: ['ремни', 'ремень'],
+  glasses: ['очки'],
+  bags: ['сумки', 'сумка', 'рюкзак'],
+  caps: ['кепки', 'кепка', 'шапка', 'панама'],
+  jewelry: ['украшения', 'украшение', 'кольцо', 'цепь', 'браслет'],
+  wallets: ['кошельки', 'кошелёк', 'кошелек', 'картхолдер'],
   accessories: ['аксессуары', 'аксессуар'],
 };
 
@@ -87,6 +100,16 @@ function getProductCardHeadings(p) {
     return { top: fullTitle, main: meta };
   }
   return { top: meta, main: fullTitle };
+}
+
+function formatProductDisplayName(p) {
+  if (!p) return '';
+  const title = String(p.title || '').trim();
+  const brand = String(p.brand || '').trim();
+  if (!brand) return title;
+  if (!title) return brand;
+  if (title.toLowerCase().includes(brand.toLowerCase())) return title;
+  return `${brand} • ${title}`;
 }
 
 function formatProductSpecsHtml(p) {
@@ -163,8 +186,9 @@ const state = {
   categoryTab: 'all',
   brand: 'Все',
   clothesType: 'all',
+  accessoryType: 'all',
   query: '',
-  viewMode: 'orbit',
+  viewMode: 'grid',
   sizeFilter: '',
   sortBy: 'default',
   cart: loadStoredArray(STORAGE_KEYS.cart, []).filter((c) => c && typeof c.productId === 'string' && Number(c.qty) > 0),
@@ -181,7 +205,7 @@ const state = {
   user: (() => {
     try {
       const u = JSON.parse(localStorage.getItem(STORAGE_KEYS.user) || 'null');
-      return u && typeof u.email === 'string' ? u : null;
+      return u && (typeof u.email === 'string' && u.email || typeof u.phone === 'string' && u.phone) ? u : null;
     } catch { return null; }
   })(),
 };
@@ -203,7 +227,7 @@ const matchesCategoryTab = (p, tab) => {
   if (tab === 'all') return true;
   if (tab === 'sneakers') return p.category === 'sneakers';
   if (tab === 'clothes') return CLOTHES_CATEGORIES.has(p.category);
-  if (tab === 'accessories') return p.category === 'accessories';
+  if (tab === 'accessories') return ACCESSORY_CATEGORIES.has(p.category);
   return p.category === tab;
 };
 const itemWord = (c) => {
@@ -220,7 +244,9 @@ const matchesSubFilter = (p) => {
   if (state.categoryTab === 'clothes') {
     return state.clothesType === 'all' || p.category === state.clothesType;
   }
-  if (state.categoryTab === 'accessories') return true;
+  if (state.categoryTab === 'accessories') {
+    return state.accessoryType === 'all' || p.category === state.accessoryType;
+  }
   return state.brand === 'Все' || p.brand === state.brand;
 };
 
@@ -703,7 +729,8 @@ function addToCart(productId, size) {
 let cartNotchTimer = null;
 function showCartNotch(product, normSize) {
   const notch = $('cart-notch');
-  if (!notch) return showToast(`${product.title} (${formatSizeLabel(normSize, product.category)}) добавлено в корзину`);
+  const displayName = formatProductDisplayName(product) || 'Добавлено в корзину';
+  if (!notch) return showToast(`${displayName} (${formatSizeLabel(normSize, product.category)}) добавлено в корзину`);
   const img = $('cart-notch-img');
   const titleEl = $('cart-notch-title');
   const metaEl = $('cart-notch-meta');
@@ -712,7 +739,7 @@ function showCartNotch(product, normSize) {
     img.src = product.image || '';
     img.style.visibility = product.image ? 'visible' : 'hidden';
   }
-  if (titleEl) titleEl.textContent = product.title || 'Добавлено в корзину';
+  if (titleEl) titleEl.textContent = displayName;
   if (metaEl) metaEl.textContent = `${formatSizeLabel(normSize, product.category)} • В корзине: ${totalQty}`;
   const alreadyOpen = notch.classList.contains('is-open');
   notch.classList.add('is-open');
@@ -732,12 +759,21 @@ $('cart-notch')?.addEventListener('click', () => {
   openCartDrawer();
 });
 
+let lastCartBadgeCount = -1;
 const renderCartBadge = () => {
   const badge = $('cart-badge');
-  if (!badge) return;
+  const btn = $('open-cart-btn');
   const count = state.cart.reduce((s, i) => s + i.qty, 0);
+  btn?.classList.toggle('has-items', count > 0);
+  btn?.closest('.cart-btn-wrap')?.classList.toggle('has-items', count > 0);
+  if (!badge) return;
   badge.textContent = count > 0 ? String(count) : '';
   badge.classList.toggle('hidden', count <= 0);
+  if (count > 0 && count !== lastCartBadgeCount && lastCartBadgeCount !== -1) {
+    badge.classList.remove('cart-badge-pop');
+    requestAnimationFrame(() => badge.classList.add('cart-badge-pop'));
+  }
+  lastCartBadgeCount = count;
 };
 
 let spinShutterApi = null;
@@ -782,13 +818,18 @@ function openProductModal(id, sourceEl = null) {
       const scale = Math.max(0.25, Math.min(1.6, Math.min(srcRect.width / dstRect.width, srcRect.height / dstRect.height)));
       dstImg.style.opacity = '0';
 
-      const srcRadiusPx = parseFloat(getComputedStyle(sourceEl).borderRadius) || 12;
-      const dstRadius = getComputedStyle(dstImg).borderRadius || '12px';
+      const srcRadiusPx = parseFloat(getComputedStyle(sourceEl).borderRadius) || 16;
+      const panelRadius = getComputedStyle(panel).borderRadius || '16px';
+      const rawDstRadius = parseFloat(getComputedStyle(dstImg).borderRadius) || 0;
+      const dstRadius = rawDstRadius > 0
+        ? getComputedStyle(dstImg).borderRadius
+        : (window.innerWidth < 768 ? `${panelRadius} ${panelRadius} 0px 0px` : `${panelRadius} 0px 0px ${panelRadius}`);
       ghost = document.createElement('img');
       ghost.src = sourceEl.currentSrc || sourceEl.src || p.image;
       ghost.alt = '';
       ghost.setAttribute('aria-hidden', 'true');
       ghost.className = 'sneaker-fly-ghost';
+      ghost.style.objectFit = getComputedStyle(dstImg).objectFit || 'cover';
       ghost.style.left = `${dstRect.left}px`;
       ghost.style.top = `${dstRect.top}px`;
       ghost.style.width = `${dstRect.width}px`;
@@ -851,18 +892,38 @@ function renderProductModal(animate = false) {
   if (!p) return;
   if (!animate) clearFlyGhost();
   const pct = discountPct(p), rating = productRating(p.id), reviews = state.sneakerReviews.filter((r) => r.productId === p.id), body = $('product-modal-body');
-  const activeImg = p.images[state.selectedImageIdx] || p.image;
+  const images = p.images.length ? p.images : (p.image ? [p.image] : []);
+  const hasMultiple = images.length > 1;
   const isSneakers = p.category === 'sneakers';
-  const thumbsHtml = p.images.length > 1
-    ? `<div class="mt-3 flex flex-wrap items-center justify-center gap-2">${p.images.map((src, i) => `<button type="button" data-modal-thumb="${i}" aria-label="Фото ${i + 1}" class="h-12 w-12 overflow-hidden rounded-lg border ${i === state.selectedImageIdx ? 'border-primary ring-1 ring-primary' : 'border-border/60 opacity-70 hover:opacity-100'} bg-background p-1 transition-all"><img src="${escapeHtml(src)}" alt="" decoding="async" class="h-full w-full object-contain" /></button>`).join('')}</div>`
+  const slidesHtml = images.map((src, i) => `
+    <div class="modal-gallery-slide">
+      <img ${i === 0 ? `id="modal-main-img" data-sneaker-id="${p.id}"` : ''} src="${escapeHtml(src)}" alt="${escapeHtml(p.title)} — фото ${i + 1}" decoding="async" class="aspect-[4/3] w-full object-cover md:aspect-square" />
+    </div>`).join('');
+  const navControlsHtml = hasMultiple ? `
+    <button type="button" data-gallery-nav="-1" aria-label="Предыдущее фото" class="modal-gallery-nav left-3">
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+    </button>
+    <button type="button" data-gallery-nav="1" aria-label="Следующее фото" class="modal-gallery-nav right-3">
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+    </button>
+    <span id="modal-gallery-counter" class="pointer-events-none absolute left-3 top-3 z-[5] rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white backdrop-blur-md">${state.selectedImageIdx + 1} / ${images.length}</span>` : '';
+  const dotsHtml = hasMultiple
+    ? `<div class="pointer-events-none absolute inset-x-0 bottom-3 z-[5] flex justify-center"><div class="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1.5 backdrop-blur-md" role="tablist" aria-label="Переключение фото">${images.map((_, i) => `<button type="button" data-modal-dot="${i}" aria-label="Фото ${i + 1}" aria-selected="${i === state.selectedImageIdx}" class="modal-gallery-dot ${i === state.selectedImageIdx ? 'is-active' : ''}"></button>`).join('')}</div></div>`
+    : '';
+  const thumbsHtml = hasMultiple
+    ? `<div class="flex flex-wrap items-center justify-center gap-1.5 px-3 py-2 sm:gap-2 sm:py-2.5">${images.map((src, i) => `<button type="button" data-modal-thumb="${i}" aria-label="Фото ${i + 1}" class="h-10 w-10 overflow-hidden rounded-lg border sm:h-12 sm:w-12 ${i === state.selectedImageIdx ? 'border-primary ring-1 ring-primary' : 'border-border/60 opacity-70 hover:opacity-100'} bg-background transition-all"><img src="${escapeHtml(src)}" alt="" decoding="async" class="h-full w-full object-cover" /></button>`).join('')}</div>`
     : '';
   const { top, main } = getProductCardHeadings(p);
   body.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2">
-    <div class="flex flex-col items-center justify-center bg-white/[0.03] p-6 sm:p-8">
-      <img id="modal-main-img" src="${escapeHtml(activeImg)}" ${state.selectedImageIdx === 0 ? `data-sneaker-id="${p.id}"` : ''} alt="${escapeHtml(p.title)}" decoding="async" class="sneaker-cutout-img max-h-64 max-w-full rounded-xl object-contain sm:max-h-80" />
+    <div class="relative flex flex-col justify-between overflow-hidden bg-white/[0.03]">
+      <div class="relative w-full">
+        ${navControlsHtml}
+        <div id="modal-gallery-track" class="modal-gallery-track">${slidesHtml}</div>
+        ${dotsHtml}
+      </div>
       ${thumbsHtml}
     </div>
-    <div class="${animate ? 'modal-desc-stagger ' : ''}space-y-4 p-4 sm:p-6">
+    <div class="${animate ? 'modal-desc-stagger ' : ''}space-y-3 p-3.5 sm:space-y-4 sm:p-6">
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2 md:pr-12">
           <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">${escapeHtml(top)}</span>
@@ -891,6 +952,50 @@ function renderProductModal(animate = false) {
       ${reviews.length ? `<div class="border-t border-border pt-4"><h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Отзывы о модели (${reviews.length})</h4><div class="space-y-2 max-h-36 overflow-y-auto pr-1">${reviews.map((r) => `<div class="rounded-xl bg-background p-3 text-xs"><div class="flex justify-between font-bold text-foreground"><span>${escapeHtml(r.author)}</span><span>${'★'.repeat(r.rating)}</span></div><p class="mt-1 text-secondary-foreground">${escapeHtml(r.text)}</p></div>`).join('')}</div></div>` : ''}
     </div>
   </div>`;
+
+  const track = $('modal-gallery-track');
+  if (track && hasMultiple) {
+    if (state.selectedImageIdx > 0) {
+      track.scrollTo({ left: state.selectedImageIdx * track.clientWidth, behavior: 'auto' });
+    }
+    let galleryTicking = false;
+    track.addEventListener('scroll', () => {
+      if (galleryTicking) return;
+      galleryTicking = true;
+      requestAnimationFrame(() => {
+        const w = track.clientWidth || 1;
+        const idx = Math.max(0, Math.min(images.length - 1, Math.round(track.scrollLeft / w)));
+        if (idx !== state.selectedImageIdx) syncModalGalleryIndicators(idx, images.length);
+        galleryTicking = false;
+      });
+    }, { passive: true });
+  }
+}
+
+function syncModalGalleryIndicators(idx, total) {
+  state.selectedImageIdx = idx;
+  const body = $('product-modal-body');
+  if (!body) return;
+  const counter = $('modal-gallery-counter');
+  if (counter) counter.textContent = `${idx + 1} / ${total}`;
+  body.querySelectorAll('[data-modal-dot]').forEach((dot, i) => {
+    const active = i === idx;
+    dot.classList.toggle('is-active', active);
+    dot.setAttribute('aria-selected', String(active));
+  });
+  body.querySelectorAll('[data-modal-thumb]').forEach((btn, i) => {
+    btn.className = `h-10 w-10 overflow-hidden rounded-lg border sm:h-12 sm:w-12 ${i === idx ? 'border-primary ring-1 ring-primary' : 'border-border/60 opacity-70 hover:opacity-100'} bg-background transition-all`;
+  });
+}
+
+function scrollModalGalleryTo(idx, smooth = true) {
+  const p = findProduct(state.selectedId);
+  const track = $('modal-gallery-track');
+  if (!p || !track) return;
+  const total = p.images.length || 1;
+  const target = ((idx % total) + total) % total;
+  syncModalGalleryIndicators(target, total);
+  track.scrollTo({ left: target * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
 }
 
 // Делегирование событий внутри карточки товара (без пересоздания DOM при смене размера/фото)
@@ -906,18 +1011,19 @@ $('product-modal-body')?.addEventListener('click', (e) => {
     });
     return;
   }
+  const navBtn = e.target.closest('[data-gallery-nav]');
+  if (navBtn) {
+    scrollModalGalleryTo(state.selectedImageIdx + Number(navBtn.dataset.galleryNav));
+    return;
+  }
+  const dotBtn = e.target.closest('[data-modal-dot]');
+  if (dotBtn) {
+    scrollModalGalleryTo(Number(dotBtn.dataset.modalDot));
+    return;
+  }
   const thumbBtn = e.target.closest('[data-modal-thumb]');
   if (thumbBtn) {
-    state.selectedImageIdx = Number(thumbBtn.dataset.modalThumb);
-    const mainImg = $('modal-main-img');
-    if (mainImg) {
-      mainImg.src = p.images[state.selectedImageIdx] || p.image;
-      if (state.selectedImageIdx === 0) mainImg.dataset.sneakerId = p.id;
-      else mainImg.removeAttribute('data-sneaker-id');
-    }
-    $('product-modal-body').querySelectorAll('[data-modal-thumb]').forEach((btn, i) => {
-      btn.className = `h-12 w-12 overflow-hidden rounded-lg border ${i === state.selectedImageIdx ? 'border-primary ring-1 ring-primary' : 'border-border/60 opacity-70 hover:opacity-100'} bg-background p-1 transition-all`;
-    });
+    scrollModalGalleryTo(Number(thumbBtn.dataset.modalThumb));
     return;
   }
   const guideBtn = e.target.closest('#toggle-size-guide');
@@ -932,18 +1038,40 @@ $('product-modal-body')?.addEventListener('click', (e) => {
   }
 });
 
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const modal = $('product-modal');
+  if (!modal || modal.classList.contains('hidden') || !modal.classList.contains('is-open')) return;
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  const p = findProduct(state.selectedId);
+  if (!p || p.images.length <= 1) return;
+  e.preventDefault();
+  scrollModalGalleryTo(state.selectedImageIdx + (e.key === 'ArrowRight' ? 1 : -1));
+});
+
 // Выдвижная корзина: список товаров, изменение количества, удаление и переход к оплате
 const openCartDrawer = () => { renderCartDrawer(); setModalOpen('cart-drawer', true); };
 const closeCartDrawer = () => setModalOpen('cart-drawer', false);
 
 function removeCartRow(idx) {
+  const targetItem = state.cart[idx];
+  if (!targetItem) return;
   const row = $('cart-items-body')?.querySelector(`[data-cart-row="${idx}"]`);
+  const commitRemove = (withAnim) => {
+    const curIdx = state.cart.indexOf(targetItem);
+    if (curIdx === -1) return;
+    state.cart.splice(curIdx, 1);
+    saveStored(STORAGE_KEYS.cart, state.cart);
+    renderCartBadge();
+    renderCartDrawer(withAnim ? { idx: -1, delta: -1 } : null);
+  };
   if (!row || REDUCED_MOTION_MQ.matches) {
-    state.cart.splice(idx, 1); saveStored(STORAGE_KEYS.cart, state.cart); renderCartBadge(); renderCartDrawer(); return;
+    commitRemove(false);
+    return;
   }
   if (row.classList.contains('cart-row-exit')) return;
   row.classList.add('cart-row-exit');
-  setTimeout(() => { state.cart.splice(idx, 1); saveStored(STORAGE_KEYS.cart, state.cart); renderCartBadge(); renderCartDrawer({ idx: -1, delta: -1 }); }, 230);
+  setTimeout(() => commitRemove(true), 230);
 }
 
 $('cart-items-body')?.addEventListener('click', (e) => {
@@ -980,7 +1108,7 @@ $('cart-footer')?.addEventListener('click', (e) => {
 function renderCartDrawer(animMeta = null) {
   const body = $('cart-items-body'), footer = $('cart-footer');
   if (!state.cart.length) {
-    body.innerHTML = `<div class="flex h-full flex-col items-center justify-center text-center"><p class="text-base font-bold text-foreground">Корзина пуста</p><p class="mt-1 text-sm text-muted-foreground">Выберите понравившуюся пару в коллекции.</p><button id="cart-go-catalog" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Перейти к коллекции</button></div>`;
+    body.innerHTML = `<div class="flex h-full flex-col items-center justify-center text-center"><p class="text-base font-bold text-foreground">Корзина пуста</p><p class="mt-1 text-sm text-muted-foreground">Выберите понравившиеся товары в коллекции.</p><button id="cart-go-catalog" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Перейти к коллекции</button></div>`;
     footer.innerHTML = '';
     return;
   }
@@ -992,11 +1120,12 @@ function renderCartDrawer(animMeta = null) {
     total += p.price * item.qty;
     const isUpdated = animMeta && animMeta.idx === idx;
     const qtyAnim = isUpdated ? (animMeta.delta > 0 ? ' qty-bump-up' : ' qty-bump-down') : '';
+    const displayName = formatProductDisplayName(p);
     return `<div data-cart-row="${idx}" class="cart-row-item${isUpdated ? ' cart-row-flash' : ''} flex gap-3 rounded-xl bg-transparent py-1.5">
-      <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" decoding="async" class="h-16 w-16 shrink-0 rounded-xl bg-transparent object-cover sm:h-20 sm:w-20" />
+      <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(displayName)}" decoding="async" class="h-16 w-16 shrink-0 rounded-xl bg-transparent object-cover sm:h-20 sm:w-20" />
       <div class="flex flex-1 flex-col justify-between min-w-0">
         <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0"><p class="truncate text-sm font-bold text-primary">${escapeHtml(p.title)}</p><p class="text-xs text-muted-foreground">Размер: ${escapeHtml(formatSizeLabel(item.size, p.category))}</p></div>
+          <div class="min-w-0"><p class="truncate text-sm font-bold text-primary">${escapeHtml(displayName)}</p><p class="text-xs text-muted-foreground">Размер: ${escapeHtml(formatSizeLabel(item.size, p.category))}</p></div>
           <button type="button" data-remove-idx="${idx}" aria-label="Удалить" class="text-subtle hover:text-foreground">✕</button>
         </div>
         <div class="flex items-center justify-between pt-2">
@@ -1015,7 +1144,13 @@ function renderCartDrawer(animMeta = null) {
 // Подсчёт суммы заказа и управление окном оформления
 const cartSubtotal = () => state.cart.reduce((sum, item) => { const p = findProduct(item.productId); return sum + (p ? p.price * item.qty : 0); }, 0);
 function openCheckoutModal() {
-  if (!state.cart.length) return showToast('Сначала добавьте кроссовки в корзину');
+  if (!state.cart.length) return showToast('Сначала добавьте товары в корзину');
+  if (!state.user) {
+    openCheckoutAfterAuth = true;
+    openAuthModal(true);
+    showToast('Зарегистрируйтесь или войдите, чтобы оформить заказ');
+    return;
+  }
   if (!state.checkoutForm.phone && state.user?.phone) state.checkoutForm.phone = state.user.phone;
   state.checkoutSuccess = null; renderCheckoutModal(); setModalOpen('checkout-modal', true);
 }
@@ -1144,7 +1279,7 @@ function renderCheckoutModal() {
     const cardLast4 = state.paymentMethod === 'card' ? $('pay-card-number').value.replace(/\D/g, '').slice(-4) : '';
     const orderItems = state.cart.map((c) => {
       const p = findProduct(c.productId);
-      return { productId: c.productId, title: p ? p.title : c.productId, brand: p ? p.brand : '', size: c.size, qty: c.qty, price: p ? p.price : 0 };
+      return { productId: c.productId, title: p ? formatProductDisplayName(p) : c.productId, brand: p ? p.brand : '', size: c.size, qty: c.qty, price: p ? p.price : 0 };
     });
     const method = PAYMENT_METHODS.find((m) => m.id === state.paymentMethod);
     let orderId = '#DD-' + Math.floor(10000 + Math.random() * 90000);
@@ -1308,15 +1443,16 @@ function renderCatalogGrid() {
     </div>`;
     return;
   }
-  grid.innerHTML = items.map((p) => {
+  grid.innerHTML = items.map((p, idx) => {
     const pct = discountPct(p), rating = productRating(p.id);
     const { top, main } = getProductCardHeadings(p);
-    const specsHtml = formatProductSpecsHtml(p);
+    const eager = idx < 4;
     return `<article class="flex flex-col justify-between bg-transparent">
-      <button type="button" data-grid-open="${p.id}" class="relative aspect-square w-full overflow-hidden rounded-2xl bg-transparent text-left">
+      <button type="button" data-grid-open="${p.id}" class="relative aspect-square w-full overflow-hidden rounded-2xl bg-white/[0.03] text-left">
         ${!p.inStock ? `<span class="absolute left-2.5 top-2.5 z-10 rounded-full bg-rose-950/80 px-2 py-0.5 text-[10px] font-bold text-rose-200 backdrop-blur-sm">Нет в наличии</span>` : (pct > 0 ? `<span class="absolute left-2.5 top-2.5 z-10 rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">-${pct}%</span>` : '')}
         <span class="absolute right-2.5 top-2.5 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-slate-200 backdrop-blur-sm">★ ${rating.avg}</span>
-        <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" class="sneaker-cutout-img h-full w-full rounded-2xl object-cover" />
+        ${p.images.length > 1 ? `<span aria-label="${p.images.length} фото" class="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-slate-100 backdrop-blur-sm"><svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>${p.images.length}</span>` : ''}
+        <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" loading="${eager ? 'eager' : 'lazy'}" fetchpriority="${eager ? 'high' : 'low'}" decoding="async" class="sneaker-cutout-img h-full w-full rounded-2xl object-cover" />
       </button>
       <div class="flex flex-1 flex-col justify-between gap-2 pt-2.5 sm:gap-3 sm:pt-3">
         <div class="min-w-0">
@@ -1395,12 +1531,32 @@ const CLOTHES_FILTER_TYPES = [
   { id: 'jackets', label: 'Куртки' },
 ];
 
+const ACCESSORY_FILTER_TYPES = [
+  { id: 'all', label: 'Все типы' },
+  { id: 'belts', label: 'Ремни' },
+  { id: 'glasses', label: 'Очки' },
+  { id: 'bags', label: 'Сумки' },
+  { id: 'caps', label: 'Кепки' },
+  { id: 'jewelry', label: 'Украшения' },
+  { id: 'wallets', label: 'Кошельки' },
+];
+
 $('brand-filter-bar')?.addEventListener('click', (e) => {
   const clothesBtn = e.target.closest('[data-clothes-type]');
   if (clothesBtn) {
     if (state.clothesType === clothesBtn.dataset.clothesType) return;
     state.clothesType = clothesBtn.dataset.clothesType;
     $('brand-filter-bar').querySelectorAll('[data-clothes-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.clothesType === state.clothesType)));
+    syncSizeFilterOptions();
+    spinShutterApi?.refresh();
+    if (state.viewMode === 'grid') renderCatalogGrid();
+    return;
+  }
+  const accBtn = e.target.closest('[data-accessory-type]');
+  if (accBtn) {
+    if (state.accessoryType === accBtn.dataset.accessoryType) return;
+    state.accessoryType = accBtn.dataset.accessoryType;
+    $('brand-filter-bar').querySelectorAll('[data-accessory-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.accessoryType === state.accessoryType)));
     syncSizeFilterOptions();
     spinShutterApi?.refresh();
     if (state.viewMode === 'grid') renderCatalogGrid();
@@ -1419,16 +1575,15 @@ $('brand-filter-bar')?.addEventListener('click', (e) => {
 function renderBrandFilters() {
   const bar = $('brand-filter-bar');
   if (!bar) return;
-  if (state.categoryTab === 'accessories') {
-    bar.innerHTML = '';
-    bar.classList.add('hidden');
-    return;
-  }
   bar.classList.remove('hidden');
   const cls = 'sub-filter-chip btn-dynamic inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[11px] font-semibold uppercase tracking-wider';
 
   if (state.categoryTab === 'clothes') {
     bar.innerHTML = CLOTHES_FILTER_TYPES.map((t) => `<button type="button" data-clothes-type="${t.id}" aria-pressed="${state.clothesType === t.id}" class="${cls}">${t.label}</button>`).join('');
+    return;
+  }
+  if (state.categoryTab === 'accessories') {
+    bar.innerHTML = ACCESSORY_FILTER_TYPES.map((t) => `<button type="button" data-accessory-type="${t.id}" aria-pressed="${state.accessoryType === t.id}" class="${cls}">${t.label}</button>`).join('');
     return;
   }
 
@@ -1457,7 +1612,7 @@ function syncSizeFilterOptions() {
 }
 
 function resetAllFilters() {
-  state.categoryTab = 'all'; state.brand = 'Все'; state.clothesType = 'all'; state.query = ''; state.sizeFilter = ''; state.sortBy = 'default';
+  state.categoryTab = 'all'; state.brand = 'Все'; state.clothesType = 'all'; state.accessoryType = 'all'; state.query = ''; state.sizeFilter = ''; state.sortBy = 'default';
   $('desktop-search').value = ''; $('mobile-search').value = '';
   if ($('catalog-sort')) $('catalog-sort').value = 'default';
   syncCategoryTabs();
@@ -1490,16 +1645,33 @@ $('view-orbit-btn')?.addEventListener('click', () => setViewMode('orbit'));
 $('view-grid-btn')?.addEventListener('click', () => setViewMode('grid'));
 $('catalog-size-filter')?.addEventListener('change', (e) => { state.sizeFilter = e.target.value; spinShutterApi?.refresh(); if (state.viewMode === 'grid') renderCatalogGrid(); });
 $('catalog-sort')?.addEventListener('change', (e) => { state.sortBy = e.target.value; spinShutterApi?.refresh(); if (state.viewMode === 'grid') renderCatalogGrid(); });
+const closeMobileMenu = () => {
+  const menu = $('mobile-menu');
+  if (menu && !menu.classList.contains('hidden')) {
+    menu.classList.add('hidden');
+    $('menu-toggle-btn')?.setAttribute('aria-expanded', 'false');
+  }
+};
 $('menu-toggle-btn').addEventListener('click', () => $('menu-toggle-btn').setAttribute('aria-expanded', String(!$('mobile-menu').classList.toggle('hidden'))));
-document.querySelectorAll('.mobile-nav-link').forEach((a) => a.addEventListener('click', () => { $('mobile-menu').classList.add('hidden'); $('menu-toggle-btn').setAttribute('aria-expanded', 'false'); }));
+document.querySelectorAll('.mobile-nav-link').forEach((a) => a.addEventListener('click', closeMobileMenu));
+document.addEventListener('click', (e) => {
+  const header = $('site-header');
+  if (header && !header.contains(e.target)) closeMobileMenu();
+});
 
 $('open-cart-btn').addEventListener('click', openCartDrawer);
 [['close-cart-btn', 'cart-drawer', closeCartDrawer], ['close-modal-btn', 'product-modal', closeProductModal], ['close-checkout-btn', 'checkout-modal', closeCheckoutModal]].forEach(([btnId, boxId, fn]) => {
   $(btnId).addEventListener('click', fn);
   $(boxId).addEventListener('click', (e) => { if (e.target === e.currentTarget) fn(); });
 });
+let openAuthModal = () => setModalOpen('auth-modal', true);
 let closeAuthModal = () => setModalOpen('auth-modal', false);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeProductModal(); closeCartDrawer(); closeCheckoutModal(); closeAuthModal(); } });
+let openCheckoutAfterAuth = false;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMobileMenu(); closeProductModal(); closeCartDrawer(); closeCheckoutModal(); closeAuthModal(); } });
+window.addEventListener('resize', () => {
+  const track = $('modal-gallery-track');
+  if (track && state.selectedId) track.scrollTo({ left: state.selectedImageIdx * track.clientWidth, behavior: 'auto' });
+}, { passive: true });
 
 // Интерактивный выбор оценки звёздами, быстрые теги, счётчик символов и публикация отзыва
 (() => {
@@ -1644,11 +1816,17 @@ function initSpinShutter() {
     else focusIndex(i);
   });
 
+  let ringDirty = true;
   function rebuildRing(animate = true) {
     items = getFilteredProducts(true);
     n = items.length;
     const countEl = $('catalog-grid-count');
     if (countEl) countEl.textContent = `Найдено: ${n} ${itemWord(n)}`;
+    if (state.viewMode !== 'orbit') {
+      ringDirty = true;
+      return;
+    }
+    ringDirty = false;
     step = n ? (Math.PI * 2) / n : 0;
     angle = 0; targetAngle = 0; focusedIdx = -1; needsLayout = true;
 
@@ -1781,7 +1959,10 @@ function initSpinShutter() {
 
   spinShutterApi = {
     refresh: () => { syncBrandBtn(); rebuildRing(true); },
-    wake: () => { needsLayout = true; scheduleTick(); },
+    wake: () => {
+      if (ringDirty) { rebuildRing(true); return; }
+      needsLayout = true; scheduleTick();
+    },
   };
 
   syncBrandBtn();
@@ -1792,22 +1973,71 @@ function initSpinShutter() {
 function initSmartHeader() {
   const header = $('site-header'), mobileMenu = $('mobile-menu');
   if (!header) return;
-  let lastY = Math.max(0, window.scrollY), ticking = false, headerH = header.offsetHeight || 72;
-  window.addEventListener('resize', () => { headerH = header.offsetHeight || 72; }, { passive: true });
+  let ticking = false;
+  let headerH = 72;
+  let isHidden = false;
+  let anchorY = Math.max(0, window.scrollY);
+  let lastDir = 0;
+  let lastToggleAt = 0;
+
+  const isMenuOpen = () => (mobileMenu ? !mobileMenu.classList.contains('hidden') : false);
+  const syncHeaderHeight = () => {
+    if (isMenuOpen()) return;
+    const h = header.offsetHeight || 72;
+    headerH = h;
+    document.documentElement.style.setProperty('--header-h', `${h}px`);
+  };
+  const setHidden = (next) => {
+    if (next === isHidden) return;
+    isHidden = next;
+    lastToggleAt = performance.now();
+    header.classList.toggle('is-hidden', next);
+  };
+
+  syncHeaderHeight();
+  window.addEventListener('resize', syncHeaderHeight, { passive: true });
   window.addEventListener('scroll', () => {
     if (ticking || isScrollLocked) return;
     ticking = true;
     requestAnimationFrame(() => {
-      const y = Math.max(0, window.scrollY);
-      const menuOpen = mobileMenu ? !mobileMenu.classList.contains('hidden') : false;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const y = Math.min(maxScroll, Math.max(0, window.scrollY));
       const searchFocused = document.activeElement?.tagName === 'INPUT' && header.contains(document.activeElement);
-      if (y <= 16 || menuOpen || searchFocused) {
-        header.classList.remove('is-hidden');
-        lastY = y;
-      } else if (Math.abs(y - lastY) >= 6) {
-        if (y > lastY && y > headerH) header.classList.add('is-hidden');
-        else if (y < lastY) header.classList.remove('is-hidden');
-        lastY = y;
+
+      if (y <= 24 || isMenuOpen() || searchFocused) {
+        setHidden(false);
+        anchorY = y;
+        lastDir = 0;
+        ticking = false;
+        return;
+      }
+
+      // Игнорируем «пружину» (overscroll bounce) в самом низу на мобильных браузерах
+      if (y >= maxScroll - 24) {
+        anchorY = y;
+        ticking = false;
+        return;
+      }
+
+      const delta = y - anchorY;
+      const dir = delta > 0 ? 1 : (delta < 0 ? -1 : 0);
+      if (dir !== 0 && lastDir !== 0 && dir !== lastDir) {
+        anchorY = y;
+        lastDir = dir;
+        ticking = false;
+        return;
+      }
+      if (dir !== 0) lastDir = dir;
+
+      const now = performance.now();
+      if (now - lastToggleAt >= 180) {
+        if (delta >= 18 && y > headerH + 24) {
+          setHidden(true);
+          anchorY = y;
+        } else if (delta <= -12) {
+          setHidden(false);
+          anchorY = y;
+        }
       }
       ticking = false;
     });
@@ -1844,15 +2074,36 @@ function initAuthModal() {
   const modal = $('auth-modal'), openBtn = $('open-auth-btn'), closeBtn = $('close-auth-btn');
   const brandHead = $('auth-brand-head'), form = $('auth-form'), profileView = $('auth-profile-view'), switchWrap = $('auth-switch-wrap');
   const otpView = $('auth-otp-view'), otpPhoneEl = $('auth-otp-phone'), demoCodeEl = $('auth-demo-code'), otpError = $('auth-otp-error'), otpBack = $('auth-otp-back');
+  const socialView = $('auth-social-view'), socialIconEl = $('auth-social-icon'), socialTitleEl = $('auth-social-title'), socialEmailInput = $('auth-social-email'), socialPassInput = $('auth-social-password'), socialBack = $('auth-social-back');
   const otpDigits = Array.from(document.querySelectorAll('.auth-otp-digit'));
   const phoneInput = $('auth-phone'), emailInput = $('auth-email'), passInput = $('auth-password');
   const submitBtn = $('auth-submit-btn'), switchBtn = $('auth-switch-btn'), switchText = $('auth-switch-text');
-  const btnLabel = $('auth-btn-label'), googleBtn = $('auth-google-btn'), logoutBtn = $('auth-logout-btn');
+  const methodPhoneBtn = $('auth-method-phone'), methodEmailBtn = $('auth-method-email');
+  const btnLabel = $('auth-btn-label'), googleBtn = $('auth-google-btn'), appleBtn = $('auth-apple-btn'), logoutBtn = $('auth-logout-btn');
   const headerLogo = document.querySelector('#site-header img'), authLogo = $('auth-brand-logo');
   if (headerLogo && authLogo) authLogo.src = headerLogo.src;
   if (!modal || !openBtn || !form) return;
 
-  let isRegister = true, pendingAuth = null, otpCode = '';
+  let isRegister = true, authMethod = 'phone', pendingAuth = null, activeSocialProvider = null, otpCode = '';
+  let cachedOAuthProviders = null;
+  const getSupabaseAuthCfg = () => {
+    const cfg = window.DAYZ_SUPABASE;
+    const baseUrl = cfg?.url?.trim().replace(/\/$/, '');
+    const anonKey = cfg?.anonKey?.trim();
+    return baseUrl && anonKey ? { baseUrl, anonKey } : null;
+  };
+  const fetchOAuthProviders = async () => {
+    if (cachedOAuthProviders) return cachedOAuthProviders;
+    const cfg = getSupabaseAuthCfg();
+    if (!cfg) return {};
+    try {
+      const res = await fetch(`${cfg.baseUrl}/auth/v1/settings`, { headers: { apikey: cfg.anonKey } });
+      if (!res.ok) return {};
+      const data = await res.json();
+      cachedOAuthProviders = data?.external || {};
+      return cachedOAuthProviders;
+    } catch { return {}; }
+  };
   const maskPhone = (raw) => {
     const clean = raw.trim();
     if (clean.length <= 6) return clean;
@@ -1861,21 +2112,47 @@ function initAuthModal() {
     return `${head} ••• ${tail}`;
   };
   const syncHeader = () => {
-    const name = typeof state.user?.email === 'string' ? state.user.email.split('@')[0] : '';
-    if (btnLabel) btnLabel.textContent = state.user ? (name || 'Профиль') : 'Войти';
+    const name = typeof state.user?.email === 'string' && state.user.email ? state.user.email.split('@')[0] : '';
+    const phoneShort = typeof state.user?.phone === 'string' && state.user.phone ? state.user.phone.slice(-4) : '';
+    if (btnLabel) btnLabel.textContent = state.user ? (name || (phoneShort ? `••• ${phoneShort}` : 'Профиль')) : 'Войти';
   };
   const clearOtp = () => {
     otpDigits.forEach((el) => { el.value = ''; });
     otpError?.classList.add('hidden');
   };
+  const syncMethodUI = () => {
+    const isPhone = authMethod === 'phone';
+    if (methodPhoneBtn) {
+      methodPhoneBtn.setAttribute('aria-selected', String(isPhone));
+      methodPhoneBtn.className = `rounded-xl py-2 text-xs font-semibold transition-colors ${isPhone ? 'bg-[#2f2f35] text-white' : 'text-slate-400 hover:text-white'}`;
+    }
+    if (methodEmailBtn) {
+      methodEmailBtn.setAttribute('aria-selected', String(!isPhone));
+      methodEmailBtn.className = `rounded-xl py-2 text-xs font-semibold transition-colors ${!isPhone ? 'bg-[#2f2f35] text-white' : 'text-slate-400 hover:text-white'}`;
+    }
+    if (emailInput) {
+      emailInput.classList.toggle('hidden', isPhone);
+      emailInput.required = !isPhone;
+    }
+    if (passInput) {
+      passInput.classList.toggle('hidden', isPhone);
+      passInput.required = !isPhone;
+      passInput.autocomplete = isRegister ? 'new-password' : 'current-password';
+    }
+    if (phoneInput) phoneInput.required = true;
+    if (submitBtn) {
+      submitBtn.textContent = isPhone ? 'Получить код' : (isRegister ? 'Зарегистрироваться' : 'Войти');
+    }
+  };
   const renderMode = () => {
     otpView?.classList.add('hidden');
+    socialView?.classList.add('hidden');
     if (state.user) {
       brandHead?.classList.remove('hidden');
       form.classList.add('hidden');
       switchWrap?.classList.add('hidden');
       profileView?.classList.remove('hidden');
-      if ($('auth-profile-email')) $('auth-profile-email').textContent = state.user.email || '—';
+      if ($('auth-profile-email')) $('auth-profile-email').textContent = state.user.email || 'Не указан';
       if ($('auth-profile-phone')) $('auth-profile-phone').textContent = state.user.phone || 'Не указан';
       return;
     }
@@ -1883,8 +2160,7 @@ function initAuthModal() {
     form.classList.remove('hidden');
     switchWrap?.classList.remove('hidden');
     profileView?.classList.add('hidden');
-    if (passInput) passInput.autocomplete = isRegister ? 'new-password' : 'current-password';
-    if (submitBtn) submitBtn.textContent = isRegister ? 'Зарегистрироваться' : 'Войти';
+    syncMethodUI();
     if (switchText) switchText.textContent = isRegister ? 'Уже есть аккаунт?' : 'Нет аккаунта?';
     if (switchBtn) switchBtn.textContent = isRegister ? 'Войти' : 'Зарегистрироваться';
   };
@@ -1902,6 +2178,8 @@ function initAuthModal() {
   };
   const finishAuth = () => {
     if (!pendingAuth) return;
+    const goCheckout = openCheckoutAfterAuth;
+    openCheckoutAfterAuth = false;
     state.user = pendingAuth;
     saveStored(STORAGE_KEYS.user, state.user);
     if (pendingAuth.phone && !state.checkoutForm.phone) state.checkoutForm.phone = pendingAuth.phone;
@@ -1910,6 +2188,7 @@ function initAuthModal() {
     form.reset();
     closeModal();
     showToast(isRegister ? 'Регистрация прошла успешно!' : 'Вы вошли в аккаунт');
+    if (goCheckout && state.cart.length) openCheckoutModal();
   };
   const checkOtp = () => {
     const entered = otpDigits.map((el) => el.value).join('');
@@ -1922,14 +2201,26 @@ function initAuthModal() {
       otpDigits[0]?.focus();
     }
   };
-  const openModal = () => { pendingAuth = null; renderMode(); setModalOpen('auth-modal', true); };
-  const closeModal = () => { pendingAuth = null; setModalOpen('auth-modal', false); };
+  const openModal = (preferRegister = null) => {
+    pendingAuth = null;
+    if (preferRegister !== null) isRegister = Boolean(preferRegister);
+    renderMode();
+    setModalOpen('auth-modal', true);
+  };
+  const closeModal = () => {
+    pendingAuth = null;
+    openCheckoutAfterAuth = false;
+    setModalOpen('auth-modal', false);
+  };
+  openAuthModal = openModal;
   closeAuthModal = closeModal;
 
-  openBtn.addEventListener('click', openModal);
+  openBtn.addEventListener('click', () => openModal());
   closeBtn?.addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   switchBtn?.addEventListener('click', () => { isRegister = !isRegister; renderMode(); });
+  methodPhoneBtn?.addEventListener('click', () => { authMethod = 'phone'; syncMethodUI(); phoneInput?.focus(); });
+  methodEmailBtn?.addEventListener('click', () => { authMethod = 'email'; syncMethodUI(); emailInput?.focus(); });
   otpBack?.addEventListener('click', () => { pendingAuth = null; renderMode(); phoneInput?.focus(); });
 
   otpDigits.forEach((input, idx) => {
@@ -1955,19 +2246,97 @@ function initAuthModal() {
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const email = emailInput.value.trim();
     const phone = phoneInput.value.trim();
-    if (!email || !phone) return;
+    const email = authMethod === 'email' ? emailInput.value.trim() : '';
+    if (!phone || phone.replace(/\D/g, '').length < 7) return showToast('Введите корректный номер телефона');
+    if (authMethod === 'email' && !email) return;
     showOtpStep(email, phone);
   });
 
-  googleBtn?.addEventListener('click', () => {
-    state.user = { email: 'google-user@dayzdrop.uz', phone: phoneInput?.value.trim() || '' };
+  const openSocialStep = (provider) => {
+    activeSocialProvider = provider;
+    const isApple = provider === 'apple';
+    if (socialTitleEl) socialTitleEl.textContent = isApple ? 'Вход через Apple' : 'Вход через Google';
+    if (socialEmailInput) {
+      socialEmailInput.value = '';
+      socialEmailInput.placeholder = isApple ? 'example@icloud.com' : 'example@gmail.com';
+    }
+    if (socialPassInput) socialPassInput.value = '';
+    if (socialIconEl) {
+      socialIconEl.innerHTML = isApple
+        ? '<svg class="h-4 w-4 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg>'
+        : '<svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.5 3.6-5.4 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#34A853" d="M3.3 7.5l3.2 2.4C7.4 7.7 9.5 6.2 12 6.2c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 8.2 2.2 4.9 4.4 3.3 7.5z"/><path fill="#FBBC05" d="M12 21.8c2.6 0 4.8-.9 6.4-2.3l-3-2.5c-.8.6-1.9 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1l-3.2 2.5c1.6 3.2 4.9 5.4 8.8 5.4z"/><path fill="#4285F4" d="M21.4 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.3-1 2.4-2 3.1l3 2.5c1.8-1.7 3-4.2 3-7.9z"/></svg>';
+    }
+    form.classList.add('hidden');
+    switchWrap?.classList.add('hidden');
+    otpView?.classList.add('hidden');
+    socialView?.classList.remove('hidden');
+    socialEmailInput?.focus();
+  };
+
+  const startSocialAuth = async (provider) => {
+    const cfg = getSupabaseAuthCfg();
+    const providers = await fetchOAuthProviders();
+    if (cfg && providers[provider]) {
+      try {
+        if (openCheckoutAfterAuth) sessionStorage.setItem('dayz_drop_checkout_after_auth', '1');
+      } catch {}
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      window.location.href = `${cfg.baseUrl}/auth/v1/authorize?provider=${encodeURIComponent(provider)}&redirect_to=${encodeURIComponent(redirectTo)}`;
+      return;
+    }
+    openSocialStep(provider);
+  };
+
+  socialBack?.addEventListener('click', () => { activeSocialProvider = null; renderMode(); });
+  socialView?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = socialEmailInput?.value.trim() || '';
+    const password = socialPassInput?.value || '';
+    if (!email || !email.includes('@')) return showToast('Введите корректный Email');
+    if (password.length < 6) return showToast('Пароль должен содержать минимум 6 символов');
+    const provider = activeSocialProvider || 'google';
+    const label = provider === 'apple' ? 'Apple' : 'Google';
+    const goCheckout = openCheckoutAfterAuth;
+    openCheckoutAfterAuth = false;
+    state.user = { email, phone: phoneInput?.value.trim() || '', provider };
     saveStored(STORAGE_KEYS.user, state.user);
     syncHeader();
+    socialView.reset();
     closeModal();
-    showToast('Вход через Google выполнен');
+    showToast(`Вход через ${label} выполнен`);
+    if (goCheckout && state.cart.length) openCheckoutModal();
   });
+
+  appleBtn?.addEventListener('click', () => startSocialAuth('apple'));
+  googleBtn?.addEventListener('click', () => startSocialAuth('google'));
+
+  // Обработка возврата после реального OAuth входа (Google / Apple через Supabase Auth)
+  (async () => {
+    const hash = window.location.hash || '';
+    if (!hash.includes('access_token=')) return;
+    const params = new URLSearchParams(hash.replace(/^#/, ''));
+    const token = params.get('access_token');
+    const cfg = getSupabaseAuthCfg();
+    if (!token || !cfg) return;
+    try {
+      const res = await fetch(`${cfg.baseUrl}/auth/v1/user`, {
+        headers: { apikey: cfg.anonKey, Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const u = await res.json();
+      if (u?.email || u?.phone) {
+        state.user = { email: u.email || '', phone: u.phone || '', provider: u.app_metadata?.provider || 'oauth' };
+        saveStored(STORAGE_KEYS.user, state.user);
+        syncHeader();
+        showToast('Вход выполнен');
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        const goCheckout = sessionStorage.getItem('dayz_drop_checkout_after_auth') === '1';
+        sessionStorage.removeItem('dayz_drop_checkout_after_auth');
+        if (goCheckout && state.cart.length) openCheckoutModal();
+      }
+    } catch { /* ignore oauth callback errors */ }
+  })();
 
   logoutBtn?.addEventListener('click', () => {
     state.user = null;
@@ -1981,38 +2350,227 @@ function initAuthModal() {
   syncHeader();
 }
 
+const CATALOG_CACHE_KEY = 'dayz_drop_catalog_cache_v1';
+const STORAGE_MAP_CACHE_KEY = 'dayz_drop_storage_map_v1';
+
+function readTimedCache(key, maxAgeMs) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || 'null');
+    if (!raw || !raw.ts || Date.now() - raw.ts > maxAgeMs) return null;
+    return raw.data;
+  } catch { return null; }
+}
+
+function writeTimedCache(key, data) {
+  try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data })); } catch {}
+}
+
+// Рекурсивный индекс файлов в Supabase Storage (с кешем в localStorage)
+async function buildStorageUrlMap(baseUrl, anonKey, bucket, forceRefresh = false) {
+  if (!bucket) return { exactPaths: new Set(), byFileName: new Map() };
+  if (!forceRefresh) {
+    const cached = readTimedCache(STORAGE_MAP_CACHE_KEY, 30 * 60 * 1000);
+    if (cached && Array.isArray(cached.exact) && Array.isArray(cached.entries)) {
+      return { exactPaths: new Set(cached.exact), byFileName: new Map(cached.entries) };
+    }
+  }
+  const exactPaths = new Set();
+  const byFileName = new Map();
+  const headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}`, 'Content-Type': 'application/json' };
+  const encodePath = (p) => p.split('/').map(encodeURIComponent).join('/');
+  const walk = async (prefix, depth = 0) => {
+    if (depth > 3) return;
+    const res = await fetch(`${baseUrl}/storage/v1/object/list/${encodeURIComponent(bucket)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ prefix, limit: 200, offset: 0 }),
+    });
+    if (!res.ok) return;
+    const entries = await res.json();
+    if (!Array.isArray(entries)) return;
+    const subFolders = [];
+    for (const entry of entries) {
+      if (!entry?.name || entry.name === '.emptyFolderPlaceholder') continue;
+      const fullPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.id) {
+        exactPaths.add(fullPath);
+        const key = entry.name.toLowerCase();
+        if (!byFileName.has(key)) {
+          byFileName.set(key, `${baseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodePath(fullPath)}`);
+        }
+      } else {
+        subFolders.push(fullPath);
+      }
+    }
+    if (subFolders.length) await Promise.all(subFolders.map((dir) => walk(dir, depth + 1)));
+  };
+  try {
+    await walk('');
+    if (byFileName.size) {
+      writeTimedCache(STORAGE_MAP_CACHE_KEY, { exact: Array.from(exactPaths), entries: Array.from(byFileName.entries()) });
+    }
+  } catch { /* ignore storage list errors */ }
+  return { exactPaths, byFileName };
+}
+
+function resolveStorageImageUrl(url, publicPrefix, storageMap) {
+  if (!url || !storageMap || !url.startsWith(publicPrefix)) return url;
+  const rawRel = url.slice(publicPrefix.length).split('?')[0];
+  let rel = rawRel;
+  try { rel = decodeURIComponent(rawRel); } catch {}
+  if (storageMap.exactPaths.has(rel)) return url;
+  const fileName = rel.split('/').pop()?.toLowerCase();
+  return (fileName && storageMap.byFileName.get(fileName)) || url;
+}
+
+function needsStorageResolution(products, publicPrefix) {
+  return products.some((p) => p.images.some((u) => {
+    if (!u || !u.startsWith(publicPrefix)) return false;
+    const rel = u.slice(publicPrefix.length).split('?')[0];
+    return rel.split('/').length <= 2;
+  }));
+}
+
+let siteSkeletonDismissed = false;
+function dismissSiteSkeleton() {
+  if (siteSkeletonDismissed) return;
+  siteSkeletonDismissed = true;
+  const sk = $('site-skeleton');
+  if (!sk) return;
+  sk.classList.add('is-hidden');
+  setTimeout(() => sk.remove(), 420);
+}
+
+function preloadProductImages(urls, timeoutMs = 1500) {
+  const unique = Array.from(new Set(urls.filter(Boolean)));
+  if (!unique.length) return Promise.resolve();
+  const loaders = unique.map((src) => new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = img.onerror = () => resolve();
+    img.src = src;
+    if (img.complete) resolve();
+  }));
+  return Promise.race([
+    Promise.all(loaders),
+    new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
+function applyProductsCatalog(nextProducts) {
+  PRODUCTS = nextProducts;
+  rebuildProductMap();
+  state.cart = state.cart.filter((c) => PRODUCT_MAP.has(c.productId));
+  renderCartBadge();
+  renderBrandFilters();
+  syncSizeFilterOptions();
+  spinShutterApi?.refresh();
+  if (state.viewMode === 'grid') renderCatalogGrid();
+}
+
 let catalogLoaded = false;
-// Подгрузка актуального каталога из Supabase REST API (если указаны url и anonKey в supabase-config.js)
+// Подгрузка актуального каталога из Supabase REST API с мгновенным кешем (SWR)
 async function loadProductsFromSupabase() {
   const cfg = window.DAYZ_SUPABASE;
   const baseUrl = cfg?.url?.trim().replace(/\/$/, '');
   const anonKey = cfg?.anonKey?.trim();
+  const bucket = (cfg?.bucket || 'product-images').trim() || 'product-images';
+  const failsafe = setTimeout(dismissSiteSkeleton, 3200);
+
   if (!baseUrl || !anonKey) {
     catalogLoaded = true;
     spinShutterApi?.refresh();
+    if (state.viewMode === 'grid') renderCatalogGrid();
+    clearTimeout(failsafe);
+    dismissSiteSkeleton();
     return;
   }
+
+  // 1. Мгновенный показ из кеша на повторных заходах (обновляется в фоне)
+  const cachedProducts = readTimedCache(CATALOG_CACHE_KEY, 10 * 60 * 1000);
+  if (Array.isArray(cachedProducts) && cachedProducts.length) {
+    catalogLoaded = true;
+    applyProductsCatalog(cachedProducts);
+    await preloadProductImages(cachedProducts.slice(0, 4).map((p) => p.image), 800);
+    clearTimeout(failsafe);
+    dismissSiteSkeleton();
+  }
+
   try {
     const headers = { apikey: anonKey };
     if (anonKey.startsWith('eyJ')) headers.Authorization = `Bearer ${anonKey}`;
     const res = await fetch(`${baseUrl}/rest/v1/products?select=*&order=created_at.desc`, { headers });
     if (!res.ok) return;
     const rows = await res.json();
-    PRODUCTS = Array.isArray(rows) ? rows.map(normalizeProduct) : [];
-    rebuildProductMap();
-    state.cart = state.cart.filter((c) => PRODUCT_MAP.has(c.productId));
-    renderCartBadge();
-    renderBrandFilters();
-    syncSizeFilterOptions();
-    spinShutterApi?.refresh();
-    if (state.viewMode === 'grid') renderCatalogGrid();
+    const publicPrefix = `${baseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/`;
+    const fresh = Array.isArray(rows) ? rows.map((row, idx) => normalizeProduct(row, idx)) : [];
+
+    // Запрашиваем индекс папок Storage только если есть старые плоские пути
+    if (needsStorageResolution(fresh, publicPrefix)) {
+      const storageMap = await buildStorageUrlMap(baseUrl, anonKey, bucket);
+      if (storageMap.byFileName.size) {
+        fresh.forEach((p) => {
+          p.images = p.images.map((u) => resolveStorageImageUrl(u, publicPrefix, storageMap));
+          p.image = p.images[0] || '';
+        });
+      }
+    }
+
+    writeTimedCache(CATALOG_CACHE_KEY, fresh);
+    const serializeCatalog = (list) => JSON.stringify(list.map((p) => [
+      p.id, p.category, p.brand, p.title, p.colorway, p.price, p.oldPrice,
+      p.inStock, p.material, p.season, p.description, p.images, p.sizes,
+    ]));
+    const changed = serializeCatalog(fresh) !== serializeCatalog(PRODUCTS);
+    if (!siteSkeletonDismissed || changed) {
+      applyProductsCatalog(fresh);
+    }
+    if (!siteSkeletonDismissed) {
+      await preloadProductImages(fresh.slice(0, 4).map((p) => p.image), 1500);
+    }
     initTransparentCutouts();
   } catch { /* Офлайн или ошибка сети */ }
   finally {
     catalogLoaded = true;
-    if (!PRODUCTS.length) spinShutterApi?.refresh();
+    if (!PRODUCTS.length) {
+      spinShutterApi?.refresh();
+      if (state.viewMode === 'grid') renderCatalogGrid();
+    }
+    clearTimeout(failsafe);
+    dismissSiteSkeleton();
   }
 }
+
+// Автовосстановление битых ссылок на фото, если файл был перемещён между подпапками в Supabase Storage
+let storageHealPromise = null;
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG' || img.dataset.storageHealed) return;
+  const cfg = window.DAYZ_SUPABASE;
+  const baseUrl = cfg?.url?.trim().replace(/\/$/, '');
+  const anonKey = cfg?.anonKey?.trim();
+  const bucket = (cfg?.bucket || 'product-images').trim() || 'product-images';
+  if (!baseUrl || !anonKey) return;
+  const publicPrefix = `${baseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/`;
+  if (!img.src || !img.src.startsWith(publicPrefix)) return;
+  img.dataset.storageHealed = '1';
+  if (!storageHealPromise) {
+    storageHealPromise = buildStorageUrlMap(baseUrl, anonKey, bucket, true).finally(() => {
+      setTimeout(() => { storageHealPromise = null; }, 10000);
+    });
+  }
+  storageHealPromise.then((storageMap) => {
+    const nextUrl = resolveStorageImageUrl(img.src, publicPrefix, storageMap);
+    if (nextUrl && nextUrl !== img.src) {
+      img.src = nextUrl;
+      PRODUCTS.forEach((p) => {
+        p.images = p.images.map((u) => resolveStorageImageUrl(u, publicPrefix, storageMap));
+        p.image = p.images[0] || '';
+      });
+      writeTimedCache(CATALOG_CACHE_KEY, PRODUCTS);
+    }
+  });
+}, true);
 
 // Инициализация всех модулей при загрузке страницы
 bindDynamicRipple(); initSmartHeader(); initOffscreenAnimations(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initOfflineOverlay(); initAuthModal(); loadProductsFromSupabase();
