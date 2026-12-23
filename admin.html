@@ -81,6 +81,14 @@
           </div>
         </section>
 
+        <!-- Навигация по разделам админ-панели -->
+        <nav id="admin-tabs-bar" class="hidden mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#14171f]/90 p-2 backdrop-blur-xl">
+          <button type="button" data-admin-tab="products" class="admin-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground transition-colors">📦 Товары</button>
+          <button type="button" data-admin-tab="reviews" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">⭐️ Отзывы <span id="admin-reviews-count-badge" class="ml-1 hidden rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">0</span></button>
+          <button type="button" data-admin-tab="find" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">📸 Поиск по фото <span id="admin-find-badge" class="ml-1 hidden rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
+          <button type="button" data-admin-tab="chat" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">💬 Чат <span id="admin-chat-badge" class="ml-1 hidden rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
+        </nav>
+
         <!-- Рабочая область администратора -->
         <section id="admin-workspace" class="hidden grid grid-cols-1 gap-8 lg:grid-cols-12">
           <!-- Форма добавления / редактирования товара -->
@@ -230,13 +238,17 @@
                   </div>
                 </details>
 
-                <!-- Наличие и сохранение -->
-                <div class="flex items-center justify-between gap-3 pt-1">
-                  <label class="flex cursor-pointer select-none items-center gap-2.5">
-                    <input id="prod-instock" name="inStock" type="checkbox" checked class="peer sr-only" />
-                    <span class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-white/15 transition-colors peer-checked:bg-primary after:ml-0.5 after:h-4 after:w-4 after:rounded-full after:bg-slate-400 after:transition-all peer-checked:after:translate-x-4 peer-checked:after:bg-primary-foreground"></span>
-                    <span class="text-xs font-medium text-slate-300">В наличии</span>
-                  </label>
+                <!-- Статус товара и сохранение -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div class="flex items-center gap-2">
+                    <label for="prod-availability-status" class="text-[11px] font-medium text-slate-400">Статус:</label>
+                    <select id="prod-availability-status" name="availabilityStatus" class="rounded-lg border border-white/15 bg-[#0d1016] px-2.5 py-1.5 text-xs font-bold text-slate-100 focus:border-white/35 focus:outline-none">
+                      <option value="in_stock">🟢 В наличии</option>
+                      <option value="preorder">🟡 Под заказ</option>
+                      <option value="out_of_stock">🔴 Нет в наличии</option>
+                    </select>
+                    <input id="prod-instock" name="inStock" type="checkbox" checked class="sr-only" />
+                  </div>
                   <button id="save-product-btn" type="submit" class="btn-dynamic btn-shine rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Сохранить товар</button>
                 </div>
               </form>
@@ -279,6 +291,120 @@
 
               <div id="admin-products-list" class="mt-4 space-y-3"></div>
             </div>
+          </div>
+        </section>
+
+        <!-- Раздел: ⭐️ Отзывы клиентов -->
+        <section id="admin-reviews-section" class="hidden grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl border border-white/10 bg-[#14171f]/90 p-5 backdrop-blur-xl sm:p-6">
+              <div class="flex items-center justify-between border-b border-white/[0.07] pb-4">
+                <h2 class="font-display text-base font-extrabold text-white">⭐️ Новый отзыв</h2>
+              </div>
+              <form id="admin-review-form" class="mt-4 space-y-3.5">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label for="rev-author" class="block text-[11px] font-medium text-slate-400">Имя / ник клиента</label>
+                    <input id="rev-author" type="text" required maxlength="60" placeholder="@timur или Тимур А." class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label for="rev-city" class="block text-[11px] font-medium text-slate-400">Город (опц.)</label>
+                    <input id="rev-city" type="text" maxlength="40" placeholder="Ташкент" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="rev-rating" class="block text-[11px] font-medium text-slate-400">Оценка</label>
+                    <select id="rev-rating" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 focus:border-white/30 focus:outline-none">
+                      <option value="5">★★★★★ (5)</option>
+                      <option value="4">★★★★☆ (4)</option>
+                      <option value="3">★★★☆☆ (3)</option>
+                      <option value="2">★★☆☆☆ (2)</option>
+                      <option value="1">★☆☆☆☆ (1)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="rev-date" class="block text-[11px] font-medium text-slate-400">Дата</label>
+                    <input id="rev-date" type="text" maxlength="30" placeholder="23 дек 2026" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                  </div>
+                </div>
+                <div>
+                  <label for="rev-text" class="block text-[11px] font-medium text-slate-400">Текст отзыва</label>
+                  <textarea id="rev-text" rows="3" required maxlength="500" placeholder="Текст реального отзыва клиента..." class="mt-1 w-full resize-none rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none"></textarea>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-400">Фото отзыва (если клиент разрешил)</label>
+                  <label for="rev-photo-input" class="mt-1 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-white/15 bg-[#0d1016]/70 px-3 py-2.5 text-xs text-slate-300 hover:border-white/35">
+                    <span id="rev-upload-status">📸 Загрузить фото</span>
+                    <input id="rev-photo-input" type="file" accept="image/*" class="sr-only" />
+                  </label>
+                  <div id="rev-photo-preview-wrap" class="hidden mt-2 flex items-center gap-2 rounded-lg border border-white/10 bg-[#0d1016] p-2">
+                    <img id="rev-photo-preview" src="" alt="" class="h-12 w-12 rounded object-cover" />
+                    <span class="flex-1 truncate text-[11px] text-slate-300">Фото прикреплено</span>
+                    <button id="rev-photo-clear" type="button" class="rounded bg-white/10 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/20">✕</button>
+                  </div>
+                </div>
+                <button id="save-review-btn" type="submit" class="btn-dynamic btn-shine w-full rounded-lg bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Опубликовать отзыв</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="rounded-2xl border border-slate-400/15 bg-[#161a22]/85 p-5 backdrop-blur-xl sm:p-6">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="font-display text-lg font-black uppercase tracking-tight text-white">Опубликованные отзывы</h2>
+                  <p id="admin-reviews-count" class="text-xs text-slate-400">Загрузка...</p>
+                </div>
+                <button id="refresh-reviews-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Обновить</button>
+              </div>
+              <div id="admin-reviews-list" class="mt-4 space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Раздел: 📸 DAYZDROP FIND (Поиск по фото) -->
+        <section id="admin-find-section" class="hidden space-y-4">
+          <div class="rounded-2xl border border-slate-400/15 bg-[#161a22]/85 p-5 backdrop-blur-xl sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display text-lg font-black uppercase tracking-tight text-white">📸 Заявки DAYZDROP FIND</h2>
+                <p id="admin-find-count" class="text-xs text-slate-400">Загрузка заявок...</p>
+              </div>
+              <button id="refresh-find-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Обновить</button>
+            </div>
+            <div id="admin-find-list" class="mt-4 space-y-4"></div>
+          </div>
+        </section>
+
+        <!-- Раздел: 💬 Чат с клиентами -->
+        <section id="admin-chat-section" class="hidden grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div class="lg:col-span-4 rounded-2xl border border-white/10 bg-[#14171f]/90 p-4 backdrop-blur-xl flex flex-col max-h-[76dvh]">
+            <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <h2 class="font-display text-sm font-black uppercase tracking-tight text-white">💬 Диалоги</h2>
+              <button id="refresh-chat-btn" type="button" class="rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:bg-white/10">Обновить</button>
+            </div>
+            <div id="admin-chat-threads" class="mt-3 flex-1 overflow-y-auto space-y-2"></div>
+          </div>
+
+          <div class="lg:col-span-8 rounded-2xl border border-white/10 bg-[#14171f]/90 backdrop-blur-xl flex flex-col h-[76dvh] overflow-hidden">
+            <div id="admin-chat-header" class="border-b border-white/10 bg-[#10131a] px-4 py-3 text-xs text-slate-400">Выберите диалог слева</div>
+            <div id="admin-chat-messages" class="flex-1 overflow-y-auto space-y-3 p-4"></div>
+            <form id="admin-chat-reply-form" class="hidden border-t border-white/10 bg-[#10131a] p-3 space-y-2">
+              <div id="admin-chat-photo-preview-wrap" class="hidden flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] p-2">
+                <img id="admin-chat-photo-preview" src="" alt="" class="h-10 w-10 rounded object-cover" />
+                <span class="flex-1 truncate text-xs text-slate-300">Фото прикреплено</span>
+                <button id="admin-chat-photo-clear" type="button" class="rounded bg-white/10 px-2 py-0.5 text-[10px] text-slate-200">✕</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="admin-chat-photo-input" title="Прикрепить фото" class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-300 hover:bg-white/10">
+                  📸
+                  <input id="admin-chat-photo-input" type="file" accept="image/*" class="sr-only" />
+                </label>
+                <input id="admin-chat-input" type="text" maxlength="800" placeholder="Ответить клиенту от имени DAYZDROP..." class="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#191d27] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-white/30 focus:outline-none" />
+                <button id="admin-chat-send-btn" type="submit" class="btn-dynamic rounded-xl bg-primary px-4 py-2.5 text-xs font-extrabold text-primary-foreground hover:bg-primary-hover">Отправить</button>
+              </div>
+            </form>
           </div>
         </section>
       </main>
@@ -330,7 +456,7 @@
     let allRows = [];
     let currentImages = [];
     let editingItem = null;
-    let schemaCaps = { images: false, image_url: true, colorway: false, old_price: false, material: false, season: false, description: false };
+    let schemaCaps = { images: false, image_url: true, colorway: false, old_price: false, material: false, season: false, description: false, availability_status: false };
     let storageFilesCache = [];
     let storageExactPaths = new Set();
     let storageByFileName = new Map();
@@ -413,7 +539,7 @@
 
     async function detectSchema() {
       if (!sb) return;
-      const checks = ['images', 'image_url', 'colorway', 'old_price', 'material', 'season', 'description'];
+      const checks = ['images', 'image_url', 'colorway', 'old_price', 'material', 'season', 'description', 'availability_status'];
       await Promise.all(checks.map(async (col) => {
         const { error } = await sb.from('products').select(col).limit(0);
         schemaCaps[col] = !error;
@@ -430,6 +556,7 @@
         sizes: raw.sizes,
         in_stock: raw.in_stock,
       };
+      if (schemaCaps.availability_status) out.availability_status = raw.availability_status || (raw.in_stock ? 'in_stock' : 'out_of_stock');
       if (schemaCaps.images) out.images = imgs;
       if (schemaCaps.image_url) out.image_url = schemaCaps.images ? (imgs[0] || '') : (imgs.length > 1 ? JSON.stringify(imgs) : (imgs[0] || ''));
       if (schemaCaps.colorway) out.colorway = raw.colorway || '';
@@ -605,6 +732,7 @@
       $('product-form').reset();
       $('prod-id').value = '';
       $('prod-instock').checked = true;
+      if ($('prod-availability-status')) $('prod-availability-status').value = 'in_stock';
       $('form-heading').textContent = 'Новый товар';
       $('save-product-btn').textContent = 'Сохранить товар';
       $('cancel-edit-btn').classList.add('hidden');
@@ -664,7 +792,11 @@
                 ${item.brand
                   ? `<span>${esc(item.brand)}</span><span>•</span><span>${esc(CATEGORY_NAMES[item.category] || item.category)}</span>`
                   : `<span>${esc(CATEGORY_NAMES[item.category] || item.category)}</span>`}
-                ${item.in_stock ? `<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-300">В наличии</span>` : `<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-300">Распродано</span>`}
+                ${(item.availability_status === 'preorder')
+                  ? `<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-300">🟡 Под заказ</span>`
+                  : (item.availability_status === 'out_of_stock' || item.in_stock === false)
+                    ? `<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-300">🔴 Нет в наличии</span>`
+                    : `<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-300">🟢 В наличии</span>`}
               </div>
               <p class="truncate text-sm font-extrabold text-white">${esc(item.title)}</p>
               <p class="text-xs font-bold text-slate-200">${fmtPrice(item.price)} <span class="font-normal text-slate-400">• Размеры: ${esc(sizes || '—')}${item.colorway ? ` • Цвет: ${esc(item.colorway)}` : ''}</span></p>
@@ -672,7 +804,7 @@
           </div>
           <div class="flex shrink-0 flex-wrap gap-1.5">
             <button type="button" data-edit-id="${esc(item.id)}" class="rounded-lg border border-slate-400/25 bg-white/[0.04] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/[0.1]">Изменить</button>
-            <button type="button" data-toggle-id="${esc(item.id)}" class="rounded-lg border border-slate-400/25 bg-white/[0.04] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/[0.1]">${item.in_stock ? 'Скрыть' : 'Вернуть'}</button>
+            <button type="button" data-toggle-id="${esc(item.id)}" class="rounded-lg border border-slate-400/25 bg-white/[0.04] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/[0.1]">Статус</button>
             <button type="button" data-del-id="${esc(item.id)}" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20">Удалить</button>
           </div>
         </div>`;
@@ -697,7 +829,9 @@
         $('prod-season').value = item.season || '';
         $('prod-desc').value = item.description || '';
         $('prod-extra-details').open = true;
-        $('prod-instock').checked = item.in_stock !== false;
+        const itemStatus = item.availability_status || (item.in_stock === false ? 'out_of_stock' : 'in_stock');
+        if ($('prod-availability-status')) $('prod-availability-status').value = itemStatus;
+        $('prod-instock').checked = itemStatus !== 'out_of_stock';
         currentImages = parseImages(item);
         renderImagePreviews();
         syncCategoryFields(cat, true);
@@ -713,10 +847,14 @@
       if (toggleBtn) {
         const item = allRows.find((r) => String(r.id) === String(toggleBtn.dataset.toggleId));
         if (!item) return;
-        const { error } = await sb.from('products').update({ in_stock: !item.in_stock }).eq('id', item.id);
+        const curStatus = item.availability_status || (item.in_stock === false ? 'out_of_stock' : 'in_stock');
+        const nextStatus = curStatus === 'in_stock' ? 'preorder' : (curStatus === 'preorder' ? 'out_of_stock' : 'in_stock');
+        const upd = { in_stock: nextStatus !== 'out_of_stock' };
+        if (schemaCaps.availability_status) upd.availability_status = nextStatus;
+        const { error } = await sb.from('products').update(upd).eq('id', item.id);
         if (error) return showToast('Ошибка: ' + error.message);
         clearStorefrontCache();
-        showToast(item.in_stock ? 'Товар отмечен как распроданный' : 'Товар снова в наличии');
+        showToast(nextStatus === 'in_stock' ? 'Статус: 🟢 В наличии' : (nextStatus === 'preorder' ? 'Статус: 🟡 Под заказ' : 'Статус: 🔴 Нет в наличии'));
         fetchProducts();
         return;
       }
@@ -731,21 +869,66 @@
       }
     });
 
+    let activeAdminTab = 'products';
+    let adminPollTimer = null;
+
+    function switchAdminTab(tab) {
+      activeAdminTab = tab;
+      $('admin-workspace').classList.toggle('hidden', tab !== 'products');
+      $('admin-reviews-section').classList.toggle('hidden', tab !== 'reviews');
+      $('admin-find-section').classList.toggle('hidden', tab !== 'find');
+      $('admin-chat-section').classList.toggle('hidden', tab !== 'chat');
+      document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+        const isActive = btn.dataset.adminTab === tab;
+        btn.className = isActive
+          ? 'admin-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground transition-colors'
+          : 'admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white';
+      });
+      if (tab === 'reviews') fetchAdminReviews();
+      if (tab === 'find') fetchAdminFindRequests();
+      if (tab === 'chat') fetchAdminChatThreads();
+    }
+
+    document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
+    });
+
     async function syncSessionUI() {
       if (!sb) {
         $('admin-login-section').classList.remove('hidden');
+        $('admin-tabs-bar').classList.add('hidden');
         $('admin-workspace').classList.add('hidden');
+        $('admin-reviews-section').classList.add('hidden');
+        $('admin-find-section').classList.add('hidden');
+        $('admin-chat-section').classList.add('hidden');
         $('admin-logout-btn').classList.add('hidden');
+        clearInterval(adminPollTimer);
         return;
       }
       const { data: { session } } = await sb.auth.getSession();
       const loggedIn = Boolean(session);
       $('admin-login-section').classList.toggle('hidden', loggedIn);
-      $('admin-workspace').classList.toggle('hidden', !loggedIn);
+      $('admin-tabs-bar').classList.toggle('hidden', !loggedIn);
       $('admin-logout-btn').classList.toggle('hidden', !loggedIn);
       if (loggedIn) {
+        switchAdminTab(activeAdminTab || 'products');
         await Promise.all([detectSchema(), loadAllStorageFiles()]);
         fetchProducts();
+        fetchAdminReviews();
+        fetchAdminFindRequests();
+        fetchAdminChatThreads();
+        clearInterval(adminPollTimer);
+        adminPollTimer = setInterval(() => {
+          fetchAdminFindRequests(true);
+          fetchAdminChatThreads(true);
+          if (activeAdminTab === 'chat' && selectedThreadId) fetchAdminChatMessages(selectedThreadId);
+        }, 5000);
+      } else {
+        $('admin-workspace').classList.add('hidden');
+        $('admin-reviews-section').classList.add('hidden');
+        $('admin-find-section').classList.add('hidden');
+        $('admin-chat-section').classList.add('hidden');
+        clearInterval(adminPollTimer);
       }
     }
 
@@ -937,6 +1120,7 @@
         : (editingItem && editingItem.category === category && editingItem.title
             ? editingItem.title
             : (CATEGORY_NAMES[category] || category));
+      const availabilityStatus = $('prod-availability-status')?.value || 'in_stock';
       const rawData = {
         category,
         brand: $('prod-brand').value.trim(),
@@ -949,7 +1133,8 @@
         material: $('prod-material').value.trim(),
         season: $('prod-season').value.trim(),
         description: $('prod-desc').value.trim(),
-        in_stock: $('prod-instock').checked,
+        availability_status: availabilityStatus,
+        in_stock: availabilityStatus !== 'out_of_stock',
       };
       const skipped = [];
       if (rawData.colorway && !schemaCaps.colorway) skipped.push('colorway');
@@ -989,6 +1174,443 @@
     $('refresh-list-btn').addEventListener('click', fetchProducts);
     $('admin-search').addEventListener('input', renderProductsList);
     $('admin-filter-cat').addEventListener('change', renderProductsList);
+
+    // =========================================================================
+    // Вспомогательная загрузка фото в бакет dayz-uploads (отзывы, офферы, чат)
+    // =========================================================================
+    async function uploadToDayzUploads(file, folder) {
+      if (!sb || !file) return '';
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await sb.storage.from('dayz-uploads').upload(path, file, { upsert: false, contentType: file.type });
+      if (error) throw new Error(error.message);
+      return sb.storage.from('dayz-uploads').getPublicUrl(path).data?.publicUrl || '';
+    }
+
+    // =========================================================================
+    // ⭐️ РАЗДЕЛ ОТЗЫВОВ
+    // =========================================================================
+    let adminReviews = [];
+    let pendingReviewPhotoUrl = '';
+
+    $('rev-photo-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !sb) return;
+      $('rev-upload-status').textContent = 'Загрузка...';
+      try {
+        pendingReviewPhotoUrl = await uploadToDayzUploads(file, 'reviews');
+        $('rev-photo-preview').src = pendingReviewPhotoUrl;
+        $('rev-photo-preview-wrap').classList.remove('hidden');
+        showToast('Фото отзыва загружено');
+      } catch (err) {
+        showToast('Ошибка загрузки: ' + err.message);
+      } finally {
+        $('rev-upload-status').textContent = '📸 Загрузить фото';
+        e.target.value = '';
+      }
+    });
+    $('rev-photo-clear').addEventListener('click', () => {
+      pendingReviewPhotoUrl = '';
+      $('rev-photo-preview-wrap').classList.add('hidden');
+    });
+
+    async function fetchAdminReviews() {
+      if (!sb) return;
+      const { data, error } = await sb.from('reviews').select('*').order('created_at', { ascending: false });
+      if (error) return;
+      adminReviews = data || [];
+      const badge = $('admin-reviews-count-badge');
+      if (badge) {
+        badge.textContent = String(adminReviews.length);
+        badge.classList.toggle('hidden', adminReviews.length === 0);
+      }
+      $('admin-reviews-count').textContent = `Всего отзывов в базе: ${adminReviews.length}`;
+      const list = $('admin-reviews-list');
+      if (!adminReviews.length) {
+        list.innerHTML = '<div class="rounded-xl border border-white/10 bg-[#0e1015]/60 p-8 text-center text-xs text-slate-400">Отзывов пока нет. Добавьте первый реальный отзыв слева.</div>';
+        return;
+      }
+      list.innerHTML = adminReviews.map((r) => `
+        <div class="flex flex-col gap-3 rounded-xl border border-slate-400/15 bg-[#0e1015]/75 p-3.5 sm:flex-row sm:items-start sm:justify-between">
+          <div class="flex min-w-0 gap-3">
+            ${r.photo_url ? `<img src="${esc(r.photo_url)}" alt="" class="h-16 w-16 shrink-0 rounded-lg border border-white/10 object-cover" />` : ''}
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-extrabold text-white">${esc(r.author)}</span>
+                ${r.city ? `<span class="text-slate-400">${esc(r.city)}</span>` : ''}
+                <span class="text-amber-300">${'★'.repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)))}</span>
+                <span class="text-[11px] text-slate-500">${esc(r.review_date || '')}</span>
+              </div>
+              <p class="mt-1 text-xs leading-relaxed text-slate-300">${esc(r.text)}</p>
+            </div>
+          </div>
+          <button type="button" data-del-review="${esc(r.id)}" class="shrink-0 self-start rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20">Удалить</button>
+        </div>
+      `).join('');
+    }
+
+    $('admin-review-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) return;
+      const btn = $('save-review-btn');
+      btn.disabled = true;
+      btn.textContent = 'Сохранение...';
+      try {
+        const defaultDate = new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' });
+        const { error } = await sb.from('reviews').insert([{
+          author: $('rev-author').value.trim(),
+          city: $('rev-city').value.trim(),
+          rating: Number($('rev-rating').value) || 5,
+          review_date: $('rev-date').value.trim() || defaultDate,
+          text: $('rev-text').value.trim(),
+          photo_url: pendingReviewPhotoUrl,
+        }]);
+        if (error) throw error;
+        e.target.reset();
+        pendingReviewPhotoUrl = '';
+        $('rev-photo-preview-wrap').classList.add('hidden');
+        showToast('Отзыв опубликован на витрине!');
+        fetchAdminReviews();
+      } catch (err) {
+        showToast('Ошибка: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Опубликовать отзыв';
+      }
+    });
+
+    $('admin-reviews-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-review]');
+      if (!btn || !confirm('Удалить этот отзыв?')) return;
+      const { error } = await sb.from('reviews').delete().eq('id', btn.dataset.delReview);
+      if (error) return showToast('Ошибка: ' + error.message);
+      showToast('Отзыв удалён');
+      fetchAdminReviews();
+    });
+    $('refresh-reviews-btn').addEventListener('click', fetchAdminReviews);
+
+    // =========================================================================
+    // 📸 РАЗДЕЛ DAYZDROP FIND — ПОИСК ПО ФОТО
+    // =========================================================================
+    let adminFindRequests = [];
+    const FIND_ST_MAP = {
+      new: { label: 'Новый', cls: 'bg-sky-500/20 text-sky-300' },
+      searching: { label: 'Ищем другой вариант', cls: 'bg-amber-500/20 text-amber-300' },
+      found: { label: 'Вариант отправлен', cls: 'bg-emerald-500/20 text-emerald-300' },
+      ordered: { label: 'Клиент заказал!', cls: 'bg-purple-500/20 text-purple-300' },
+      closed: { label: 'Закрыт', cls: 'bg-white/10 text-slate-400' },
+    };
+
+    async function fetchAdminFindRequests(silent = false) {
+      if (!sb) return;
+      const { data, error } = await sb.from('find_requests').select('*').order('created_at', { ascending: false });
+      if (error) return;
+      adminFindRequests = data || [];
+      const pendingCount = adminFindRequests.filter((r) => r.status === 'new' || r.status === 'searching').length;
+      const badge = $('admin-find-badge');
+      if (badge) {
+        badge.textContent = String(pendingCount);
+        badge.classList.toggle('hidden', pendingCount === 0);
+      }
+      if (silent && activeAdminTab !== 'find') return;
+      $('admin-find-count').textContent = `Всего заявок: ${adminFindRequests.length} • Ожидают ответа: ${pendingCount}`;
+      const list = $('admin-find-list');
+      if (!adminFindRequests.length) {
+        list.innerHTML = '<div class="rounded-xl border border-white/10 bg-[#0e1015]/60 p-8 text-center text-xs text-slate-400">Пока нет заявок на поиск по фото.</div>';
+        return;
+      }
+      list.innerHTML = adminFindRequests.map((req) => {
+        const st = FIND_ST_MAP[req.status] || FIND_ST_MAP.new;
+        const off = req.offer || {};
+        return `<div class="rounded-2xl border border-white/10 bg-[#0e1015]/80 p-4 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex gap-3 min-w-0">
+              <a href="${esc(req.photo_url)}" target="_blank" rel="noopener noreferrer" class="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-black/40">
+                <img src="${esc(req.photo_url)}" alt="Запрос" class="h-full w-full object-cover" />
+              </a>
+              <div class="min-w-0 space-y-1 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-sm font-black text-white">#${esc(req.request_code)}</span>
+                  <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold ${st.cls}">${st.label}</span>
+                  <span class="text-[11px] text-slate-500">${new Date(req.created_at).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                </div>
+                <p class="font-bold text-slate-200">${esc(req.client_name || 'Клиент')} ${req.client_contact ? `<span class="font-normal text-slate-400">• ${esc(req.client_contact)}</span>` : ''}</p>
+                <p class="text-slate-300">${esc(req.comment || 'Без комментария')}</p>
+              </div>
+            </div>
+            <button type="button" data-open-client-chat="${esc(req.client_id)}" class="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/15">💬 Открыть чат</button>
+          </div>
+
+          <form data-offer-form="${esc(req.id)}" data-client-id="${esc(req.client_id)}" data-req-code="${esc(req.request_code)}" class="rounded-xl border border-white/10 bg-[#151923] p-3.5 space-y-3">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Отправить найденный вариант клиенту</p>
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <input name="title" type="text" required value="${esc(off.title || '')}" placeholder="Название (Carhartt Jacket)" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+              <input name="brand" type="text" required value="${esc(off.brand || '')}" placeholder="Бренд (Carhartt)" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+              <input name="price" type="number" min="0" step="1000" required value="${esc(off.price || '')}" placeholder="Цена (349000)" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <select name="status" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 focus:border-white/30 focus:outline-none">
+                <option value="preorder" ${off.status !== 'in_stock' ? 'selected' : ''}>🟡 Под заказ</option>
+                <option value="in_stock" ${off.status === 'in_stock' ? 'selected' : ''}>🟢 В наличии</option>
+              </select>
+              <input name="sizes" type="text" required value="${esc(Array.isArray(off.sizes) ? off.sizes.join(' / ') : (off.sizes || ''))}" placeholder="Размеры (M / L / XL)" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+              <input name="color" type="text" value="${esc(off.color || '')}" placeholder="Цвет (Black)" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+            </div>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <input name="image_url" type="url" value="${esc(off.image_url || '')}" placeholder="Ссылка на фото товара или загрузите файл →" class="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+              <label class="cursor-pointer rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2 text-center text-xs font-semibold text-slate-200 hover:bg-white/15">
+                📸 Фото
+                <input type="file" accept="image/*" data-offer-file class="sr-only" />
+              </label>
+              <button type="submit" class="btn-dynamic btn-shine rounded-lg bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground hover:bg-primary-hover">Отправить клиенту</button>
+            </div>
+          </form>
+        </div>`;
+      }).join('');
+    }
+
+    $('admin-find-list').addEventListener('change', async (e) => {
+      const fileInput = e.target.closest('[data-offer-file]');
+      if (!fileInput || !fileInput.files?.[0]) return;
+      const form = fileInput.closest('form');
+      const urlInput = form?.querySelector('input[name="image_url"]');
+      try {
+        showToast('Загрузка фото варианта...');
+        const url = await uploadToDayzUploads(fileInput.files[0], 'offers');
+        if (urlInput) urlInput.value = url;
+        showToast('Фото варианта загружено');
+      } catch (err) {
+        showToast('Ошибка загрузки: ' + err.message);
+      } finally {
+        fileInput.value = '';
+      }
+    });
+
+    $('admin-find-list').addEventListener('submit', async (e) => {
+      const form = e.target.closest('[data-offer-form]');
+      if (!form || !sb) return;
+      e.preventDefault();
+      const reqId = form.dataset.offerForm;
+      const clientId = form.dataset.clientId;
+      const reqCode = form.dataset.reqCode;
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) { btn.disabled = true; btn.textContent = 'Отправка...'; }
+      try {
+        const offer = {
+          requestCode: reqCode,
+          title: form.querySelector('[name="title"]').value.trim(),
+          brand: form.querySelector('[name="brand"]').value.trim(),
+          price: Number(form.querySelector('[name="price"]').value) || 0,
+          status: form.querySelector('[name="status"]').value,
+          sizes: form.querySelector('[name="sizes"]').value.trim(),
+          color: form.querySelector('[name="color"]').value.trim(),
+          image_url: form.querySelector('[name="image_url"]').value.trim(),
+        };
+        const { error: upErr } = await sb.from('find_requests').update({
+          status: 'found',
+          offer,
+          updated_at: new Date().toISOString(),
+        }).eq('id', reqId);
+        if (upErr) throw upErr;
+
+        // Находим или создаём чат-тред клиента и отправляем оффер прямо в чат
+        let { data: threads } = await sb.from('chat_threads').select('*').eq('client_id', clientId).limit(1);
+        let thread = threads?.[0];
+        if (!thread) {
+          const { data: created } = await sb.from('chat_threads').insert([{
+            client_id: clientId,
+            client_name: 'Клиент',
+            topic: 'Поиск по фото',
+            last_message: `Найден вариант по #${reqCode}`,
+            last_message_at: new Date().toISOString(),
+            unread_client: 1,
+          }]).select();
+          thread = created?.[0];
+        }
+        if (thread) {
+          await sb.from('chat_messages').insert([{
+            thread_id: thread.id,
+            sender: 'manager',
+            message_type: 'offer',
+            body: `Мы нашли подходящий вариант по вашему запросу #${reqCode}!`,
+            image_url: '',
+            payload: offer,
+          }]);
+          await sb.from('chat_threads').update({
+            last_message: `Вариант по #${reqCode}: ${offer.title}`,
+            last_message_at: new Date().toISOString(),
+            unread_client: (Number(thread.unread_client) || 0) + 1,
+          }).eq('id', thread.id);
+        }
+        showToast(`Вариант по #${reqCode} отправлен клиенту!`);
+        fetchAdminFindRequests();
+        fetchAdminChatThreads(true);
+      } catch (err) {
+        showToast('Ошибка: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Отправить клиенту'; }
+      }
+    });
+
+    $('admin-find-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-open-client-chat]');
+      if (!btn) return;
+      const clientId = btn.dataset.openClientChat;
+      switchAdminTab('chat');
+      await fetchAdminChatThreads();
+      const target = adminChatThreads.find((t) => t.client_id === clientId);
+      if (target) selectAdminChatThread(target.id);
+    });
+    $('refresh-find-btn').addEventListener('click', () => fetchAdminFindRequests());
+
+    // =========================================================================
+    // 💬 РАЗДЕЛ ЧАТА В АДМИНКЕ
+    // =========================================================================
+    let adminChatThreads = [];
+    let selectedThreadId = null;
+    let adminChatPhotoUrl = '';
+
+    async function fetchAdminChatThreads(silent = false) {
+      if (!sb) return;
+      const { data, error } = await sb.from('chat_threads').select('*').order('last_message_at', { ascending: false });
+      if (error) return;
+      adminChatThreads = data || [];
+      const unreadTotal = adminChatThreads.reduce((s, t) => s + (Number(t.unread_admin) || 0), 0);
+      const badge = $('admin-chat-badge');
+      if (badge) {
+        badge.textContent = String(unreadTotal);
+        badge.classList.toggle('hidden', unreadTotal === 0);
+      }
+      if (silent && activeAdminTab !== 'chat') return;
+      const box = $('admin-chat-threads');
+      if (!adminChatThreads.length) {
+        box.innerHTML = '<div class="py-8 text-center text-xs text-slate-500">Диалогов пока нет.</div>';
+        return;
+      }
+      box.innerHTML = adminChatThreads.map((t) => {
+        const active = t.id === selectedThreadId;
+        return `<button type="button" data-thread-id="${esc(t.id)}" class="w-full rounded-xl border p-3 text-left transition-colors ${active ? 'border-primary/70 bg-white/[0.08]' : 'border-white/10 bg-[#0e1015]/70 hover:bg-white/[0.04]'}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="truncate text-xs font-extrabold text-white">${esc(t.client_name || 'Клиент')}</span>
+            ${t.unread_admin > 0 ? `<span class="rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">${t.unread_admin}</span>` : ''}
+          </div>
+          <div class="mt-0.5 flex items-center justify-between gap-1 text-[10px] text-slate-400">
+            <span class="rounded bg-white/[0.06] px-1.5 py-0.5">${esc(t.topic || 'Общий')}</span>
+            <span>${t.last_message_at ? new Date(t.last_message_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+          </div>
+          <p class="mt-1.5 truncate text-[11px] text-slate-300">${esc(t.last_message || 'Нет сообщений')}</p>
+        </button>`;
+      }).join('');
+    }
+
+    async function selectAdminChatThread(threadId) {
+      selectedThreadId = threadId;
+      const thread = adminChatThreads.find((t) => t.id === threadId);
+      $('admin-chat-reply-form').classList.remove('hidden');
+      $('admin-chat-header').innerHTML = thread
+        ? `<div class="flex items-center justify-between"><div><span class="font-bold text-white">${esc(thread.client_name || 'Клиент')}</span> ${thread.client_contact ? `<span class="ml-1.5 text-slate-400">(${esc(thread.client_contact)})</span>` : ''}</div><span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-slate-200">${esc(thread.topic || 'Общий вопрос')}</span></div>`
+        : 'Диалог';
+      if (thread && thread.unread_admin > 0) {
+        await sb.from('chat_threads').update({ unread_admin: 0 }).eq('id', threadId);
+        thread.unread_admin = 0;
+      }
+      await fetchAdminChatThreads();
+      await fetchAdminChatMessages(threadId);
+    }
+
+    async function fetchAdminChatMessages(threadId) {
+      if (!sb || !threadId) return;
+      const { data, error } = await sb.from('chat_messages').select('*').eq('thread_id', threadId).order('created_at', { ascending: true });
+      if (error) return;
+      const box = $('admin-chat-messages');
+      const msgs = data || [];
+      if (!msgs.length) {
+        box.innerHTML = '<div class="py-10 text-center text-xs text-slate-500">В этом диалоге пока нет сообщений.</div>';
+        return;
+      }
+      box.innerHTML = msgs.map((m) => {
+        const isMgr = m.sender === 'manager';
+        const off = m.message_type === 'offer' && m.payload ? m.payload : null;
+        return `<div class="flex flex-col ${isMgr ? 'items-end' : 'items-start'}">
+          <span class="mb-0.5 text-[10px] font-bold text-slate-500">${isMgr ? 'DAYZDROP (Вы)' : 'Клиент'}</span>
+          <div class="max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${isMgr ? 'rounded-br-sm bg-primary text-primary-foreground font-medium' : 'rounded-bl-sm border border-white/10 bg-[#1c202c] text-slate-100'}">
+            ${m.body ? `<p class="whitespace-pre-wrap break-words">${esc(m.body)}</p>` : ''}
+            ${m.image_url ? `<a href="${esc(m.image_url)}" target="_blank" rel="noopener noreferrer" class="mt-1.5 block"><img src="${esc(m.image_url)}" alt="Фото" class="max-h-48 rounded-lg object-cover" /></a>` : ''}
+            ${off ? `<div class="mt-2 rounded-xl border border-black/15 bg-black/20 p-2.5 text-[11px] space-y-0.5">
+              ${off.image_url ? `<img src="${esc(off.image_url)}" alt="" class="mb-1.5 max-h-36 w-full rounded-lg object-cover" />` : ''}
+              <p class="font-black">${esc(off.title || '')} (${esc(off.brand || '')})</p>
+              <p>Цена: ${fmtPrice(off.price)} • ${off.status === 'in_stock' ? '🟢 В наличии' : '🟡 Под заказ'}</p>
+              <p>Размеры: ${esc(off.sizes || '')}${off.color ? ` • Цвет: ${esc(off.color)}` : ''}</p>
+            </div>` : ''}
+          </div>
+          <span class="mt-0.5 text-[10px] text-slate-500">${new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
+        </div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    $('admin-chat-threads').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-thread-id]');
+      if (btn) selectAdminChatThread(btn.dataset.threadId);
+    });
+    $('refresh-chat-btn').addEventListener('click', () => {
+      fetchAdminChatThreads();
+      if (selectedThreadId) fetchAdminChatMessages(selectedThreadId);
+    });
+
+    $('admin-chat-photo-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !sb) return;
+      try {
+        showToast('Загрузка фото...');
+        adminChatPhotoUrl = await uploadToDayzUploads(file, 'chat-admin');
+        $('admin-chat-photo-preview').src = adminChatPhotoUrl;
+        $('admin-chat-photo-preview-wrap').classList.remove('hidden');
+      } catch (err) {
+        showToast('Ошибка загрузки: ' + err.message);
+      } finally {
+        e.target.value = '';
+      }
+    });
+    $('admin-chat-photo-clear').addEventListener('click', () => {
+      adminChatPhotoUrl = '';
+      $('admin-chat-photo-preview-wrap').classList.add('hidden');
+    });
+
+    $('admin-chat-reply-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb || !selectedThreadId) return;
+      const input = $('admin-chat-input');
+      const text = input.value.trim();
+      if (!text && !adminChatPhotoUrl) return;
+      const btn = $('admin-chat-send-btn');
+      btn.disabled = true;
+      try {
+        const { error } = await sb.from('chat_messages').insert([{
+          thread_id: selectedThreadId,
+          sender: 'manager',
+          message_type: adminChatPhotoUrl && !text ? 'image' : 'text',
+          body: text,
+          image_url: adminChatPhotoUrl,
+        }]);
+        if (error) throw error;
+        const thread = adminChatThreads.find((t) => t.id === selectedThreadId);
+        await sb.from('chat_threads').update({
+          last_message: text || '📸 Фото от менеджера',
+          last_message_at: new Date().toISOString(),
+          unread_client: (Number(thread?.unread_client) || 0) + 1,
+        }).eq('id', selectedThreadId);
+        input.value = '';
+        adminChatPhotoUrl = '';
+        $('admin-chat-photo-preview-wrap').classList.add('hidden');
+        await fetchAdminChatMessages(selectedThreadId);
+        await fetchAdminChatThreads();
+      } catch (err) {
+        showToast('Ошибка отправки: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     syncCategoryFields('sneakers');
     renderSizeCheckboxes('sneakers');

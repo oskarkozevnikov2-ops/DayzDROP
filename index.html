@@ -150,19 +150,35 @@
         </div>
       </a>
 
-      <nav class="hidden items-center gap-4 whitespace-nowrap text-sm font-semibold text-secondary-foreground lg:flex xl:gap-7">
+      <nav class="hidden items-center gap-4 whitespace-nowrap text-sm font-semibold text-secondary-foreground lg:flex xl:gap-6">
         <a href="#spin-shutter" class="transition-colors hover:text-foreground">Коллекция</a>
-        <a href="#advantages" class="transition-colors hover:text-foreground">Преимущества</a>
-        <a href="#store-reviews" class="transition-colors hover:text-foreground">Отзывы о магазине</a>
+        <a href="#store-reviews" class="transition-colors hover:text-foreground">⭐️ Отзывы</a>
+        <button id="nav-chat-btn" type="button" class="relative inline-flex items-center gap-1.5 transition-colors hover:text-foreground">
+          <span>💬 Чат</span>
+          <span id="nav-chat-badge" class="hidden inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-400 px-1 text-[10px] font-black text-slate-950"></span>
+        </button>
       </nav>
 
-      <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
+      <div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+        <button id="open-search-btn" type="button" aria-label="Поиск товаров" class="btn-dynamic flex h-11 items-center gap-2 rounded-full border border-slate-400/20 bg-white/[0.05] px-3 text-xs font-bold text-slate-200 transition-colors hover:bg-white/[0.1] hover:text-white md:hidden">
+          <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+          </svg>
+          <span class="hidden min-[380px]:inline">Поиск</span>
+        </button>
+
         <div class="relative hidden md:block">
-          <input id="desktop-search" name="q" type="text" aria-label="Поиск модели" placeholder="Поиск модели..." class="w-40 rounded-xl border border-slate-400/20 bg-white/[0.05] py-2 pl-9 pr-8 text-sm text-slate-100 transition-all placeholder:text-slate-400 focus:border-slate-300/60 focus:bg-white/[0.09] focus:outline-none lg:w-48 xl:w-56" />
+          <input id="desktop-search" name="q" type="text" aria-label="Поиск товаров" placeholder="Поиск: Carhartt, hoodie..." class="w-44 rounded-xl border border-slate-400/20 bg-white/[0.05] py-2 pl-9 pr-16 text-sm text-slate-100 transition-all placeholder:text-slate-400 focus:border-slate-300/60 focus:bg-white/[0.09] focus:outline-none lg:w-52 xl:w-60" />
           <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
           </svg>
-          <button id="desktop-search-clear" type="button" aria-label="Очистить поиск" class="hidden absolute right-2 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-100">✕</button>
+          <button id="desktop-search-clear" type="button" aria-label="Очистить поиск" class="hidden absolute right-9 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-100">✕</button>
+          <button id="desktop-search-find-btn" type="button" title="Найти по фото" aria-label="Найти по фото" class="absolute right-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2.2a1 1 0 00.8-.4l.9-1.2A1 1 0 019.7 4h4.6a1 1 0 01.8.4l.9 1.2a1 1 0 00.8.4H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" />
+              <circle cx="12" cy="12.5" r="3.2" />
+            </svg>
+          </button>
         </div>
 
         <button id="open-auth-btn" type="button" aria-label="Аккаунт" class="btn-dynamic flex h-11 items-center gap-2 rounded-full border border-slate-400/20 bg-white/[0.04] px-3.5 text-xs font-bold text-slate-200 transition-colors hover:bg-white/[0.09] hover:text-white">
@@ -191,19 +207,16 @@
       </div>
     </div>
 
-    <!-- Мобильное выпадающее меню с поиском и ссылками -->
+    <!-- Мобильное выпадающее меню со ссылками -->
     <div id="mobile-menu" class="hidden border-t border-slate-400/15 bg-[#100e0b]/95 px-4 py-3 backdrop-blur-xl sm:px-6 lg:hidden">
-      <div class="relative mb-3">
-        <input id="mobile-search" name="q" type="text" aria-label="Поиск кроссовок" placeholder="Поиск кроссовок..." class="w-full rounded-xl border border-slate-400/20 bg-white/[0.05] py-2.5 pl-9 pr-9 text-sm text-slate-100 placeholder:text-slate-400 focus:border-slate-300/60 focus:bg-white/[0.09] focus:outline-none" />
-        <svg class="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-        </svg>
-        <button id="mobile-search-clear" type="button" aria-label="Очистить поиск" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-100">✕</button>
-      </div>
       <nav class="flex flex-col gap-1 text-sm font-semibold text-slate-300">
         <a href="#spin-shutter" class="mobile-nav-link flex min-h-[44px] items-center rounded-lg px-2.5 py-2 hover:bg-white/[0.06] hover:text-white">Коллекция</a>
+        <a href="#store-reviews" class="mobile-nav-link flex min-h-[44px] items-center rounded-lg px-2.5 py-2 hover:bg-white/[0.06] hover:text-white">⭐️ Отзывы</a>
+        <button id="mobile-chat-btn" type="button" class="mobile-nav-link flex min-h-[44px] w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.06] hover:text-white">
+          <span>💬 Чат с DAYZDROP</span>
+          <span id="mobile-chat-badge" class="hidden rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-black text-slate-950"></span>
+        </button>
         <a href="#advantages" class="mobile-nav-link flex min-h-[44px] items-center rounded-lg px-2.5 py-2 hover:bg-white/[0.06] hover:text-white">Преимущества</a>
-        <a href="#store-reviews" class="mobile-nav-link flex min-h-[44px] items-center rounded-lg px-2.5 py-2 hover:bg-white/[0.06] hover:text-white">Отзывы о магазине</a>
       </nav>
     </div>
   </header>
@@ -337,6 +350,34 @@
           </div>
         </div>
 
+        <!-- Панель быстрого поиска внутри каталога -->
+        <div class="mb-4 flex flex-col gap-2">
+          <div class="relative">
+            <input id="catalog-search-input" name="catalogSearch" type="text" aria-label="Поиск по товарам" placeholder="Поиск: Carhartt, Stone Island, Nike, hoodie, чёрные штаны, сумка..." class="w-full rounded-2xl border border-slate-400/20 bg-white/[0.05] py-2.5 pl-10 pr-20 text-sm text-slate-100 placeholder:text-slate-400 transition-all focus:border-slate-200/50 focus:bg-white/[0.09] focus:outline-none" />
+            <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+            </svg>
+            <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              <button id="catalog-search-clear" type="button" aria-label="Очистить поиск" class="hidden flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-100">✕</button>
+              <button id="catalog-search-find-btn" type="button" title="Найти по фото" aria-label="Найти по фото" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2.2a1 1 0 00.8-.4l.9-1.2A1 1 0 019.7 4h4.6a1 1 0 01.8.4l.9 1.2a1 1 0 00.8.4H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" />
+                  <circle cx="12" cy="12.5" r="3.2" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div id="quick-search-chips" class="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+            <span class="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-500">Часто ищут:</span>
+            <button type="button" data-quick-search="Carhartt" class="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:border-white/25 hover:bg-white/[0.1] hover:text-white">Carhartt</button>
+            <button type="button" data-quick-search="Stone Island" class="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:border-white/25 hover:bg-white/[0.1] hover:text-white">Stone Island</button>
+            <button type="button" data-quick-search="Nike" class="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:border-white/25 hover:bg-white/[0.1] hover:text-white">Nike</button>
+            <button type="button" data-quick-search="hoodie" class="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:border-white/25 hover:bg-white/[0.1] hover:text-white">Hoodie</button>
+            <button type="button" data-quick-search="чёрные штаны" class="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:border-white/25 hover:bg-white/[0.1] hover:text-white">Чёрные штаны</button>
+            <button type="button" data-quick-search="сумка" class="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:border-white/25 hover:bg-white/[0.1] hover:text-white">Сумка</button>
+          </div>
+        </div>
+
         <!-- Каталог в режиме сетки -->
         <div id="catalog-grid-wrap">
           <div id="catalog-grid" class="grid grid-cols-2 gap-x-5 gap-y-8 px-2 sm:gap-x-6 sm:gap-y-11 sm:px-0 lg:grid-cols-4 lg:gap-x-7"></div>
@@ -363,6 +404,48 @@
             <div class="flex items-center gap-2">
               <button id="shutter-open-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.05] px-4 py-2 text-xs font-bold text-slate-100 hover:border-slate-200/50 hover:bg-white/[0.1]">Подробнее</button>
               <button id="shutter-add-btn" type="button" class="btn-dynamic btn-shine rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary-hover">В корзину</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DAYZDROP FIND — поиск вещи по фото -->
+    <section id="dayzdrop-find" class="scroll-mt-20 py-10 sm:py-14">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="review-bento-panel relative overflow-hidden rounded-3xl p-5 sm:p-8">
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div class="lg:col-span-6 space-y-3">
+              <span class="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-slate-200">
+                📸 DAYZDROP FIND
+              </span>
+              <h2 class="font-display text-2xl font-black uppercase tracking-tight text-slate-50 sm:text-3xl">Найти вещь по фото</h2>
+              <p class="max-w-lg text-xs leading-relaxed text-slate-400 sm:text-sm">Увидели вещь в Instagram, TikTok или Pinterest? Загрузите фото — менеджер DAYZDROP вручную найдёт максимально похожий вариант и пришлёт цену, размеры и фото прямо в чат.</p>
+              <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                <button id="section-open-find-btn" type="button" class="btn-dynamic btn-shine inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-primary-foreground hover:bg-primary-hover">
+                  <span>📸 Загрузить фото</span>
+                </button>
+                <button id="section-open-chat-btn" type="button" class="btn-dynamic inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-100 hover:bg-white/[0.12]">
+                  <span>💬 Открыть чат</span>
+                </button>
+              </div>
+            </div>
+            <div class="lg:col-span-6 grid grid-cols-3 gap-2.5 sm:gap-3">
+              <div class="rounded-2xl border border-white/[0.07] bg-black/30 p-3.5 text-center">
+                <div class="text-lg sm:text-xl">📸</div>
+                <p class="mt-1.5 text-[11px] font-bold text-slate-100">1. Фото</p>
+                <p class="mt-0.5 text-[10px] text-slate-400">Загрузите скрин или снимок</p>
+              </div>
+              <div class="rounded-2xl border border-white/[0.07] bg-black/30 p-3.5 text-center">
+                <div class="text-lg sm:text-xl">⏱️</div>
+                <p class="mt-1.5 text-[11px] font-bold text-slate-100">2. ~30 мин</p>
+                <p class="mt-0.5 text-[10px] text-slate-400">Менеджер подберёт вариант</p>
+              </div>
+              <div class="rounded-2xl border border-white/[0.07] bg-black/30 p-3.5 text-center">
+                <div class="text-lg sm:text-xl">🛍️</div>
+                <p class="mt-1.5 text-[11px] font-bold text-slate-100">3. Оффер</p>
+                <p class="mt-0.5 text-[10px] text-slate-400">Заказ в один клик в чате</p>
+              </div>
             </div>
           </div>
         </div>
@@ -636,6 +719,176 @@
       </p>
     </div>
     <p class="mt-5 text-center text-xs text-slate-400">Только <span class="font-bold text-slate-200">оригинальные пары</span> и ранний доступ к новым дропам.</p>
+  </div>
+
+  <!-- Нижняя панель навигации для Mini App (мобильная) -->
+  <nav id="miniapp-bottom-nav" aria-label="Быстрая навигация Mini App" class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#100e0b]/92 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-xl lg:hidden">
+    <div class="mx-auto grid max-w-md grid-cols-5 items-center gap-1 text-[10px] font-bold">
+      <a href="#spin-shutter" data-bottom-tab="catalog" class="bottom-nav-item is-active flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 hover:bg-white/[0.06] hover:text-white">
+        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 12H5L6 7z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 7V6a3 3 0 016 0v1" />
+        </svg>
+        <span class="bottom-nav-label">Каталог</span>
+      </a>
+      <button id="bottom-search-btn" type="button" data-bottom-tab="search" aria-label="Поиск" class="bottom-nav-item flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 hover:bg-white/[0.06] hover:text-white">
+        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+        </svg>
+        <span class="bottom-nav-label">Поиск</span>
+      </button>
+      <button id="bottom-find-btn" type="button" data-bottom-tab="find" aria-label="Найти по фото" class="bottom-nav-item flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 hover:bg-white/[0.06] hover:text-white">
+        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2.2a1 1 0 00.8-.4l.9-1.2A1 1 0 019.7 4h4.6a1 1 0 01.8.4l.9 1.2a1 1 0 00.8.4H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" />
+          <circle cx="12" cy="12.5" r="3.2" />
+        </svg>
+        <span class="bottom-nav-label">По фото</span>
+      </button>
+      <a href="#store-reviews" data-bottom-tab="reviews" aria-label="Отзывы" class="bottom-nav-item flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 hover:bg-white/[0.06] hover:text-white">
+        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.9l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3z" />
+        </svg>
+        <span class="bottom-nav-label">Отзывы</span>
+      </a>
+      <button id="bottom-chat-btn" type="button" data-bottom-tab="chat" aria-label="Чат" class="bottom-nav-item relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 hover:bg-white/[0.06] hover:text-white">
+        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8m-8 4h5m-8 6l1.5-3.5A8 8 0 1120 12a8 8 0 01-8 8c-1.5 0-2.9-.4-4.1-1.1L5 20z" />
+        </svg>
+        <span class="bottom-nav-label">Чат</span>
+        <span id="bottom-chat-badge" class="hidden absolute right-2 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-400 px-1 text-[9px] font-black text-slate-950"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Модальное окно DAYZDROP FIND — поиск по фото -->
+  <div id="find-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center overscroll-none bg-black/60 p-3 backdrop-blur-md sm:p-4" role="dialog" aria-modal="true" aria-labelledby="find-modal-title">
+    <div class="relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#151820]/65 shadow-2xl backdrop-blur-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">DAYZDROP FIND</span>
+          <h2 id="find-modal-title" class="font-display text-base font-black uppercase tracking-tight text-white sm:text-lg">Найти по фото</h2>
+        </div>
+        <button id="close-find-btn" type="button" aria-label="Закрыть поиск по фото" class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-100 hover:bg-white/20">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="flex border-b border-white/10 px-5 pt-2.5 gap-2">
+        <button id="find-tab-new" type="button" class="border-b-2 border-primary pb-2.5 px-2 text-xs font-bold text-white transition-colors">Новый запрос</button>
+        <button id="find-tab-my" type="button" class="border-b-2 border-transparent pb-2.5 px-2 text-xs font-bold text-slate-400 transition-colors hover:text-white">Мои запросы <span id="find-my-count" class="ml-1 hidden rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-200">0</span></button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto overscroll-contain p-5">
+        <!-- Форма загрузки фото -->
+        <form id="find-request-form" class="space-y-4">
+          <p class="text-xs leading-relaxed text-slate-300">Загрузите фото вещи из Instagram, TikTok или Pinterest — мы вручную найдём максимально похожий вариант и отправим предложение в чат.</p>
+
+          <label id="find-dropzone" for="find-photo-input" class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 bg-white/[0.04] px-4 py-6 text-center transition-colors hover:border-white/40 hover:bg-white/[0.08]">
+            <div id="find-preview-wrap" class="hidden w-full">
+              <img id="find-preview-img" src="" alt="Предпросмотр" class="mx-auto max-h-52 rounded-xl object-contain" />
+              <p class="mt-2 text-[11px] font-semibold text-slate-300">Нажмите, чтобы выбрать другое фото</p>
+            </div>
+            <div id="find-placeholder" class="flex flex-col items-center gap-1">
+              <span class="text-xs font-bold text-slate-100">Выберите фото вещи</span>
+              <span class="text-[11px] text-slate-400">JPG, PNG, WEBP до 10 МБ</span>
+            </div>
+            <input id="find-photo-input" type="file" accept="image/*" class="sr-only" />
+          </label>
+
+          <div>
+            <label for="find-comment" class="mb-1 block text-[11px] font-semibold text-slate-300">Комментарий <span class="text-slate-400">(размер, цвет, бюджет — необязательно)</span></label>
+            <textarea id="find-comment" rows="2" maxlength="300" placeholder="Например: нужен размер L, чёрный цвет, желательно в наличии..." class="w-full resize-none rounded-2xl border border-white/15 bg-white/[0.04] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus:border-white/35 focus:bg-white/[0.07] focus:outline-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div>
+              <label for="find-name" class="mb-1 block text-[11px] font-semibold text-slate-300">Ваше имя</label>
+              <input id="find-name" type="text" maxlength="50" placeholder="Имя или ник" class="w-full rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-white/35 focus:bg-white/[0.07] focus:outline-none" />
+            </div>
+            <div>
+              <label for="find-contact" class="mb-1 block text-[11px] font-semibold text-slate-300">Телефон / Telegram <span class="text-slate-400">(опц.)</span></label>
+              <input id="find-contact" type="text" maxlength="50" placeholder="+998... или @nick" class="w-full rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-white/35 focus:bg-white/[0.07] focus:outline-none" />
+            </div>
+          </div>
+
+          <button id="find-submit-btn" type="submit" class="btn-dynamic btn-shine w-full rounded-2xl bg-primary py-3 text-xs font-extrabold uppercase tracking-wider text-primary-foreground hover:bg-primary-hover">Отправить запрос на поиск</button>
+        </form>
+
+        <!-- Экран подтверждения после отправки фото -->
+        <div id="find-success-view" class="hidden py-3 text-center space-y-4">
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-2xl ring-1 ring-emerald-400/30">🔎</div>
+          <div class="space-y-1.5">
+            <h3 class="font-display text-lg font-black uppercase tracking-tight text-white">🔎 ЗАПРОС ПРИНЯТ</h3>
+            <p class="text-sm font-bold text-slate-100">Ваш запрос <span id="find-success-code" class="rounded-lg bg-white/10 px-2 py-0.5 font-mono text-emerald-300">#DZ1847</span> принят.</p>
+            <p class="text-xs leading-relaxed text-slate-300">Мы попробуем найти максимально похожий вариант.</p>
+            <p class="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1 text-xs font-semibold text-slate-200">⏱️ Ответ — обычно в течение 30 минут.</p>
+          </div>
+          <div class="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
+            <button id="find-go-chat-btn" type="button" class="btn-dynamic btn-shine rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">💬 Открыть чат</button>
+            <button id="find-another-btn" type="button" class="btn-dynamic rounded-xl border border-white/15 bg-white/[0.05] px-5 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Отправить ещё фото</button>
+          </div>
+        </div>
+
+        <!-- Список моих запросов -->
+        <div id="find-my-list" class="hidden space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно встроенного чата 💬 ЧАТ -->
+  <div id="chat-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center overscroll-none bg-black/75 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
+    <div class="relative flex h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-slate-400/20 bg-[#14171f]/98 shadow-2xl backdrop-blur-xl sm:h-[82dvh] sm:rounded-3xl">
+      <!-- Шапка чата (клиент видит только бренд DAYZDROP, не личный аккаунт менеджера) -->
+      <div class="flex items-center justify-between border-b border-white/10 bg-[#10131a] px-4 py-3">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#1b202b] font-display text-xs font-black text-white">DD</div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h2 id="chat-modal-title" class="font-display text-sm font-black uppercase tracking-tight text-white">DAYZDROP Support</h2>
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            </div>
+            <p class="text-[11px] text-slate-400">Обычно отвечаем в течение 15–30 мин</p>
+          </div>
+        </div>
+        <button id="close-chat-btn" type="button" aria-label="Закрыть чат" class="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-100 hover:bg-white/20">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Быстрый выбор темы обращения -->
+      <div id="chat-topic-bar" class="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.06] bg-[#12151d] px-4 py-2">
+        <button type="button" data-chat-topic="Поиск по фото" class="chat-topic-btn shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/10">📸 Поиск по фото</button>
+        <button type="button" data-chat-topic="RESALE" class="chat-topic-btn shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/10">♻️ RESALE</button>
+        <button type="button" data-chat-topic="Вопрос по товару" class="chat-topic-btn shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/10">👕 По товару</button>
+        <button type="button" data-chat-topic="Вопрос по заказу" class="chat-topic-btn shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold text-slate-300 hover:bg-white/10">📦 По заказу</button>
+      </div>
+
+      <!-- Лента сообщений -->
+      <div id="chat-messages-box" class="flex-1 overflow-y-auto overscroll-contain space-y-3 p-4"></div>
+
+      <!-- Поле ввода сообщения и прикрепления фото -->
+      <form id="chat-send-form" class="border-t border-white/10 bg-[#10131a] p-3">
+        <div id="chat-pending-photo-wrap" class="hidden mb-2 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-2">
+          <img id="chat-pending-photo-img" src="" alt="" class="h-10 w-10 rounded-lg object-cover" />
+          <span class="flex-1 truncate text-xs text-slate-300">Фото прикреплено</span>
+          <button id="chat-clear-photo-btn" type="button" class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200 hover:bg-white/20">✕</button>
+        </div>
+        <div class="flex items-end gap-2">
+          <label for="chat-photo-input" title="Прикрепить фото" class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            <input id="chat-photo-input" type="file" accept="image/*" class="sr-only" />
+          </label>
+          <input id="chat-input" type="text" maxlength="600" autocomplete="off" placeholder="Напишите сообщение в DAYZDROP..." class="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#191d27] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-white/30 focus:outline-none" />
+          <button id="chat-send-btn" type="submit" class="btn-dynamic flex h-10 shrink-0 items-center justify-center rounded-xl bg-primary px-4 text-xs font-extrabold text-primary-foreground hover:bg-primary-hover">Отправить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Лайтбокс для просмотра фото отзывов / чата -->
+  <div id="photo-lightbox" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md" role="dialog" aria-modal="true">
+    <button id="close-lightbox-btn" type="button" aria-label="Закрыть фото" class="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25">✕</button>
+    <img id="photo-lightbox-img" src="" alt="Фото" class="max-h-[88dvh] max-w-[94vw] rounded-2xl object-contain shadow-2xl" />
   </div>
 
   <!-- Экран отсутствия подключения к интернету (показывается автоматически в офлайне) -->

@@ -46,6 +46,10 @@ function normalizeProduct(raw, idx = 0) {
   const brand = category === 'sneakers'
     ? String(raw.brand || (['Nike', 'Adidas', 'New Balance', 'Balenciaga'].includes(raw.category) ? raw.category : '') || 'Dayz Drop')
     : String(raw.brand || '').trim();
+  const rawStatus = String(raw.availability_status || raw.availabilityStatus || '').trim();
+  const availabilityStatus = ['in_stock', 'preorder', 'out_of_stock'].includes(rawStatus)
+    ? rawStatus
+    : ((raw.in_stock === false || raw.inStock === false) ? 'out_of_stock' : 'in_stock');
   return {
     id: String(raw.id),
     category,
@@ -60,9 +64,27 @@ function normalizeProduct(raw, idx = 0) {
     material: raw.material ? String(raw.material) : '',
     season: raw.season ? String(raw.season) : '',
     description: raw.description ? String(raw.description) : '',
-    inStock: raw.in_stock !== false && raw.inStock !== false,
+    availabilityStatus,
+    inStock: availabilityStatus !== 'out_of_stock',
     createdAt: raw.created_at ? (Date.parse(raw.created_at) || 0) : (Date.now() - idx * 1000),
   };
+}
+
+// Бейдж статуса товара (🟢 В НАЛИЧИИ / 🟡 ПОД ЗАКАЗ / 🔴 Нет в наличии)
+function renderStatusBadgeHtml(status, compact = true) {
+  if (status === 'preorder') {
+    return compact
+      ? `<span class="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-950/80 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-200 backdrop-blur-sm">🟡 Под заказ</span>`
+      : `<span class="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-amber-200">🟡 Под заказ</span>`;
+  }
+  if (status === 'out_of_stock') {
+    return compact
+      ? `<span class="inline-flex items-center gap-1 rounded-full border border-rose-400/30 bg-rose-950/80 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-rose-200 backdrop-blur-sm">Нет в наличии</span>`
+      : `<span class="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-rose-200">Нет в наличии</span>`;
+  }
+  return compact
+    ? `<span class="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-950/80 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-200 backdrop-blur-sm">🟢 В наличии</span>`
+    : `<span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-emerald-200">🟢 В наличии</span>`;
 }
 
 // Мета-строка товара: бренд и категория (без дублирования, если категория уже есть в названии)
@@ -250,13 +272,56 @@ const matchesSubFilter = (p) => {
   return state.brand === 'Все' || p.brand === state.brand;
 };
 
+const SEARCH_SYNONYMS = {
+  sneakers: 'кроссовки кроссовок кеды обувь shoes sneaker',
+  hoodies: 'худи толстовка кофта свитшот hoodie sweatshirt',
+  tshirts: 'футболки футболка майка тишка tshirt t-shirt tee',
+  pants: 'штаны брюки джинсы джоггеры карго pants trousers jeans cargo',
+  jackets: 'куртки куртка ветровка пуховик бомбер жилетка jacket coat',
+  belts: 'ремни ремень пояс belt',
+  glasses: 'очки солнцезащитные glasses sunglasses',
+  bags: 'сумки сумка рюкзак барсетка мессенджер шоппер bag backpack',
+  caps: 'кепки кепка бейсболка шапка панама cap hat beanie',
+  jewelry: 'украшения украшение кольцо цепь браслет jewelry ring chain',
+  wallets: 'кошельки кошелек картхолдер портмоне wallet cardholder',
+  accessories: 'аксессуары аксессуар accessories',
+};
+const COLOR_SYNONYMS = [
+  ['черн', 'black'],
+  ['бел', 'white'],
+  ['сер', 'grey gray graphite графит'],
+  ['син', 'blue navy'],
+  ['зел', 'green olive хаки khaki'],
+  ['красн', 'red burgundy борд'],
+  ['беж', 'beige cream кремов'],
+  ['коричн', 'brown'],
+];
+const normSearchStr = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е');
+const stemSearchToken = (tok) => {
+  if (tok.length <= 3) return tok;
+  return tok.replace(/(ые|ие|ого|его|ому|ему|ой|ый|ий|ая|яя|ое|ее|ов|ев|ами|ями|ах|ях|ам|ям|ом|ем|ки|ка|ку|ке|ы|и|а|я|у|ю|е|о)$/u, '') || tok;
+};
+
 const getFilteredProducts = (applyGridFilters = false) => {
-  const q = state.query.trim().toLowerCase();
-  let list = PRODUCTS.filter((p) =>
-    matchesCategoryTab(p, state.categoryTab) &&
-    matchesSubFilter(p) &&
-    (!q || `${p.title} ${p.colorway} ${p.brand} ${CATEGORY_LABELS[p.category] || ''}`.toLowerCase().includes(q)),
-  );
+  const rawQ = normSearchStr(state.query).trim();
+  const tokens = rawQ ? rawQ.split(/\s+/).filter(Boolean) : [];
+  let list = PRODUCTS.filter((p) => {
+    if (!matchesCategoryTab(p, state.categoryTab) || !matchesSubFilter(p)) return false;
+    if (!tokens.length) return true;
+    const baseHay = normSearchStr(`${p.title} ${p.brand} ${p.colorway} ${p.material} ${p.season} ${p.description} ${CATEGORY_LABELS[p.category] || ''} ${p.category} ${SEARCH_SYNONYMS[p.category] || ''}`);
+    let extraColors = '';
+    for (const [ruStem, enWords] of COLOR_SYNONYMS) {
+      if (baseHay.includes(ruStem) || enWords.split(' ').some((w) => baseHay.includes(w))) {
+        extraColors += ` ${ruStem} ${enWords}`;
+      }
+    }
+    const hay = baseHay + extraColors;
+    return tokens.every((tok) => {
+      if (hay.includes(tok)) return true;
+      const stemmed = stemSearchToken(tok);
+      return stemmed.length >= 3 && hay.includes(stemmed);
+    });
+  });
   if (applyGridFilters) {
     if (state.sizeFilter) list = list.filter((p) => p.sizes.includes(state.sizeFilter));
     if (state.sortBy === 'newest') list = [...list].sort((a, b) => b.createdAt - a.createdAt);
@@ -278,7 +343,7 @@ function showToast(msg) {
 }
 
 // Блокировка прокрутки фона при открытии любого модального окна или офлайн-экрана
-const MODAL_IDS = ['product-modal', 'cart-drawer', 'checkout-modal', 'auth-modal', 'offline-overlay'];
+const MODAL_IDS = ['product-modal', 'cart-drawer', 'checkout-modal', 'auth-modal', 'find-modal', 'chat-modal', 'photo-lightbox', 'offline-overlay'];
 let lockedScrollY = 0, isScrollLocked = false;
 const syncBodyScrollLock = (forceLock = false) => {
   const shouldLock = forceLock || MODAL_IDS.some((id) => {
@@ -927,11 +992,10 @@ function renderProductModal(animate = false) {
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2 md:pr-12">
           <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">${escapeHtml(top)}</span>
-          ${p.inStock
-            ? `<span class="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-bold text-primary">★ ${rating.avg}${rating.count ? ` <span class="font-medium text-muted-foreground">(${rating.count})</span>` : ' <span class="font-medium text-muted-foreground">новинка</span>'}</span>`
-            : `<span class="inline-flex items-center rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-bold text-rose-300">Нет в наличии</span>`}
+          ${renderStatusBadgeHtml(p.availabilityStatus, false)}
         </div>
         <h3 class="mt-1 text-2xl font-black text-primary">${escapeHtml(main)}</h3>
+        <p class="mt-1 text-xs ${p.availabilityStatus === 'preorder' ? 'text-amber-300/90' : (p.availabilityStatus === 'out_of_stock' ? 'text-rose-300/90' : 'text-emerald-300/90')}">${p.availabilityStatus === 'preorder' ? 'Товара сейчас нет на складе — привезём для вас под заказ.' : (p.availabilityStatus === 'out_of_stock' ? 'Временно отсутствует — уточните наличие в чате.' : 'Товар уже у нас — можно заказать сразу.')}</p>
       </div>
       ${p.description ? `<p class="text-sm leading-relaxed text-secondary-foreground">${escapeHtml(p.description)}</p>` : ''}
       ${(p.colorway || p.material || p.season) ? `<div class="space-y-1.5 rounded-xl bg-background p-3 text-xs text-secondary-foreground">${p.colorway ? `<div><span class="font-bold text-foreground">Цвет:</span> ${escapeHtml(p.colorway)}</div>` : ''}${p.material ? `<div><span class="font-bold text-foreground">Материалы:</span> ${escapeHtml(p.material)}</div>` : ''}${p.season ? `<div><span class="font-bold text-foreground">Сезон:</span> ${escapeHtml(p.season)}</div>` : ''}</div>` : ''}
@@ -947,7 +1011,10 @@ function renderProductModal(animate = false) {
       </div>
       <div class="flex flex-col gap-3 border-t border-border pt-4 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
         <div class="whitespace-nowrap">${pct > 0 && p.oldPrice ? `<div class="text-xs text-subtle line-through">${formatPrice(p.oldPrice)}</div>` : ''}<div class="text-xl font-black text-primary sm:text-2xl">${formatPrice(p.price)}</div></div>
-        <button id="modal-add-btn" type="button" ${p.inStock ? '' : 'disabled'} class="btn-dynamic btn-shine w-full shrink-0 whitespace-nowrap rounded-xl ${p.inStock ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'cursor-not-allowed bg-muted text-muted-foreground opacity-70'} px-4 py-2.5 text-xs font-bold min-[420px]:w-auto">${p.inStock ? 'Добавить в корзину' : 'Распродано'}</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="modal-ask-chat-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.05] px-3 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white">💬 Вопрос</button>
+          <button id="modal-add-btn" type="button" ${p.inStock ? '' : 'disabled'} class="btn-dynamic btn-shine flex-1 shrink-0 whitespace-nowrap rounded-xl ${p.inStock ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'cursor-not-allowed bg-muted text-muted-foreground opacity-70'} px-4 py-2.5 text-xs font-bold min-[420px]:flex-none">${p.inStock ? (p.availabilityStatus === 'preorder' ? 'Заказать' : 'Добавить в корзину') : 'Распродано'}</button>
+        </div>
       </div>
       ${reviews.length ? `<div class="border-t border-border pt-4"><h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Отзывы о модели (${reviews.length})</h4><div class="space-y-2 max-h-36 overflow-y-auto pr-1">${reviews.map((r) => `<div class="rounded-xl bg-background p-3 text-xs"><div class="flex justify-between font-bold text-foreground"><span>${escapeHtml(r.author)}</span><span>${'★'.repeat(r.rating)}</span></div><p class="mt-1 text-secondary-foreground">${escapeHtml(r.text)}</p></div>`).join('')}</div></div>` : ''}
     </div>
@@ -1030,6 +1097,12 @@ $('product-modal-body')?.addEventListener('click', (e) => {
   if (guideBtn) {
     const panel = $('size-guide-panel');
     if (panel) guideBtn.setAttribute('aria-expanded', String(!panel.classList.toggle('hidden')));
+    return;
+  }
+  if (e.target.closest('#modal-ask-chat-btn')) {
+    const prodLabel = formatProductDisplayName(p);
+    closeProductModal();
+    openChatModal('Вопрос по товару', `Здравствуйте! Подскажите по товару: ${prodLabel} (размер ${formatSizeLabel(state.selectedSize, p.category)})`);
     return;
   }
   if (e.target.closest('#modal-add-btn') && p.inStock) {
@@ -1394,12 +1467,13 @@ function renderStoreReviews() {
         Проверен
       </span>
     </div>
+    ${r.photoUrl ? `<button type="button" data-lightbox-src="${escapeHtml(r.photoUrl)}" class="mt-3 block w-full overflow-hidden rounded-xl border border-white/10 bg-black/30"><img src="${escapeHtml(r.photoUrl)}" alt="Фото отзыва" loading="lazy" decoding="async" class="h-44 w-full object-cover transition-transform duration-300 hover:scale-[1.03]" /></button>` : ''}
     <p class="mt-3.5 text-[13.5px] leading-relaxed text-slate-200/95">${escapeHtml(r.text)}</p>
     <div class="mt-4 flex items-center gap-3 border-t border-white/[0.06] pt-3.5">
       <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-200/15 to-slate-500/10 text-xs font-extrabold tracking-tight text-slate-100 ring-1 ring-white/10">${escapeHtml(getAuthorInitials(r.author))}</div>
       <div class="min-w-0 flex-1">
         <p class="truncate text-xs font-bold text-slate-100">${escapeHtml(r.author)}</p>
-        <p class="truncate text-[11px] font-medium text-slate-400">${escapeHtml(r.city)} • ${escapeHtml(r.date)}</p>
+        <p class="truncate text-[11px] font-medium text-slate-400">${escapeHtml(r.city ? `${r.city} • ${r.date}` : r.date)}</p>
       </div>
     </div>
   </article>`;
@@ -1449,7 +1523,10 @@ function renderCatalogGrid() {
     const eager = idx < 4;
     return `<article class="flex flex-col justify-between bg-transparent">
       <button type="button" data-grid-open="${p.id}" class="relative aspect-square w-full overflow-hidden rounded-2xl bg-white/[0.03] text-left">
-        ${!p.inStock ? `<span class="absolute left-2.5 top-2.5 z-10 rounded-full bg-rose-950/80 px-2 py-0.5 text-[10px] font-bold text-rose-200 backdrop-blur-sm">Нет в наличии</span>` : (pct > 0 ? `<span class="absolute left-2.5 top-2.5 z-10 rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">-${pct}%</span>` : '')}
+        <div class="absolute left-2 top-2 z-10 flex flex-col items-start gap-1">
+          ${renderStatusBadgeHtml(p.availabilityStatus, true)}
+          ${p.inStock && pct > 0 ? `<span class="rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">-${pct}%</span>` : ''}
+        </div>
         <span class="absolute right-2.5 top-2.5 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-slate-200 backdrop-blur-sm">★ ${rating.avg}</span>
         ${p.images.length > 1 ? `<span aria-label="${p.images.length} фото" class="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-slate-100 backdrop-blur-sm"><svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>${p.images.length}</span>` : ''}
         <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" loading="${eager ? 'eager' : 'lazy'}" fetchpriority="${eager ? 'high' : 'low'}" decoding="async" class="sneaker-cutout-img h-full w-full rounded-2xl object-cover" />
@@ -1514,6 +1591,7 @@ function syncSearchClearButtons() {
   const hasQuery = Boolean(state.query.length);
   $('desktop-search-clear')?.classList.toggle('hidden', !hasQuery);
   $('mobile-search-clear')?.classList.toggle('hidden', !hasQuery);
+  $('catalog-search-clear')?.classList.toggle('hidden', !hasQuery);
 }
 
 // Динамическое обновление доступных брендов и размеров под выбранную категорию
@@ -1613,7 +1691,9 @@ function syncSizeFilterOptions() {
 
 function resetAllFilters() {
   state.categoryTab = 'all'; state.brand = 'Все'; state.clothesType = 'all'; state.accessoryType = 'all'; state.query = ''; state.sizeFilter = ''; state.sortBy = 'default';
-  $('desktop-search').value = ''; $('mobile-search').value = '';
+  if ($('desktop-search')) $('desktop-search').value = '';
+  if ($('mobile-search')) $('mobile-search').value = '';
+  if ($('catalog-search-input')) $('catalog-search-input').value = '';
   if ($('catalog-sort')) $('catalog-sort').value = 'default';
   syncCategoryTabs();
   renderBrandFilters();
@@ -1625,7 +1705,10 @@ function resetAllFilters() {
 
 let searchDebounce = null;
 function handleSearchInput(val) {
-  state.query = val; $('desktop-search').value = val; $('mobile-search').value = val;
+  state.query = val;
+  if ($('desktop-search') && $('desktop-search').value !== val) $('desktop-search').value = val;
+  if ($('mobile-search') && $('mobile-search').value !== val) $('mobile-search').value = val;
+  if ($('catalog-search-input') && $('catalog-search-input').value !== val) $('catalog-search-input').value = val;
   syncSearchClearButtons();
   clearTimeout(searchDebounce);
   const apply = () => {
@@ -1637,10 +1720,24 @@ function handleSearchInput(val) {
 }
 ['desktop', 'mobile'].forEach((prefix) => {
   const input = $(`${prefix}-search`);
-  input.addEventListener('input', (e) => handleSearchInput(e.target.value));
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('spin-shutter')?.scrollIntoView({ behavior: 'smooth' }); });
-  $(`${prefix}-search-clear`)?.addEventListener('click', () => { handleSearchInput(''); input.focus(); });
+  input?.addEventListener('input', (e) => handleSearchInput(e.target.value));
+  input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('spin-shutter')?.scrollIntoView({ behavior: 'smooth' }); });
+  $(`${prefix}-search-clear`)?.addEventListener('click', () => { handleSearchInput(''); input?.focus(); });
 });
+$('catalog-search-input')?.addEventListener('input', (e) => handleSearchInput(e.target.value));
+$('catalog-search-clear')?.addEventListener('click', () => { handleSearchInput(''); $('catalog-search-input')?.focus(); });
+$('quick-search-chips')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-quick-search]');
+  if (!btn) return;
+  handleSearchInput(btn.dataset.quickSearch);
+  $('catalog-search-input')?.focus();
+});
+const focusCatalogSearch = () => {
+  $('spin-shutter')?.scrollIntoView({ behavior: 'smooth' });
+  setTimeout(() => $('catalog-search-input')?.focus(), 250);
+};
+$('open-search-btn')?.addEventListener('click', focusCatalogSearch);
+$('bottom-search-btn')?.addEventListener('click', focusCatalogSearch);
 $('view-orbit-btn')?.addEventListener('click', () => setViewMode('orbit'));
 $('view-grid-btn')?.addEventListener('click', () => setViewMode('grid'));
 $('catalog-size-filter')?.addEventListener('change', (e) => { state.sizeFilter = e.target.value; spinShutterApi?.refresh(); if (state.viewMode === 'grid') renderCatalogGrid(); });
@@ -1667,7 +1764,7 @@ $('open-cart-btn').addEventListener('click', openCartDrawer);
 let openAuthModal = () => setModalOpen('auth-modal', true);
 let closeAuthModal = () => setModalOpen('auth-modal', false);
 let openCheckoutAfterAuth = false;
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMobileMenu(); closeProductModal(); closeCartDrawer(); closeCheckoutModal(); closeAuthModal(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMobileMenu(); closeProductModal(); closeCartDrawer(); closeCheckoutModal(); closeAuthModal(); closeFindModal(); closeChatModal(); closePhotoLightbox(); } });
 window.addEventListener('resize', () => {
   const track = $('modal-gallery-track');
   if (track && state.selectedId) track.scrollTo({ left: state.selectedImageIdx * track.clientWidth, behavior: 'auto' });
@@ -1778,7 +1875,7 @@ function initSpinShutter() {
     focusedIdx = ((idx % n) + n) % n;
     const p = items[focusedIdx], pct = discountPct(p);
     const { top, main } = getProductCardHeadings(p);
-    $('shutter-meta').textContent = top;
+    $('shutter-meta').innerHTML = `<span class="inline-flex flex-wrap items-center gap-2">${escapeHtml(top)} ${renderStatusBadgeHtml(p.availabilityStatus, true)}</span>`;
     $('shutter-title').textContent = main;
     const specsEl = $('shutter-specs');
     if (specsEl) {
@@ -2519,7 +2616,7 @@ async function loadProductsFromSupabase() {
     writeTimedCache(CATALOG_CACHE_KEY, fresh);
     const serializeCatalog = (list) => JSON.stringify(list.map((p) => [
       p.id, p.category, p.brand, p.title, p.colorway, p.price, p.oldPrice,
-      p.inStock, p.material, p.season, p.description, p.images, p.sizes,
+      p.inStock, p.availabilityStatus, p.material, p.season, p.description, p.images, p.sizes,
     ]));
     const changed = serializeCatalog(fresh) !== serializeCatalog(PRODUCTS);
     if (!siteSkeletonDismissed || changed) {
@@ -2572,5 +2669,644 @@ document.addEventListener('error', (e) => {
   });
 }, true);
 
+// ============================================================================
+// DAYZDROP: Лайтбокс фото, Отзывы из Supabase, Поиск по фото (FIND) и Встроенный Чат
+// ============================================================================
+
+const CLIENT_ID_KEY = 'dayz_drop_client_id_v1';
+function getClientId() {
+  try {
+    let id = localStorage.getItem(CLIENT_ID_KEY);
+    if (!id || id.length < 12) {
+      id = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : ('dz-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
+      localStorage.setItem(CLIENT_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return 'dz-session-' + Math.random().toString(36).slice(2, 12);
+  }
+}
+
+function getSupabaseRestCfg() {
+  const cfg = window.DAYZ_SUPABASE;
+  const baseUrl = cfg?.url?.trim().replace(/\/$/, '');
+  const anonKey = cfg?.anonKey?.trim();
+  return baseUrl && anonKey ? { baseUrl, anonKey } : null;
+}
+
+function sbClientHeaders(extra = {}) {
+  const cfg = getSupabaseRestCfg();
+  const h = {
+    apikey: cfg?.anonKey || '',
+    'x-client-id': getClientId(),
+    ...extra,
+  };
+  if (cfg?.anonKey?.startsWith('eyJ')) h.Authorization = `Bearer ${cfg.anonKey}`;
+  return h;
+}
+
+async function uploadClientPhotoToSupabase(file, folder = 'find') {
+  const cfg = getSupabaseRestCfg();
+  if (!cfg) throw new Error('Supabase не настроен');
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const res = await fetch(`${cfg.baseUrl}/storage/v1/object/dayz-uploads/${path}`, {
+    method: 'POST',
+    headers: sbClientHeaders({ 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }),
+    body: file,
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error('Ошибка загрузки фото: ' + (errText || res.status));
+  }
+  return `${cfg.baseUrl}/storage/v1/object/public/dayz-uploads/${path}`;
+}
+
+// Лайтбокс для просмотра фото отзывов и чата
+function openPhotoLightbox(src) {
+  const box = $('photo-lightbox'), img = $('photo-lightbox-img');
+  if (!box || !img || !src) return;
+  img.src = src;
+  setModalOpen('photo-lightbox', true);
+}
+function closePhotoLightbox() {
+  if ($('photo-lightbox')) setModalOpen('photo-lightbox', false);
+}
+$('close-lightbox-btn')?.addEventListener('click', closePhotoLightbox);
+$('photo-lightbox')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closePhotoLightbox(); });
+document.addEventListener('click', (e) => {
+  const lb = e.target.closest('[data-lightbox-src]');
+  if (lb) openPhotoLightbox(lb.dataset.lightboxSrc);
+});
+
+// Загрузка реальных отзывов из Supabase (добавленных через админ-панель)
+async function loadReviewsFromSupabase() {
+  const cfg = getSupabaseRestCfg();
+  if (!cfg) return;
+  try {
+    const res = await fetch(`${cfg.baseUrl}/rest/v1/reviews?select=*&order=created_at.desc`, {
+      headers: sbClientHeaders(),
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) return;
+    const mapped = rows.map((r) => ({
+      id: r.id,
+      author: r.author || 'Клиент DAYZDROP',
+      city: r.city || '',
+      rating: Number(r.rating) || 5,
+      date: r.review_date || (r.created_at ? new Date(r.created_at).toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
+      text: r.text || '',
+      photoUrl: r.photo_url || '',
+    }));
+    state.storeReviews = mapped;
+    renderStoreReviews();
+  } catch { /* fallback to defaults */ }
+}
+
+// Форматирование времени сообщения
+function fmtChatTime(iso) {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  } catch { return ''; }
+}
+
+// Отрисовка карточки найденного варианта (оффера) от менеджера
+function renderOfferCardHtml(offer, requestCode = '') {
+  if (!offer || typeof offer !== 'object') return '';
+  const statusVal = offer.status === 'in_stock' ? 'in_stock' : 'preorder';
+  const statusText = statusVal === 'in_stock' ? '🟢 В наличии' : '🟡 Под заказ';
+  const sizesArr = Array.isArray(offer.sizes)
+    ? offer.sizes
+    : String(offer.sizes || '').split(/[/,]+/).map((s) => s.trim()).filter(Boolean);
+  const sizesDisplay = sizesArr.length ? sizesArr.join(' / ') : 'Уточнить';
+  const offerEncoded = escapeHtml(JSON.stringify({ ...offer, requestCode }));
+  return `<div class="mt-2 overflow-hidden rounded-2xl border border-white/15 bg-[#11141c] text-left shadow-xl">
+    ${offer.image_url ? `<button type="button" data-lightbox-src="${escapeHtml(offer.image_url)}" class="block w-full bg-black/40"><img src="${escapeHtml(offer.image_url)}" alt="${escapeHtml(offer.title || 'Товар')}" class="max-h-56 w-full object-cover" /></button>` : ''}
+    <div class="space-y-1.5 p-3.5 text-xs">
+      ${requestCode ? `<p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Найден вариант • #${escapeHtml(requestCode)}</p>` : ''}
+      <p class="text-sm font-black text-white">${escapeHtml(offer.title || 'Товар')}</p>
+      <div class="space-y-1 text-slate-300">
+        ${offer.brand ? `<div><span class="text-slate-500">Бренд:</span> <span class="font-semibold text-slate-100">${escapeHtml(offer.brand)}</span></div>` : ''}
+        <div><span class="text-slate-500">Цена:</span> <span class="font-black text-white">${formatPrice(Number(offer.price) || 0)}</span></div>
+        <div><span class="text-slate-500">Статус:</span> <span class="font-bold ${statusVal === 'in_stock' ? 'text-emerald-300' : 'text-amber-300'}">${statusText}</span></div>
+        <div><span class="text-slate-500">Размеры:</span> <span class="font-semibold text-slate-100">${escapeHtml(sizesDisplay)}</span></div>
+        ${offer.color ? `<div><span class="text-slate-500">Цвет:</span> <span class="font-semibold text-slate-100">${escapeHtml(offer.color)}</span></div>` : ''}
+      </div>
+      <div class="mt-3 flex flex-col gap-1.5 pt-1 sm:flex-row">
+        <button type="button" data-offer-order="${offerEncoded}" class="btn-dynamic btn-shine flex-1 rounded-xl bg-primary px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground hover:bg-primary-hover">ЗАКАЗАТЬ</button>
+        <button type="button" data-offer-alt="${escapeHtml(requestCode)}" class="btn-dynamic flex-1 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-200 hover:bg-white/[0.14]">НАЙТИ ДРУГОЙ ВАРИАНТ</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Обработка кнопок [ЗАКАЗАТЬ] и [НАЙТИ ДРУГОЙ ВАРИАНТ] из чата и из "Мои запросы"
+document.addEventListener('click', async (e) => {
+  const orderBtn = e.target.closest('[data-offer-order]');
+  if (orderBtn) {
+    try {
+      const offer = JSON.parse(orderBtn.dataset.offerOrder);
+      const sizesArr = Array.isArray(offer.sizes)
+        ? offer.sizes
+        : String(offer.sizes || '').split(/[/,]+/).map((s) => s.trim()).filter(Boolean);
+      const pickedSize = sizesArr[0] || 'One Size';
+      const syntheticId = 'find-' + (offer.requestCode || Date.now());
+      const syntheticProduct = {
+        id: syntheticId,
+        category: 'accessories',
+        brand: offer.brand || 'DAYZDROP FIND',
+        title: offer.title || 'Найденный товар',
+        colorway: offer.color || '',
+        price: Number(offer.price) || 0,
+        oldPrice: null,
+        sizes: sizesArr.length ? sizesArr : ['One Size'],
+        images: offer.image_url ? [offer.image_url] : [],
+        image: offer.image_url || '',
+        material: '',
+        season: '',
+        description: offer.requestCode ? `Запрос #${offer.requestCode}` : '',
+        availabilityStatus: offer.status === 'in_stock' ? 'in_stock' : 'preorder',
+        inStock: true,
+        createdAt: Date.now(),
+      };
+      PRODUCT_MAP.set(syntheticId, syntheticProduct);
+      const existing = state.cart.find((c) => c.productId === syntheticId);
+      if (!existing) state.cart.push({ productId: syntheticId, size: pickedSize, qty: 1 });
+      saveStored(STORAGE_KEYS.cart, state.cart);
+      renderCartBadge();
+      closeFindModal();
+      closeChatModal();
+      openCheckoutModal();
+      if (offer.requestCode) {
+        sendChatSystemOrClientMsg(`Хочу заказать найденный вариант по запросу #${offer.requestCode}: ${offer.title || ''} (${formatPrice(Number(offer.price) || 0)})`, 'Поиск по фото');
+        updateFindRequestStatus(offer.requestCode, 'ordered');
+      }
+    } catch {
+      showToast('Не удалось открыть оформление заказа');
+    }
+    return;
+  }
+
+  const altBtn = e.target.closest('[data-offer-alt]');
+  if (altBtn) {
+    const code = altBtn.dataset.offerAlt || '';
+    altBtn.disabled = true;
+    await updateFindRequestStatus(code, 'searching');
+    await sendChatSystemOrClientMsg(
+      code ? `По запросу #${code} прошу найти другой вариант 🙏` : 'Прошу найти другой вариант 🙏',
+      'Поиск по фото',
+    );
+    showToast('Запрос на другой вариант отправлен менеджеру!');
+    openChatModal('Поиск по фото');
+  }
+});
+
+async function updateFindRequestStatus(requestCode, status) {
+  const cfg = getSupabaseRestCfg();
+  if (!cfg || !requestCode) return;
+  try {
+    await fetch(`${cfg.baseUrl}/rest/v1/find_requests?request_code=eq.${encodeURIComponent(requestCode)}`, {
+      method: 'PATCH',
+      headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ status, updated_at: new Date().toISOString() }),
+    });
+  } catch { /* ignore */ }
+}
+
+// ---------- ЧАТ ВНУТРИ MINI APP ----------
+let chatThread = null;
+let chatMessages = [];
+let chatActiveTopic = 'Общий вопрос';
+let chatPollTimer = null;
+let chatPendingFile = null;
+
+async function ensureChatThread(topic = null, nameOverride = '', contactOverride = '') {
+  const cfg = getSupabaseRestCfg();
+  if (!cfg) return null;
+  const clientId = getClientId();
+  if (chatThread && chatThread.id) {
+    if (topic && topic !== chatThread.topic) {
+      await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?id=eq.${encodeURIComponent(chatThread.id)}`, {
+        method: 'PATCH',
+        headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ topic }),
+      }).catch(() => {});
+      chatThread.topic = topic;
+    }
+    return chatThread;
+  }
+  const res = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?client_id=eq.${encodeURIComponent(clientId)}&select=*`, {
+    headers: sbClientHeaders(),
+  });
+  if (res.ok) {
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length) {
+      chatThread = rows[0];
+      return chatThread;
+    }
+  }
+  const clientName = nameOverride || state.user?.email?.split('@')[0] || state.user?.phone || 'Клиент';
+  const clientContact = contactOverride || state.user?.phone || state.user?.email || '';
+  const createRes = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads`, {
+    method: 'POST',
+    headers: sbClientHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
+    body: JSON.stringify({
+      client_id: clientId,
+      client_name: clientName,
+      client_contact: clientContact,
+      topic: topic || chatActiveTopic || 'Общий вопрос',
+      last_message: '',
+      last_message_at: new Date().toISOString(),
+    }),
+  });
+  if (createRes.ok) {
+    const created = await createRes.json();
+    if (Array.isArray(created) && created[0]) {
+      chatThread = created[0];
+      return chatThread;
+    }
+  }
+  return null;
+}
+
+async function sendChatSystemOrClientMsg(bodyText, topic = null, imageUrl = '', messageType = 'text', payload = null) {
+  const cfg = getSupabaseRestCfg();
+  if (!cfg) return;
+  const thread = await ensureChatThread(topic);
+  if (!thread) return;
+  await fetch(`${cfg.baseUrl}/rest/v1/chat_messages`, {
+    method: 'POST',
+    headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({
+      thread_id: thread.id,
+      sender: 'client',
+      message_type: messageType,
+      body: bodyText,
+      image_url: imageUrl,
+      payload,
+    }),
+  });
+  await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?id=eq.${encodeURIComponent(thread.id)}`, {
+    method: 'PATCH',
+    headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({
+      topic: topic || thread.topic || 'Общий вопрос',
+      last_message: bodyText || (imageUrl ? '📸 Фото' : 'Сообщение'),
+      last_message_at: new Date().toISOString(),
+      unread_admin: (Number(thread.unread_admin) || 0) + 1,
+    }),
+  });
+  thread.unread_admin = (Number(thread.unread_admin) || 0) + 1;
+}
+
+function updateChatUnreadBadges(count) {
+  const n = Math.max(0, Number(count) || 0);
+  ['nav-chat-badge', 'mobile-chat-badge', 'bottom-chat-badge'].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = n > 0 ? String(n) : '';
+    el.classList.toggle('hidden', n <= 0);
+  });
+}
+
+function renderChatMessages() {
+  const box = $('chat-messages-box');
+  if (!box) return;
+  if (!chatMessages.length) {
+    box.innerHTML = `<div class="flex h-full flex-col items-center justify-center py-8 text-center">
+      <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.06] text-xl">💬</div>
+      <p class="mt-3 text-sm font-bold text-slate-100">Чат с DAYZDROP</p>
+      <p class="mt-1 max-w-xs text-xs leading-relaxed text-slate-400">Задайте вопрос по товару, заказу, RESALE или отправьте фото вещи — менеджер ответит прямо здесь.</p>
+    </div>`;
+    return;
+  }
+  const wasAtBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.innerHTML = chatMessages.map((m) => {
+    const isClient = m.sender === 'client';
+    const isSystem = m.sender === 'system';
+    if (isSystem) {
+      return `<div class="text-center"><span class="inline-block rounded-full bg-white/[0.06] px-3 py-1 text-[11px] text-slate-400">${escapeHtml(m.body)}</span></div>`;
+    }
+    const offerHtml = m.message_type === 'offer' && m.payload ? renderOfferCardHtml(m.payload, m.payload.requestCode || '') : '';
+    const imgHtml = m.image_url ? `<button type="button" data-lightbox-src="${escapeHtml(m.image_url)}" class="mt-1.5 block overflow-hidden rounded-xl"><img src="${escapeHtml(m.image_url)}" alt="Фото" class="max-h-52 w-full rounded-xl object-cover" /></button>` : '';
+    return `<div class="flex flex-col ${isClient ? 'items-end' : 'items-start'}">
+      ${!isClient ? `<span class="mb-1 ml-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">DAYZDROP</span>` : ''}
+      <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px] ${isClient ? 'rounded-br-sm bg-primary text-primary-foreground font-medium' : 'rounded-bl-sm border border-white/10 bg-[#1c202c] text-slate-100'}">
+        ${m.body ? `<p class="whitespace-pre-wrap break-words">${escapeHtml(m.body)}</p>` : ''}
+        ${imgHtml}
+        ${offerHtml}
+      </div>
+      <span class="mt-1 px-1 text-[10px] text-slate-500">${fmtChatTime(m.created_at)}</span>
+    </div>`;
+  }).join('');
+  if (wasAtBottom) box.scrollTop = box.scrollHeight;
+}
+
+async function fetchChatMessages(markRead = false) {
+  const cfg = getSupabaseRestCfg();
+  if (!cfg) return;
+  const thread = await ensureChatThread();
+  if (!thread) return;
+  try {
+    const res = await fetch(`${cfg.baseUrl}/rest/v1/chat_messages?thread_id=eq.${encodeURIComponent(thread.id)}&select=*&order=created_at.asc`, {
+      headers: sbClientHeaders(),
+    });
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows)) {
+        const prevLen = chatMessages.length;
+        chatMessages = rows;
+        renderChatMessages();
+        if (rows.length > prevLen) {
+          const box = $('chat-messages-box');
+          if (box) box.scrollTop = box.scrollHeight;
+        }
+      }
+    }
+    if (markRead && thread.unread_client > 0) {
+      await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?id=eq.${encodeURIComponent(thread.id)}`, {
+        method: 'PATCH',
+        headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ unread_client: 0 }),
+      });
+      thread.unread_client = 0;
+      updateChatUnreadBadges(0);
+    }
+  } catch { /* ignore */ }
+}
+
+async function checkChatUnreadBackground() {
+  const cfg = getSupabaseRestCfg();
+  if (!cfg) return;
+  try {
+    const res = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?client_id=eq.${encodeURIComponent(getClientId())}&select=id,unread_client`, {
+      headers: sbClientHeaders(),
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows[0]) {
+      updateChatUnreadBadges(rows[0].unread_client || 0);
+    }
+  } catch { /* ignore */ }
+}
+
+function syncChatTopicButtons() {
+  document.querySelectorAll('.chat-topic-btn').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.chatTopic === chatActiveTopic);
+  });
+}
+
+function openChatModal(topic = null, prefillText = '') {
+  closeMobileMenu();
+  if (topic) chatActiveTopic = topic;
+  syncChatTopicButtons();
+  setModalOpen('chat-modal', true);
+  if (prefillText && $('chat-input')) {
+    $('chat-input').value = prefillText;
+    $('chat-input').focus();
+  }
+  fetchChatMessages(true);
+  clearInterval(chatPollTimer);
+  chatPollTimer = setInterval(() => fetchChatMessages(true), 4000);
+}
+
+function closeChatModal() {
+  clearInterval(chatPollTimer);
+  chatPollTimer = null;
+  if ($('chat-modal')) setModalOpen('chat-modal', false);
+}
+
+$('nav-chat-btn')?.addEventListener('click', () => openChatModal());
+$('mobile-chat-btn')?.addEventListener('click', () => openChatModal());
+$('bottom-chat-btn')?.addEventListener('click', () => openChatModal());
+$('section-open-chat-btn')?.addEventListener('click', () => openChatModal());
+$('close-chat-btn')?.addEventListener('click', closeChatModal);
+$('chat-modal')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeChatModal(); });
+
+$('chat-topic-bar')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('.chat-topic-btn');
+  if (!btn) return;
+  chatActiveTopic = btn.dataset.chatTopic;
+  syncChatTopicButtons();
+  ensureChatThread(chatActiveTopic);
+});
+
+$('chat-photo-input')?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  chatPendingFile = file;
+  const url = URL.createObjectURL(file);
+  if ($('chat-pending-photo-img')) $('chat-pending-photo-img').src = url;
+  $('chat-pending-photo-wrap')?.classList.remove('hidden');
+  e.target.value = '';
+});
+$('chat-clear-photo-btn')?.addEventListener('click', () => {
+  chatPendingFile = null;
+  $('chat-pending-photo-wrap')?.classList.add('hidden');
+});
+
+$('chat-send-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = $('chat-input');
+  const sendBtn = $('chat-send-btn');
+  const text = (input?.value || '').trim();
+  if (!text && !chatPendingFile) return;
+  if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '...'; }
+  try {
+    let imgUrl = '';
+    if (chatPendingFile) {
+      imgUrl = await uploadClientPhotoToSupabase(chatPendingFile, 'chat');
+      chatPendingFile = null;
+      $('chat-pending-photo-wrap')?.classList.add('hidden');
+    }
+    if (input) input.value = '';
+    await sendChatSystemOrClientMsg(text, chatActiveTopic, imgUrl, imgUrl && !text ? 'image' : 'text');
+    await fetchChatMessages(true);
+  } catch (err) {
+    showToast(err.message || 'Не удалось отправить сообщение');
+  } finally {
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Отправить'; }
+  }
+});
+
+// ---------- DAYZDROP FIND — ПОИСК ПО ФОТО ----------
+let findSelectedFile = null;
+
+function setFindModalTab(tab) {
+  const isNew = tab === 'new';
+  $('find-tab-new')?.classList.toggle('border-primary', isNew);
+  $('find-tab-new')?.classList.toggle('text-white', isNew);
+  $('find-tab-new')?.classList.toggle('border-transparent', !isNew);
+  $('find-tab-new')?.classList.toggle('text-slate-400', !isNew);
+  $('find-tab-my')?.classList.toggle('border-primary', !isNew);
+  $('find-tab-my')?.classList.toggle('text-white', !isNew);
+  $('find-tab-my')?.classList.toggle('border-transparent', isNew);
+  $('find-tab-my')?.classList.toggle('text-slate-400', isNew);
+
+  $('find-request-form')?.classList.toggle('hidden', !isNew);
+  $('find-success-view')?.classList.add('hidden');
+  $('find-my-list')?.classList.toggle('hidden', isNew);
+  if (!isNew) loadMyFindRequests();
+}
+
+function openFindModal(tab = 'new') {
+  closeMobileMenu();
+  if (state.user) {
+    if ($('find-name') && !$('find-name').value) $('find-name').value = state.user.email?.split('@')[0] || '';
+    if ($('find-contact') && !$('find-contact').value) $('find-contact').value = state.user.phone || state.user.email || '';
+  }
+  setFindModalTab(tab);
+  setModalOpen('find-modal', true);
+  loadMyFindRequests(true);
+}
+
+function closeFindModal() {
+  if ($('find-modal')) setModalOpen('find-modal', false);
+}
+
+$('nav-find-btn')?.addEventListener('click', () => openFindModal('new'));
+$('desktop-search-find-btn')?.addEventListener('click', () => openFindModal('new'));
+$('catalog-search-find-btn')?.addEventListener('click', () => openFindModal('new'));
+$('mobile-search-find-btn')?.addEventListener('click', () => openFindModal('new'));
+$('mobile-find-btn')?.addEventListener('click', () => openFindModal('new'));
+$('bottom-find-btn')?.addEventListener('click', () => openFindModal('new'));
+$('section-open-find-btn')?.addEventListener('click', () => openFindModal('new'));
+$('close-find-btn')?.addEventListener('click', closeFindModal);
+$('find-modal')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeFindModal(); });
+$('find-tab-new')?.addEventListener('click', () => setFindModalTab('new'));
+$('find-tab-my')?.addEventListener('click', () => setFindModalTab('my'));
+$('find-go-chat-btn')?.addEventListener('click', () => { closeFindModal(); openChatModal('Поиск по фото'); });
+$('find-another-btn')?.addEventListener('click', () => {
+  findSelectedFile = null;
+  $('find-request-form')?.reset();
+  $('find-preview-wrap')?.classList.add('hidden');
+  $('find-placeholder')?.classList.remove('hidden');
+  setFindModalTab('new');
+});
+
+$('find-photo-input')?.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  findSelectedFile = file;
+  const url = URL.createObjectURL(file);
+  if ($('find-preview-img')) $('find-preview-img').src = url;
+  $('find-preview-wrap')?.classList.remove('hidden');
+  $('find-placeholder')?.classList.add('hidden');
+});
+
+const FIND_STATUS_LABELS = {
+  new: { text: 'Принят в работу', cls: 'bg-sky-500/15 text-sky-300 border-sky-400/30' },
+  searching: { text: 'Ищем вариант...', cls: 'bg-amber-500/15 text-amber-300 border-amber-400/30' },
+  found: { text: 'Вариант найден!', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' },
+  ordered: { text: 'Оформлен заказ', cls: 'bg-purple-500/15 text-purple-300 border-purple-400/30' },
+  closed: { text: 'Завершён', cls: 'bg-white/10 text-slate-400 border-white/15' },
+};
+
+async function loadMyFindRequests(countOnly = false) {
+  const cfg = getSupabaseRestCfg();
+  const listEl = $('find-my-list'), countBadge = $('find-my-count');
+  if (!cfg) return;
+  try {
+    const res = await fetch(`${cfg.baseUrl}/rest/v1/find_requests?client_id=eq.${encodeURIComponent(getClientId())}&select=*&order=created_at.desc`, {
+      headers: sbClientHeaders(),
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    const list = Array.isArray(rows) ? rows : [];
+    if (countBadge) {
+      countBadge.textContent = String(list.length);
+      countBadge.classList.toggle('hidden', list.length === 0);
+    }
+    if (countOnly || !listEl) return;
+    if (!list.length) {
+      listEl.innerHTML = `<div class="rounded-2xl border border-white/10 bg-black/25 p-8 text-center text-xs text-slate-400">У вас пока нет запросов на поиск по фото.</div>`;
+      return;
+    }
+    listEl.innerHTML = list.map((req) => {
+      const st = FIND_STATUS_LABELS[req.status] || FIND_STATUS_LABELS.new;
+      return `<div class="rounded-2xl border border-white/10 bg-black/30 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-xs font-black text-white">#${escapeHtml(req.request_code)}</span>
+          <span class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${st.cls}">${st.text}</span>
+        </div>
+        <div class="flex gap-3">
+          <button type="button" data-lightbox-src="${escapeHtml(req.photo_url)}" class="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/40">
+            <img src="${escapeHtml(req.photo_url)}" alt="Фото запроса" class="h-full w-full object-cover" />
+          </button>
+          <div class="min-w-0 flex-1 text-xs">
+            <p class="text-slate-200">${escapeHtml(req.comment || 'Поиск максимально похожего варианта')}</p>
+            <p class="mt-1 text-[10px] text-slate-500">${new Date(req.created_at).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+          </div>
+        </div>
+        ${req.offer ? renderOfferCardHtml(req.offer, req.request_code) : `<p class="text-[11px] text-slate-400">⏱️ Менеджер подбирает варианты — ответ появится здесь и в чате.</p>`}
+      </div>`;
+    }).join('');
+  } catch { /* ignore */ }
+}
+
+$('find-request-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!findSelectedFile) return showToast('Пожалуйста, выберите фото вещи');
+  const cfg = getSupabaseRestCfg();
+  if (!cfg) return showToast('Supabase не подключён');
+  const submitBtn = $('find-submit-btn');
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Отправка...'; }
+  try {
+    const photoUrl = await uploadClientPhotoToSupabase(findSelectedFile, 'find');
+    const code = 'DZ' + Math.floor(1000 + Math.random() * 9000);
+    const comment = ($('find-comment')?.value || '').trim();
+    const clientName = ($('find-name')?.value || '').trim() || state.user?.email?.split('@')[0] || 'Клиент';
+    const clientContact = ($('find-contact')?.value || '').trim() || state.user?.phone || state.user?.email || '';
+
+    const res = await fetch(`${cfg.baseUrl}/rest/v1/find_requests`, {
+      method: 'POST',
+      headers: sbClientHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
+      body: JSON.stringify({
+        request_code: code,
+        client_id: getClientId(),
+        client_name: clientName,
+        client_contact: clientContact,
+        photo_url: photoUrl,
+        comment,
+        status: 'new',
+      }),
+    });
+    if (!res.ok) throw new Error('Не удалось создать запрос');
+
+    await ensureChatThread('Поиск по фото', clientName, clientContact);
+    await sendChatSystemOrClientMsg(
+      `📸 Запрос на поиск по фото #${code}${comment ? `\nКомментарий: ${comment}` : ''}`,
+      'Поиск по фото',
+      photoUrl,
+      'find_request',
+      { requestCode: code },
+    );
+
+    if ($('find-success-code')) $('find-success-code').textContent = `#${code}`;
+    $('find-request-form')?.classList.add('hidden');
+    $('find-success-view')?.classList.remove('hidden');
+    findSelectedFile = null;
+    loadMyFindRequests(true);
+    showToast(`Запрос #${code} принят!`);
+  } catch (err) {
+    showToast(err.message || 'Ошибка при отправке запроса');
+  } finally {
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Отправить запрос на поиск'; }
+  }
+});
+
+function setActiveBottomTab(tab) {
+  document.querySelectorAll('[data-bottom-tab]').forEach((el) => {
+    el.classList.toggle('is-active', el.dataset.bottomTab === tab);
+  });
+}
+document.querySelectorAll('[data-bottom-tab]').forEach((el) => {
+  el.addEventListener('click', () => setActiveBottomTab(el.dataset.bottomTab));
+});
+
 // Инициализация всех модулей при загрузке страницы
-bindDynamicRipple(); initSmartHeader(); initOffscreenAnimations(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initOfflineOverlay(); initAuthModal(); loadProductsFromSupabase();
+bindDynamicRipple(); initSmartHeader(); initOffscreenAnimations(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initOfflineOverlay(); initAuthModal(); loadProductsFromSupabase(); loadReviewsFromSupabase(); checkChatUnreadBackground(); setInterval(checkChatUnreadBackground, 20000);

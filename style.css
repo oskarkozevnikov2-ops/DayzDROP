@@ -1,7 +1,13 @@
 /* Базовые настройки страницы и блокировка прокрутки при открытых окнах */
 html{overflow-x:clip;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{background-color:#100e0b;color:#f1f5f9;font-family:'Manrope','Inter',system-ui,sans-serif;overflow-x:clip}
+body{background-color:#100e0b;color:#f1f5f9;font-family:'Manrope','Inter',system-ui,sans-serif;overflow-x:clip;padding-bottom:68px}
+@media (min-width:1024px){body{padding-bottom:0}}
+.chat-topic-btn.is-active{background:rgba(248,250,252,.16);border-color:rgba(248,250,252,.45);color:#fff}
+.bottom-nav-item{color:#94a3b8;transition:background-color .2s ease,color .2s ease}
+.bottom-nav-item .bottom-nav-label{display:none}
+.bottom-nav-item.is-active{background:rgba(255,255,255,.09);color:#f8fafc}
+.bottom-nav-item.is-active .bottom-nav-label{display:inline}
 html.scroll-locked,body.scroll-locked{overflow:hidden!important;overscroll-behavior:none!important}
 body.scroll-locked{position:fixed;left:0;right:0;width:100%}
 
