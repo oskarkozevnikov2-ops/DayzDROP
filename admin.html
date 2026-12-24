@@ -15,7 +15,7 @@
 <body class="min-h-screen text-foreground antialiased selection:bg-slate-200 selection:text-slate-950">
 
   <!-- Всплывающие уведомления -->
-  <div id="admin-toast" role="status" class="hidden fixed left-4 right-4 top-20 z-[60] flex items-center gap-3 rounded-xl border border-slate-400/25 bg-[#161920]/95 px-4 py-3 text-sm font-medium text-slate-100 shadow-2xl backdrop-blur-xl sm:bottom-5 sm:left-auto sm:right-5 sm:top-auto sm:max-w-sm">
+  <div id="admin-toast" role="status" class="hidden fixed left-4 right-4 top-20 z-[60] flex items-center gap-3 rounded-xl border border-white/15 bg-[#171411]/95 px-4 py-3 text-sm font-medium text-slate-100 shadow-2xl backdrop-blur-xl sm:bottom-5 sm:left-auto sm:right-5 sm:top-auto sm:max-w-sm">
     <span id="admin-toast-msg"></span>
   </div>
 
@@ -27,7 +27,7 @@
       <header class="sticky top-0 z-40 border-b border-slate-400/15 bg-[#100e0b]/80 backdrop-blur-xl">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
           <div class="flex items-center gap-3">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-400/25 bg-[#161a22] font-display text-sm font-black tracking-tight text-white">DD</div>
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#171411] font-display text-sm font-black tracking-tight text-white">DD</div>
             <div class="leading-none">
               <span class="block text-base font-black tracking-tight text-primary sm:text-lg">DAYZ DROP</span>
               <span class="block text-[10px] font-semibold uppercase tracking-widest text-subtle">Admin Panel</span>
@@ -43,37 +43,37 @@
       <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <!-- Экран входа администратора -->
         <section id="admin-login-section" class="mx-auto max-w-md">
-          <div class="rounded-3xl border border-slate-400/15 bg-[#161a22]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+          <div class="rounded-3xl border border-white/10 bg-[#171411]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
             <h1 class="font-display text-2xl font-black uppercase tracking-tight text-white">Вход в админку</h1>
             <p class="mt-1.5 text-xs leading-relaxed text-slate-400">Авторизуйтесь под учётной записью администратора Supabase для управления товарами и фото.</p>
 
             <form id="admin-login-form" class="mt-6 space-y-3.5">
               <div>
                 <label for="login-email" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Email администратора</label>
-                <input id="login-email" name="email" type="email" required autocomplete="email" placeholder="admin@dayzdrop.uz" class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+                <input id="login-email" name="email" type="email" required autocomplete="email" placeholder="admin@dayzdrop.uz" class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#12100d]/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
               </div>
               <div>
                 <label for="login-password" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Пароль</label>
-                <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+                <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" class="mt-1 w-full rounded-xl border border-slate-400/20 bg-[#12100d]/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
               </div>
               <button id="login-submit-btn" type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground hover:bg-primary-hover">Войти</button>
             </form>
 
             <!-- Настройка ключей Supabase (если ещё не вписаны в supabase-config.js) -->
-            <details id="cfg-details" class="mt-5 rounded-2xl border border-slate-400/15 bg-[#0e1015]/70 p-3.5">
+            <details id="cfg-details" class="mt-5 rounded-2xl border border-slate-400/15 bg-[#12100d]/70 p-3.5">
               <summary class="cursor-pointer select-none text-xs font-bold uppercase tracking-wider text-slate-300 hover:text-white">Настройки подключения Supabase</summary>
               <div class="mt-3 space-y-2.5">
                 <div>
                   <label for="cfg-url" class="block text-[11px] font-semibold text-slate-400">Project URL</label>
-                  <input id="cfg-url" name="supabaseUrl" type="url" placeholder="https://xxxx.supabase.co" class="mt-1 w-full rounded-lg border border-slate-400/20 bg-[#161a22] px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none" />
+                  <input id="cfg-url" name="supabaseUrl" type="url" placeholder="https://xxxx.supabase.co" class="mt-1 w-full rounded-lg border border-slate-400/20 bg-[#171411] px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none" />
                 </div>
                 <div>
                   <label for="cfg-key" class="block text-[11px] font-semibold text-slate-400">Anon / Publishable Key</label>
-                  <input id="cfg-key" name="supabaseKey" type="text" placeholder="eyJhbGciOi..." class="mt-1 w-full rounded-lg border border-slate-400/20 bg-[#161a22] px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none" />
+                  <input id="cfg-key" name="supabaseKey" type="text" placeholder="eyJhbGciOi..." class="mt-1 w-full rounded-lg border border-slate-400/20 bg-[#171411] px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none" />
                 </div>
                 <div>
                   <label for="cfg-bucket" class="block text-[11px] font-semibold text-slate-400">Storage Bucket</label>
-                  <input id="cfg-bucket" name="supabaseBucket" type="text" value="product-images" class="mt-1 w-full rounded-lg border border-slate-400/20 bg-[#161a22] px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none" />
+                  <input id="cfg-bucket" name="supabaseBucket" type="text" value="product-images" class="mt-1 w-full rounded-lg border border-slate-400/20 bg-[#171411] px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none" />
                 </div>
                 <button id="save-cfg-btn" type="button" class="btn-dynamic w-full rounded-lg border border-slate-400/25 bg-white/[0.06] py-2 text-xs font-bold text-slate-100 hover:bg-white/[0.12]">Сохранить ключи в браузере</button>
               </div>
@@ -82,18 +82,18 @@
         </section>
 
         <!-- Навигация по разделам админ-панели -->
-        <nav id="admin-tabs-bar" class="hidden mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#14171f]/90 p-2 backdrop-blur-xl">
-          <button type="button" data-admin-tab="products" class="admin-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground transition-colors">📦 Товары</button>
-          <button type="button" data-admin-tab="reviews" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">⭐️ Отзывы <span id="admin-reviews-count-badge" class="ml-1 hidden rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">0</span></button>
-          <button type="button" data-admin-tab="find" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">📸 Поиск по фото <span id="admin-find-badge" class="ml-1 hidden rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
-          <button type="button" data-admin-tab="chat" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">💬 Чат <span id="admin-chat-badge" class="ml-1 hidden rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
+        <nav id="admin-tabs-bar" class="hidden mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#171411]/85 p-2 backdrop-blur-xl">
+          <button type="button" data-admin-tab="products" class="admin-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground transition-colors">Товары</button>
+          <button type="button" data-admin-tab="reviews" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Отзывы <span id="admin-reviews-count-badge" class="ml-1 hidden rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">0</span></button>
+          <button type="button" data-admin-tab="find" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Поиск по фото <span id="admin-find-badge" class="ml-1 hidden rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
+          <button type="button" data-admin-tab="chat" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Чат <span id="admin-chat-badge" class="ml-1 hidden rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
         </nav>
 
         <!-- Рабочая область администратора -->
         <section id="admin-workspace" class="hidden grid grid-cols-1 gap-8 lg:grid-cols-12">
           <!-- Форма добавления / редактирования товара -->
           <div class="lg:col-span-5">
-            <div class="rounded-2xl border border-white/10 bg-[#14171f]/90 p-5 backdrop-blur-xl sm:p-6">
+            <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl sm:p-6">
               <div class="flex items-center justify-between gap-2 pb-4 border-b border-white/[0.07]">
                 <h2 id="form-heading" class="font-display text-base font-extrabold tracking-tight text-white">Новый товар</h2>
                 <button id="cancel-edit-btn" type="button" class="hidden rounded-lg px-2.5 py-1 text-xs font-medium text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-white">Отменить</button>
@@ -106,7 +106,7 @@
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div id="prod-category-wrap">
                     <label for="prod-category" class="block text-[11px] font-medium text-slate-400">Категория</label>
-                    <select id="prod-category" name="category" required class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 transition-colors focus:border-white/30 focus:outline-none">
+                    <select id="prod-category" name="category" required class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 transition-colors focus:border-white/30 focus:outline-none">
                       <option value="sneakers">Кроссовки</option>
                       <optgroup label="Одежда">
                         <option value="hoodies">Худи</option>
@@ -127,7 +127,7 @@
                   </div>
                   <div id="prod-brand-wrap">
                     <label for="prod-brand" class="block text-[11px] font-medium text-slate-400">Бренд</label>
-                    <input id="prod-brand" name="brand" type="text" list="brand-suggestions" required maxlength="50" placeholder="Nike, Balenciaga..." class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
+                    <input id="prod-brand" name="brand" type="text" list="brand-suggestions" required maxlength="50" placeholder="Nike, Balenciaga..." class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
                     <datalist id="brand-suggestions">
                       <option value="Nike"></option>
                       <option value="Adidas"></option>
@@ -142,12 +142,19 @@
 
                 <div id="prod-title-wrap">
                   <label for="prod-title" class="block text-[11px] font-medium text-slate-400">Модель</label>
-                  <input id="prod-title" name="title" type="text" required maxlength="100" placeholder="Air Jordan 4 Retro" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
+                  <input id="prod-title" name="title" type="text" required maxlength="100" placeholder="Air Jordan 4 Retro" class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
                 </div>
 
                 <div id="prod-colorway-wrap">
-                  <label for="prod-colorway" class="block text-[11px] font-medium text-slate-400">Цвет</label>
-                  <input id="prod-colorway" name="colorway" type="text" maxlength="80" placeholder="Чёрный, Белый, Графит..." class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
+                  <label for="prod-colorway" class="block text-[11px] font-medium text-slate-400">Цвет <span class="text-slate-600">(через запятую, если несколько)</span></label>
+                  <input id="prod-colorway" name="colorway" type="text" maxlength="120" placeholder="Белый, Серый, Чёрный..." class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
+                  <div id="color-statuses-wrap" class="hidden mt-2 rounded-lg border border-white/[0.08] bg-[#100e0b]/70 p-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-medium text-slate-400">
+                      <span>Наличие по цветам</span>
+                      <span class="text-[10px] text-slate-500">Статус для каждого цвета отдельно</span>
+                    </div>
+                    <div id="color-statuses-list" class="space-y-1.5"></div>
+                  </div>
                 </div>
 
                 <!-- Цена -->
@@ -155,14 +162,14 @@
                   <div>
                     <label for="prod-price" class="block text-[11px] font-medium text-slate-400">Цена</label>
                     <div class="relative mt-1">
-                      <input id="prod-price" name="price" type="number" min="0" step="1000" required placeholder="2 290 000" class="w-full rounded-lg border border-white/10 bg-[#0d1016] py-2 pl-3 pr-11 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
+                      <input id="prod-price" name="price" type="number" min="0" step="1000" required placeholder="2 290 000" class="w-full rounded-lg border border-white/10 bg-[#100e0b] py-2 pl-3 pr-11 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
                       <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-500">сум</span>
                     </div>
                   </div>
                   <div>
                     <label for="prod-old-price" class="block text-[11px] font-medium text-slate-400">Старая цена</label>
                     <div class="relative mt-1">
-                      <input id="prod-old-price" name="oldPrice" type="number" min="0" step="1000" placeholder="Опционально" class="w-full rounded-lg border border-white/10 bg-[#0d1016] py-2 pl-3 pr-11 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
+                      <input id="prod-old-price" name="oldPrice" type="number" min="0" step="1000" placeholder="Опционально" class="w-full rounded-lg border border-white/10 bg-[#100e0b] py-2 pl-3 pr-11 text-sm text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
                       <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-500">сум</span>
                     </div>
                   </div>
@@ -195,7 +202,7 @@
                     </div>
                   </div>
 
-                  <label id="photo-dropzone" for="prod-file-input" class="mt-1.5 flex cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-dashed border-white/15 bg-[#0d1016]/70 px-3.5 py-3 text-center transition-colors hover:border-white/30 hover:bg-[#0d1016]">
+                  <label id="photo-dropzone" for="prod-file-input" class="mt-1.5 flex cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-dashed border-white/15 bg-[#100e0b]/70 px-3.5 py-3 text-center transition-colors hover:border-white/30 hover:bg-[#100e0b]">
                     <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
                     </svg>
@@ -204,16 +211,16 @@
                   </label>
 
                   <div id="url-input-row" class="hidden mt-2 flex gap-1.5">
-                    <input id="prod-image-url" name="imageUrl" type="text" placeholder="Вставьте одну или несколько ссылок через запятую..." class="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0d1016] px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    <input id="prod-image-url" name="imageUrl" type="text" placeholder="Вставьте одну или несколько ссылок через запятую..." class="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#100e0b] px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
                     <button id="add-url-btn" type="button" class="shrink-0 rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:bg-white/[0.12]">Добавить</button>
                   </div>
 
-                  <div id="storage-picker-grid" class="hidden mt-2 grid grid-cols-4 gap-1.5 rounded-lg border border-white/10 bg-[#0d1016] p-2 max-h-40 overflow-y-auto"></div>
+                  <div id="storage-picker-grid" class="hidden mt-2 grid grid-cols-4 gap-1.5 rounded-lg border border-white/10 bg-[#100e0b] p-2 max-h-40 overflow-y-auto"></div>
                   <div id="images-preview-grid" class="hidden mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4"></div>
                 </div>
 
                 <!-- Дополнительные поля (сворачиваемые) -->
-                <details id="prod-extra-details" class="group rounded-lg border border-white/[0.08] bg-[#0d1016]/50">
+                <details id="prod-extra-details" class="group rounded-lg border border-white/[0.08] bg-[#100e0b]/50">
                   <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-medium text-slate-400 transition-colors hover:text-slate-200 [&::-webkit-details-marker]:hidden">
                     <span>Дополнительно <span class="text-slate-600">(материалы, сезон, описание)</span></span>
                     <svg class="h-3.5 w-3.5 text-slate-500 transition-transform duration-200 group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -224,32 +231,32 @@
                     <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div>
                         <label for="prod-material" class="block text-[11px] font-medium text-slate-400">Материалы</label>
-                        <input id="prod-material" name="material" type="text" maxlength="120" placeholder="Кожа, замша..." class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                        <input id="prod-material" name="material" type="text" maxlength="120" placeholder="Кожа, замша..." class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
                       </div>
                       <div>
                         <label for="prod-season" class="block text-[11px] font-medium text-slate-400">Сезон</label>
-                        <input id="prod-season" name="season" type="text" maxlength="60" placeholder="Весна / Осень" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                        <input id="prod-season" name="season" type="text" maxlength="60" placeholder="Весна / Осень" class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
                       </div>
                     </div>
                     <div>
                       <label for="prod-desc" class="block text-[11px] font-medium text-slate-400">Описание</label>
-                      <textarea id="prod-desc" name="description" rows="2" maxlength="400" placeholder="Короткое описание модели..." class="mt-1 w-full resize-none rounded-lg border border-white/10 bg-[#0d1016] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none"></textarea>
+                      <textarea id="prod-desc" name="description" rows="2" maxlength="400" placeholder="Короткое описание модели..." class="mt-1 w-full resize-none rounded-lg border border-white/10 bg-[#100e0b] px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none"></textarea>
                     </div>
                   </div>
                 </details>
 
                 <!-- Статус товара и сохранение -->
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div class="flex items-center gap-2">
+                  <div id="prod-status-wrap" class="flex items-center gap-2">
                     <label for="prod-availability-status" class="text-[11px] font-medium text-slate-400">Статус:</label>
-                    <select id="prod-availability-status" name="availabilityStatus" class="rounded-lg border border-white/15 bg-[#0d1016] px-2.5 py-1.5 text-xs font-bold text-slate-100 focus:border-white/35 focus:outline-none">
+                    <select id="prod-availability-status" name="availabilityStatus" class="rounded-lg border border-white/15 bg-[#100e0b] px-2.5 py-1.5 text-xs font-bold text-slate-100 focus:border-white/35 focus:outline-none">
                       <option value="in_stock">🟢 В наличии</option>
                       <option value="preorder">🟡 Под заказ</option>
                       <option value="out_of_stock">🔴 Нет в наличии</option>
                     </select>
                     <input id="prod-instock" name="inStock" type="checkbox" checked class="sr-only" />
                   </div>
-                  <button id="save-product-btn" type="submit" class="btn-dynamic btn-shine rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Сохранить товар</button>
+                  <button id="save-product-btn" type="submit" class="btn-dynamic btn-shine ml-auto rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Сохранить товар</button>
                 </div>
               </form>
             </div>
@@ -257,7 +264,7 @@
 
           <!-- Список товаров из базы Supabase -->
           <div class="lg:col-span-7">
-            <div class="rounded-2xl border border-slate-400/15 bg-[#161a22]/85 p-5 backdrop-blur-xl sm:p-6">
+            <div class="rounded-2xl border border-slate-400/15 bg-[#171411]/85 p-5 backdrop-blur-xl sm:p-6">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 class="font-display text-lg font-black uppercase tracking-tight text-white">Товары в базе</h2>
@@ -269,8 +276,8 @@
               </div>
 
               <div class="mt-4 flex flex-col gap-2.5 sm:flex-row">
-                <input id="admin-search" name="adminSearch" type="text" placeholder="Поиск по названию или бренду..." class="min-w-0 flex-1 rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
-                <select id="admin-filter-cat" name="adminCat" class="rounded-xl border border-slate-400/20 bg-[#0e1015]/90 px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none">
+                <input id="admin-search" name="adminSearch" type="text" placeholder="Поиск по названию или бренду..." class="min-w-0 flex-1 rounded-xl border border-slate-400/20 bg-[#12100d]/90 px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+                <select id="admin-filter-cat" name="adminCat" class="rounded-xl border border-slate-400/20 bg-[#12100d]/90 px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none">
                   <option value="all">Все категории</option>
                   <option value="sneakers">Кроссовки</option>
                   <option value="clothes">Вся одежда</option>
@@ -297,25 +304,25 @@
         <!-- Раздел: ⭐️ Отзывы клиентов -->
         <section id="admin-reviews-section" class="hidden grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div class="lg:col-span-5">
-            <div class="rounded-2xl border border-white/10 bg-[#14171f]/90 p-5 backdrop-blur-xl sm:p-6">
+            <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl sm:p-6">
               <div class="flex items-center justify-between border-b border-white/[0.07] pb-4">
-                <h2 class="font-display text-base font-extrabold text-white">⭐️ Новый отзыв</h2>
+                <h2 class="font-display text-base font-extrabold text-white">Новый отзыв</h2>
               </div>
               <form id="admin-review-form" class="mt-4 space-y-3.5">
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label for="rev-author" class="block text-[11px] font-medium text-slate-400">Имя / ник клиента</label>
-                    <input id="rev-author" type="text" required maxlength="60" placeholder="@timur или Тимур А." class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    <input id="rev-author" type="text" required maxlength="60" placeholder="@timur или Тимур А." class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
                   </div>
                   <div>
                     <label for="rev-city" class="block text-[11px] font-medium text-slate-400">Город (опц.)</label>
-                    <input id="rev-city" type="text" maxlength="40" placeholder="Ташкент" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    <input id="rev-city" type="text" maxlength="40" placeholder="Ташкент" class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
                   </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                   <div>
                     <label for="rev-rating" class="block text-[11px] font-medium text-slate-400">Оценка</label>
-                    <select id="rev-rating" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 focus:border-white/30 focus:outline-none">
+                    <select id="rev-rating" class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 focus:border-white/30 focus:outline-none">
                       <option value="5">★★★★★ (5)</option>
                       <option value="4">★★★★☆ (4)</option>
                       <option value="3">★★★☆☆ (3)</option>
@@ -325,21 +332,21 @@
                   </div>
                   <div>
                     <label for="rev-date" class="block text-[11px] font-medium text-slate-400">Дата</label>
-                    <input id="rev-date" type="text" maxlength="30" placeholder="23 дек 2026" class="mt-1 w-full rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    <input id="rev-date" type="text" maxlength="30" placeholder="23 дек 2026" class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
                   </div>
                 </div>
                 <div>
                   <label for="rev-text" class="block text-[11px] font-medium text-slate-400">Текст отзыва</label>
-                  <textarea id="rev-text" rows="3" required maxlength="500" placeholder="Текст реального отзыва клиента..." class="mt-1 w-full resize-none rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none"></textarea>
+                  <textarea id="rev-text" rows="3" required maxlength="500" placeholder="Текст реального отзыва клиента..." class="mt-1 w-full resize-none rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none"></textarea>
                 </div>
                 <div>
                   <label class="block text-[11px] font-medium text-slate-400">Фото отзыва (если клиент разрешил)</label>
-                  <label for="rev-photo-input" class="mt-1 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-white/15 bg-[#0d1016]/70 px-3 py-2.5 text-xs text-slate-300 hover:border-white/35">
-                    <span id="rev-upload-status">📸 Загрузить фото</span>
+                  <label for="rev-photo-input" class="mt-1 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-white/15 bg-[#100e0b]/70 px-3 py-2.5 text-xs text-slate-300 hover:border-white/35">
+                    <span id="rev-upload-status">Загрузить фото</span>
                     <input id="rev-photo-input" type="file" accept="image/*" class="sr-only" />
                   </label>
-                  <div id="rev-photo-preview-wrap" class="hidden mt-2 flex items-center gap-2 rounded-lg border border-white/10 bg-[#0d1016] p-2">
-                    <img id="rev-photo-preview" src="" alt="" class="h-12 w-12 rounded object-cover" />
+                  <div id="rev-photo-preview-wrap" class="hidden mt-2 flex items-center gap-2 rounded-lg border border-white/10 bg-[#100e0b] p-2">
+                    <img id="rev-photo-preview" alt="" class="h-12 w-12 rounded object-cover" />
                     <span class="flex-1 truncate text-[11px] text-slate-300">Фото прикреплено</span>
                     <button id="rev-photo-clear" type="button" class="rounded bg-white/10 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/20">✕</button>
                   </div>
@@ -350,7 +357,7 @@
           </div>
 
           <div class="lg:col-span-7">
-            <div class="rounded-2xl border border-slate-400/15 bg-[#161a22]/85 p-5 backdrop-blur-xl sm:p-6">
+            <div class="rounded-2xl border border-slate-400/15 bg-[#171411]/85 p-5 backdrop-blur-xl sm:p-6">
               <div class="flex items-center justify-between">
                 <div>
                   <h2 class="font-display text-lg font-black uppercase tracking-tight text-white">Опубликованные отзывы</h2>
@@ -365,10 +372,10 @@
 
         <!-- Раздел: 📸 DAYZDROP FIND (Поиск по фото) -->
         <section id="admin-find-section" class="hidden space-y-4">
-          <div class="rounded-2xl border border-slate-400/15 bg-[#161a22]/85 p-5 backdrop-blur-xl sm:p-6">
+          <div class="rounded-2xl border border-slate-400/15 bg-[#171411]/85 p-5 backdrop-blur-xl sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 class="font-display text-lg font-black uppercase tracking-tight text-white">📸 Заявки DAYZDROP FIND</h2>
+                <h2 class="font-display text-lg font-black uppercase tracking-tight text-white">Заявки DAYZDROP FIND</h2>
                 <p id="admin-find-count" class="text-xs text-slate-400">Загрузка заявок...</p>
               </div>
               <button id="refresh-find-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Обновить</button>
@@ -379,29 +386,29 @@
 
         <!-- Раздел: 💬 Чат с клиентами -->
         <section id="admin-chat-section" class="hidden grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div class="lg:col-span-4 rounded-2xl border border-white/10 bg-[#14171f]/90 p-4 backdrop-blur-xl flex flex-col max-h-[76dvh]">
+          <div class="lg:col-span-4 rounded-2xl border border-white/10 bg-[#171411]/90 p-4 backdrop-blur-xl flex flex-col max-h-[76dvh]">
             <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-              <h2 class="font-display text-sm font-black uppercase tracking-tight text-white">💬 Диалоги</h2>
+              <h2 class="font-display text-sm font-black uppercase tracking-tight text-white">Диалоги</h2>
               <button id="refresh-chat-btn" type="button" class="rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:bg-white/10">Обновить</button>
             </div>
             <div id="admin-chat-threads" class="mt-3 flex-1 overflow-y-auto space-y-2"></div>
           </div>
 
-          <div class="lg:col-span-8 rounded-2xl border border-white/10 bg-[#14171f]/90 backdrop-blur-xl flex flex-col h-[76dvh] overflow-hidden">
-            <div id="admin-chat-header" class="border-b border-white/10 bg-[#10131a] px-4 py-3 text-xs text-slate-400">Выберите диалог слева</div>
+          <div class="lg:col-span-8 rounded-2xl border border-white/10 bg-[#171411]/90 backdrop-blur-xl flex flex-col h-[76dvh] overflow-hidden">
+            <div id="admin-chat-header" class="border-b border-white/10 bg-[#12100d] px-4 py-3 text-xs text-slate-400">Выберите диалог слева</div>
             <div id="admin-chat-messages" class="flex-1 overflow-y-auto space-y-3 p-4"></div>
-            <form id="admin-chat-reply-form" class="hidden border-t border-white/10 bg-[#10131a] p-3 space-y-2">
+            <form id="admin-chat-reply-form" class="hidden border-t border-white/10 bg-[#12100d] p-3 space-y-2">
               <div id="admin-chat-photo-preview-wrap" class="hidden flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] p-2">
-                <img id="admin-chat-photo-preview" src="" alt="" class="h-10 w-10 rounded object-cover" />
+                <img id="admin-chat-photo-preview" alt="" class="h-10 w-10 rounded object-cover" />
                 <span class="flex-1 truncate text-xs text-slate-300">Фото прикреплено</span>
                 <button id="admin-chat-photo-clear" type="button" class="rounded bg-white/10 px-2 py-0.5 text-[10px] text-slate-200">✕</button>
               </div>
               <div class="flex items-center gap-2">
-                <label for="admin-chat-photo-input" title="Прикрепить фото" class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-300 hover:bg-white/10">
-                  📸
+                <label for="admin-chat-photo-input" title="Прикрепить фото" class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-300 hover:bg-white/10 hover:text-white">
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                   <input id="admin-chat-photo-input" type="file" accept="image/*" class="sr-only" />
                 </label>
-                <input id="admin-chat-input" type="text" maxlength="800" placeholder="Ответить клиенту от имени DAYZDROP..." class="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#191d27] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-white/30 focus:outline-none" />
+                <input id="admin-chat-input" type="text" maxlength="800" placeholder="Ответить клиенту от имени DAYZDROP..." class="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#1d1a16] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-white/30 focus:outline-none" />
                 <button id="admin-chat-send-btn" type="submit" class="btn-dynamic rounded-xl bg-primary px-4 py-2.5 text-xs font-extrabold text-primary-foreground hover:bg-primary-hover">Отправить</button>
               </div>
             </form>
@@ -455,8 +462,9 @@
     let sb = null;
     let allRows = [];
     let currentImages = [];
+    let currentColorStatuses = {};
     let editingItem = null;
-    let schemaCaps = { images: false, image_url: true, colorway: false, old_price: false, material: false, season: false, description: false, availability_status: false };
+    let schemaCaps = { images: false, image_url: true, colorway: false, old_price: false, material: false, season: false, description: false, availability_status: false, color_statuses: false };
     let storageFilesCache = [];
     let storageExactPaths = new Set();
     let storageByFileName = new Map();
@@ -537,9 +545,74 @@
       return list.map(resolveAdminImageUrl);
     }
 
+    function parseColorList(colorway) {
+      return Array.from(new Set(String(colorway || '').split(/[,;/]+/).map((c) => c.trim()).filter(Boolean)));
+    }
+
+    function parseColorStatuses(raw) {
+      let obj = raw;
+      if (typeof obj === 'string') {
+        try { obj = JSON.parse(obj); } catch { obj = {}; }
+      }
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+      const out = {};
+      for (const [k, v] of Object.entries(obj)) {
+        const key = String(k || '').trim();
+        if (key && ['in_stock', 'preorder', 'out_of_stock'].includes(v)) out[key] = v;
+      }
+      return out;
+    }
+
+    function deriveOverallStatusFromColors(colors, statuses, fallback = 'in_stock') {
+      if (!colors.length) return fallback;
+      const vals = colors.map((c) => statuses[c] || fallback);
+      if (vals.includes('in_stock')) return 'in_stock';
+      if (vals.includes('preorder')) return 'preorder';
+      return 'out_of_stock';
+    }
+
+    function renderColorStatusesEditor() {
+      const wrap = $('color-statuses-wrap');
+      const list = $('color-statuses-list');
+      const statusWrap = $('prod-status-wrap');
+      if (!wrap || !list) return;
+      const colors = parseColorList($('prod-colorway')?.value);
+      if (colors.length < 2) {
+        wrap.classList.add('hidden');
+        if (statusWrap) statusWrap.classList.remove('hidden');
+        list.innerHTML = '';
+        return;
+      }
+      const fallback = $('prod-availability-status')?.value || 'in_stock';
+      wrap.classList.remove('hidden');
+      if (statusWrap) statusWrap.classList.add('hidden');
+      list.innerHTML = colors.map((c) => {
+        const st = currentColorStatuses[c] || fallback;
+        currentColorStatuses[c] = st;
+        return `<div class="flex items-center justify-between gap-2 rounded-md border border-white/[0.06] bg-[#171411] px-2.5 py-1.5">
+          <span class="truncate text-xs font-semibold text-slate-200">${esc(c)}</span>
+          <select data-color-status="${esc(c)}" class="rounded-md border border-white/15 bg-[#100e0b] px-2 py-1 text-[11px] font-bold text-slate-100 focus:border-white/35 focus:outline-none">
+            <option value="in_stock" ${st === 'in_stock' ? 'selected' : ''}>🟢 В наличии</option>
+            <option value="preorder" ${st === 'preorder' ? 'selected' : ''}>🟡 Под заказ</option>
+            <option value="out_of_stock" ${st === 'out_of_stock' ? 'selected' : ''}>🔴 Нет в наличии</option>
+          </select>
+        </div>`;
+      }).join('');
+    }
+
+    function getCleanColorStatuses(colorway, fallback) {
+      const colors = parseColorList(colorway);
+      if (colors.length < 2) return {};
+      const out = {};
+      colors.forEach((c) => {
+        out[c] = ['in_stock', 'preorder', 'out_of_stock'].includes(currentColorStatuses[c]) ? currentColorStatuses[c] : fallback;
+      });
+      return out;
+    }
+
     async function detectSchema() {
       if (!sb) return;
-      const checks = ['images', 'image_url', 'colorway', 'old_price', 'material', 'season', 'description', 'availability_status'];
+      const checks = ['images', 'image_url', 'colorway', 'old_price', 'material', 'season', 'description', 'availability_status', 'color_statuses'];
       await Promise.all(checks.map(async (col) => {
         const { error } = await sb.from('products').select(col).limit(0);
         schemaCaps[col] = !error;
@@ -557,6 +630,7 @@
         in_stock: raw.in_stock,
       };
       if (schemaCaps.availability_status) out.availability_status = raw.availability_status || (raw.in_stock ? 'in_stock' : 'out_of_stock');
+      if (schemaCaps.color_statuses) out.color_statuses = raw.color_statuses || {};
       if (schemaCaps.images) out.images = imgs;
       if (schemaCaps.image_url) out.image_url = schemaCaps.images ? (imgs[0] || '') : (imgs.length > 1 ? JSON.stringify(imgs) : (imgs[0] || ''));
       if (schemaCaps.colorway) out.colorway = raw.colorway || '';
@@ -624,7 +698,7 @@
         const checked = defaultSelected.includes(String(sz));
         return `<label class="cursor-pointer select-none">
           <input type="checkbox" name="prodSize" value="${esc(sz)}" ${checked ? 'checked' : ''} class="peer sr-only" />
-          <span class="flex w-full items-center justify-center rounded-lg border border-white/10 bg-[#0d1016] px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition-all hover:border-white/25 hover:text-slate-200 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">${esc(sz)}</span>
+          <span class="flex w-full items-center justify-center rounded-lg border border-white/10 bg-[#100e0b] px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition-all hover:border-white/25 hover:text-slate-200 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground">${esc(sz)}</span>
         </label>`;
       }).join('');
     }
@@ -661,7 +735,7 @@
         return;
       }
       const itemsHtml = currentImages.map((url, idx) => `
-        <div class="group relative flex flex-col overflow-hidden rounded-lg border ${idx === 0 ? 'border-primary ring-1 ring-primary' : 'border-white/10'} bg-[#0d1016]">
+        <div class="group relative flex flex-col overflow-hidden rounded-lg border ${idx === 0 ? 'border-primary ring-1 ring-primary' : 'border-white/10'} bg-[#100e0b]">
           <div class="relative aspect-square w-full overflow-hidden">
             <img src="${esc(url)}" alt="Фото ${idx + 1}" decoding="async" class="h-full w-full object-contain p-1" />
             <span class="pointer-events-none absolute left-1 top-1 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold ${idx === 0 ? 'text-primary' : 'text-slate-300'}">${idx === 0 ? 'Главное' : `#${idx + 1}`}</span>
@@ -677,7 +751,7 @@
         </div>
       `).join('');
       const addMoreHtml = `
-        <button type="button" data-img-add-more class="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/15 bg-[#0d1016]/60 p-2 text-center text-[10px] font-semibold text-slate-400 transition-colors hover:border-white/35 hover:bg-white/[0.04] hover:text-white">
+        <button type="button" data-img-add-more class="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/15 bg-[#100e0b]/60 p-2 text-center text-[10px] font-semibold text-slate-400 transition-colors hover:border-white/35 hover:bg-white/[0.04] hover:text-white">
           <span class="text-base leading-none">+</span>
           <span>Ещё фото</span>
         </button>`;
@@ -740,7 +814,9 @@
       $('url-input-row').classList.add('hidden');
       $('storage-picker-grid').classList.add('hidden');
       currentImages = [];
+      currentColorStatuses = {};
       renderImagePreviews();
+      renderColorStatusesEditor();
       syncCategoryFields($('prod-category').value);
       renderSizeCheckboxes($('prod-category').value);
       renderProductsList();
@@ -773,7 +849,7 @@
       $('admin-count').textContent = `Всего в базе: ${allRows.length} • Показано: ${filtered.length}`;
       const list = $('admin-products-list');
       if (!filtered.length) {
-        list.innerHTML = `<div class="rounded-xl border border-slate-400/15 bg-[#0e1015]/60 p-8 text-center text-xs text-slate-400">Товары не найдены. Добавьте первый товар слева.</div>`;
+        list.innerHTML = `<div class="rounded-xl border border-slate-400/15 bg-[#12100d]/60 p-8 text-center text-xs text-slate-400">Товары не найдены. Добавьте первый товар слева.</div>`;
         return;
       }
       list.innerHTML = filtered.map((item) => {
@@ -781,9 +857,16 @@
         const thumb = imgs[0] || '';
         const sizes = parseSizes(item).join(', ');
         const isEditing = editingItem && String(editingItem.id) === String(item.id);
-        return `<div class="flex flex-col gap-3 rounded-xl border ${isEditing ? 'border-primary/70 bg-white/[0.06]' : 'border-slate-400/15 bg-[#0e1015]/75'} p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        const itemColors = parseColorList(item.colorway);
+        const itemColorSt = parseColorStatuses(item.color_statuses);
+        const outColors = itemColors.filter((c) => itemColorSt[c] === 'out_of_stock');
+        const preorderColors = itemColors.filter((c) => itemColorSt[c] === 'preorder');
+        const effectiveStatus = itemColors.length >= 2 && Object.keys(itemColorSt).length
+          ? deriveOverallStatusFromColors(itemColors, itemColorSt, item.availability_status || (item.in_stock === false ? 'out_of_stock' : 'in_stock'))
+          : (item.availability_status || (item.in_stock === false ? 'out_of_stock' : 'in_stock'));
+        return `<div class="flex flex-col gap-3 rounded-xl border ${isEditing ? 'border-primary/70 bg-white/[0.06]' : 'border-slate-400/15 bg-[#12100d]/75'} p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex min-w-0 items-center gap-3">
-            <div class="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-400/15 bg-[#161a22] p-1">
+            <div class="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-400/15 bg-[#171411] p-1">
               ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" decoding="async" class="h-full w-full object-contain" />` : `<span class="text-[10px] text-slate-500">Нет фото</span>`}
               ${imgs.length > 1 ? `<span class="absolute bottom-0.5 right-0.5 rounded bg-black/80 px-1 py-0.5 text-[9px] font-bold leading-none text-slate-200">${imgs.length} фото</span>` : ''}
             </div>
@@ -792,11 +875,13 @@
                 ${item.brand
                   ? `<span>${esc(item.brand)}</span><span>•</span><span>${esc(CATEGORY_NAMES[item.category] || item.category)}</span>`
                   : `<span>${esc(CATEGORY_NAMES[item.category] || item.category)}</span>`}
-                ${(item.availability_status === 'preorder')
+                ${effectiveStatus === 'preorder'
                   ? `<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-300">🟡 Под заказ</span>`
-                  : (item.availability_status === 'out_of_stock' || item.in_stock === false)
+                  : effectiveStatus === 'out_of_stock'
                     ? `<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-300">🔴 Нет в наличии</span>`
                     : `<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-300">🟢 В наличии</span>`}
+                ${outColors.length && effectiveStatus !== 'out_of_stock' ? `<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-300">Нет: ${esc(outColors.join(', '))}</span>` : ''}
+                ${preorderColors.length && effectiveStatus === 'in_stock' ? `<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-300">Под заказ: ${esc(preorderColors.join(', '))}</span>` : ''}
               </div>
               <p class="truncate text-sm font-extrabold text-white">${esc(item.title)}</p>
               <p class="text-xs font-bold text-slate-200">${fmtPrice(item.price)} <span class="font-normal text-slate-400">• Размеры: ${esc(sizes || '—')}${item.colorway ? ` • Цвет: ${esc(item.colorway)}` : ''}</span></p>
@@ -832,6 +917,8 @@
         const itemStatus = item.availability_status || (item.in_stock === false ? 'out_of_stock' : 'in_stock');
         if ($('prod-availability-status')) $('prod-availability-status').value = itemStatus;
         $('prod-instock').checked = itemStatus !== 'out_of_stock';
+        currentColorStatuses = parseColorStatuses(item.color_statuses);
+        renderColorStatusesEditor();
         currentImages = parseImages(item);
         renderImagePreviews();
         syncCategoryFields(cat, true);
@@ -847,12 +934,33 @@
       if (toggleBtn) {
         const item = allRows.find((r) => String(r.id) === String(toggleBtn.dataset.toggleId));
         if (!item) return;
-        const curStatus = item.availability_status || (item.in_stock === false ? 'out_of_stock' : 'in_stock');
-        const nextStatus = curStatus === 'in_stock' ? 'preorder' : (curStatus === 'preorder' ? 'out_of_stock' : 'in_stock');
+        const itemColors = parseColorList(item.colorway);
+        const itemColorSt = parseColorStatuses(item.color_statuses);
+        const fallbackSt = item.availability_status || (item.in_stock === false ? 'out_of_stock' : 'in_stock');
+        const curStatus = itemColors.length >= 2 && Object.keys(itemColorSt).length
+          ? deriveOverallStatusFromColors(itemColors, itemColorSt, fallbackSt)
+          : fallbackSt;
+        const nextStatus = schemaCaps.availability_status
+          ? (curStatus === 'in_stock' ? 'preorder' : (curStatus === 'preorder' ? 'out_of_stock' : 'in_stock'))
+          : (curStatus === 'out_of_stock' ? 'in_stock' : 'out_of_stock');
         const upd = { in_stock: nextStatus !== 'out_of_stock' };
         if (schemaCaps.availability_status) upd.availability_status = nextStatus;
+        let resetMap = null;
+        if (schemaCaps.color_statuses && itemColors.length >= 2 && Object.keys(itemColorSt).length) {
+          resetMap = {};
+          itemColors.forEach((c) => { resetMap[c] = nextStatus; });
+          upd.color_statuses = resetMap;
+        }
         const { error } = await sb.from('products').update(upd).eq('id', item.id);
         if (error) return showToast('Ошибка: ' + error.message);
+        if (String($('prod-id').value) === String(item.id)) {
+          if ($('prod-availability-status')) $('prod-availability-status').value = nextStatus;
+          $('prod-instock').checked = nextStatus !== 'out_of_stock';
+          if (resetMap) {
+            currentColorStatuses = { ...resetMap };
+            renderColorStatusesEditor();
+          }
+        }
         clearStorefrontCache();
         showToast(nextStatus === 'in_stock' ? 'Статус: 🟢 В наличии' : (nextStatus === 'preorder' ? 'Статус: 🟡 Под заказ' : 'Статус: 🔴 Нет в наличии'));
         fetchProducts();
@@ -861,8 +969,10 @@
       const delBtn = e.target.closest('[data-del-id]');
       if (delBtn) {
         if (!confirm('Удалить этот товар из базы?')) return;
-        const { error } = await sb.from('products').delete().eq('id', delBtn.dataset.delId);
+        const delId = delBtn.dataset.delId;
+        const { error } = await sb.from('products').delete().eq('id', delId);
         if (error) return showToast('Ошибка удаления: ' + error.message);
+        if (String($('prod-id').value) === String(delId)) resetProductForm();
         clearStorefrontCache();
         showToast('Товар удалён');
         fetchProducts();
@@ -921,7 +1031,7 @@
         adminPollTimer = setInterval(() => {
           fetchAdminFindRequests(true);
           fetchAdminChatThreads(true);
-          if (activeAdminTab === 'chat' && selectedThreadId) fetchAdminChatMessages(selectedThreadId);
+          if (activeAdminTab === 'chat' && selectedThreadId) fetchAdminChatMessages(selectedThreadId, false);
         }, 5000);
       } else {
         $('admin-workspace').classList.add('hidden');
@@ -947,13 +1057,20 @@
     $('admin-login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!initSupabaseClient()) return showToast('Сначала укажите Project URL и Anon Key');
-      const { error } = await sb.auth.signInWithPassword({
-        email: $('login-email').value.trim(),
-        password: $('login-password').value,
-      });
-      if (error) return showToast('Ошибка входа: ' + error.message);
-      showToast('Добро пожаловать в админ-панель');
-      syncSessionUI();
+      const btn = $('login-submit-btn');
+      const prevText = btn ? btn.textContent : 'Войти';
+      if (btn) { btn.disabled = true; btn.textContent = 'Вход...'; }
+      try {
+        const { error } = await sb.auth.signInWithPassword({
+          email: $('login-email').value.trim(),
+          password: $('login-password').value,
+        });
+        if (error) return showToast('Ошибка входа: ' + error.message);
+        showToast('Добро пожаловать в админ-панель');
+        syncSessionUI();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prevText; }
+      }
     });
 
     $('admin-logout-btn').addEventListener('click', async () => {
@@ -968,6 +1085,19 @@
       const newPreset = SIZE_PRESETS[e.target.value] || SIZE_PRESETS.sneakers;
       const kept = prevSelected.filter((s) => newPreset.includes(s));
       renderSizeCheckboxes(e.target.value, kept.length ? kept : null);
+    });
+    $('prod-colorway').addEventListener('input', renderColorStatusesEditor);
+    $('color-statuses-list').addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-color-status]');
+      if (!sel) return;
+      currentColorStatuses[sel.dataset.colorStatus] = sel.value;
+      const colors = parseColorList($('prod-colorway').value);
+      const overall = deriveOverallStatusFromColors(colors, currentColorStatuses, $('prod-availability-status')?.value || 'in_stock');
+      if ($('prod-availability-status')) $('prod-availability-status').value = overall;
+      $('prod-instock').checked = overall !== 'out_of_stock';
+    });
+    $('prod-availability-status').addEventListener('change', (e) => {
+      $('prod-instock').checked = e.target.value !== 'out_of_stock';
     });
     $('sizes-select-all').addEventListener('click', () => document.querySelectorAll('input[name="prodSize"]').forEach((c) => { c.checked = true; }));
     $('sizes-clear-all').addEventListener('click', () => document.querySelectorAll('input[name="prodSize"]').forEach((c) => { c.checked = false; }));
@@ -1020,7 +1150,7 @@
       </div>`;
       const itemsHtml = visible.map((u) => {
         const picked = currentImages.includes(u.url);
-        return `<button type="button" data-pick-url="${esc(u.url)}" title="${esc(u.path)}" class="relative aspect-square overflow-hidden rounded-lg border ${picked ? 'border-primary ring-1 ring-primary' : 'border-slate-400/20'} bg-[#161a22] p-1 hover:border-primary"><img src="${esc(u.url)}" alt="${esc(u.name)}" loading="lazy" decoding="async" class="h-full w-full object-contain" /><span data-pick-check class="${picked ? '' : 'hidden '}absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground">✓</span></button>`;
+        return `<button type="button" data-pick-url="${esc(u.url)}" title="${esc(u.path)}" class="relative aspect-square overflow-hidden rounded-lg border ${picked ? 'border-primary ring-1 ring-primary' : 'border-slate-400/20'} bg-[#171411] p-1 hover:border-primary"><img src="${esc(u.url)}" alt="${esc(u.name)}" loading="lazy" decoding="async" class="h-full w-full object-contain" /><span data-pick-check class="${picked ? '' : 'hidden '}absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground">✓</span></button>`;
       }).join('');
       box.innerHTML = tabsHtml + itemsHtml;
     }
@@ -1055,10 +1185,24 @@
       renderImagePreviews();
     });
 
+    const MAX_ADMIN_UPLOAD_BYTES = 10 * 1024 * 1024;
+    function validateAdminImage(file) {
+      if (!file) return 'Файл не выбран';
+      if (!file.type || !file.type.startsWith('image/')) return `Файл ${file.name} не является изображением`;
+      if (file.size > MAX_ADMIN_UPLOAD_BYTES) return `Файл ${file.name} превышает 10 МБ`;
+      return '';
+    }
+
     // Загрузка выбранных или перетащенных фото в Supabase Storage (параллельно)
     async function uploadImageFiles(files) {
-      const imageFiles = files.filter((f) => f.type.startsWith('image/'));
-      if (!imageFiles.length || !sb) return;
+      if (!sb || !files.length) return;
+      const imageFiles = [];
+      for (const f of files) {
+        const err = validateAdminImage(f);
+        if (err) showToast(err);
+        else imageFiles.push(f);
+      }
+      if (!imageFiles.length) return;
       const bucket = getConfig().bucket;
       $('upload-status').textContent = `Загрузка (${imageFiles.length})...`;
       const uploaded = await Promise.all(imageFiles.map(async (file) => {
@@ -1115,17 +1259,28 @@
         return showToast('Укажите корректную старую цену');
       }
       const category = $('prod-category').value;
+      const brandVal = $('prod-brand').value.trim();
+      const titleInputVal = $('prod-title').value.trim();
+      if (category === 'sneakers' && (!brandVal || !titleInputVal)) {
+        return showToast('Укажите бренд и название модели');
+      }
       const resolvedTitle = category === 'sneakers'
-        ? $('prod-title').value.trim()
+        ? titleInputVal
         : (editingItem && editingItem.category === category && editingItem.title
             ? editingItem.title
             : (CATEGORY_NAMES[category] || category));
-      const availabilityStatus = $('prod-availability-status')?.value || 'in_stock';
+      const colorwayVal = $('prod-colorway').value.trim();
+      const baseAvailabilityStatus = $('prod-availability-status')?.value || 'in_stock';
+      const colorStatusesObj = getCleanColorStatuses(colorwayVal, baseAvailabilityStatus);
+      const colorsArr = parseColorList(colorwayVal);
+      const availabilityStatus = colorsArr.length >= 2
+        ? deriveOverallStatusFromColors(colorsArr, colorStatusesObj, baseAvailabilityStatus)
+        : baseAvailabilityStatus;
       const rawData = {
         category,
-        brand: $('prod-brand').value.trim(),
+        brand: brandVal,
         title: resolvedTitle,
-        colorway: $('prod-colorway').value.trim(),
+        colorway: colorwayVal,
         price: priceNum,
         old_price: oldPriceNum,
         sizes,
@@ -1134,6 +1289,7 @@
         season: $('prod-season').value.trim(),
         description: $('prod-desc').value.trim(),
         availability_status: availabilityStatus,
+        color_statuses: colorStatusesObj,
         in_stock: availabilityStatus !== 'out_of_stock',
       };
       const skipped = [];
@@ -1180,6 +1336,8 @@
     // =========================================================================
     async function uploadToDayzUploads(file, folder) {
       if (!sb || !file) return '';
+      const vErr = validateAdminImage(file);
+      if (vErr) throw new Error(vErr);
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
       const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const { error } = await sb.storage.from('dayz-uploads').upload(path, file, { upsert: false, contentType: file.type });
@@ -1205,19 +1363,24 @@
       } catch (err) {
         showToast('Ошибка загрузки: ' + err.message);
       } finally {
-        $('rev-upload-status').textContent = '📸 Загрузить фото';
+        $('rev-upload-status').textContent = 'Загрузить фото';
         e.target.value = '';
       }
     });
     $('rev-photo-clear').addEventListener('click', () => {
       pendingReviewPhotoUrl = '';
+      $('rev-photo-preview').removeAttribute('src');
       $('rev-photo-preview-wrap').classList.add('hidden');
     });
 
     async function fetchAdminReviews() {
       if (!sb) return;
       const { data, error } = await sb.from('reviews').select('*').order('created_at', { ascending: false });
-      if (error) return;
+      if (error) {
+        $('admin-reviews-count').textContent = 'Ошибка загрузки отзывов';
+        showToast('Ошибка загрузки отзывов: ' + error.message);
+        return;
+      }
       adminReviews = data || [];
       const badge = $('admin-reviews-count-badge');
       if (badge) {
@@ -1227,11 +1390,11 @@
       $('admin-reviews-count').textContent = `Всего отзывов в базе: ${adminReviews.length}`;
       const list = $('admin-reviews-list');
       if (!adminReviews.length) {
-        list.innerHTML = '<div class="rounded-xl border border-white/10 bg-[#0e1015]/60 p-8 text-center text-xs text-slate-400">Отзывов пока нет. Добавьте первый реальный отзыв слева.</div>';
+        list.innerHTML = '<div class="rounded-xl border border-white/10 bg-[#12100d]/60 p-8 text-center text-xs text-slate-400">Отзывов пока нет. Добавьте первый реальный отзыв слева.</div>';
         return;
       }
       list.innerHTML = adminReviews.map((r) => `
-        <div class="flex flex-col gap-3 rounded-xl border border-slate-400/15 bg-[#0e1015]/75 p-3.5 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex flex-col gap-3 rounded-xl border border-slate-400/15 bg-[#12100d]/75 p-3.5 sm:flex-row sm:items-start sm:justify-between">
           <div class="flex min-w-0 gap-3">
             ${r.photo_url ? `<img src="${esc(r.photo_url)}" alt="" class="h-16 w-16 shrink-0 rounded-lg border border-white/10 object-cover" />` : ''}
             <div class="min-w-0">
@@ -1268,6 +1431,7 @@
         if (error) throw error;
         e.target.reset();
         pendingReviewPhotoUrl = '';
+        $('rev-photo-preview').removeAttribute('src');
         $('rev-photo-preview-wrap').classList.add('hidden');
         showToast('Отзыв опубликован на витрине!');
         fetchAdminReviews();
@@ -1293,6 +1457,7 @@
     // 📸 РАЗДЕЛ DAYZDROP FIND — ПОИСК ПО ФОТО
     // =========================================================================
     let adminFindRequests = [];
+    let adminFindLastSig = null;
     const FIND_ST_MAP = {
       new: { label: 'Новый', cls: 'bg-sky-500/20 text-sky-300' },
       searching: { label: 'Ищем другой вариант', cls: 'bg-amber-500/20 text-amber-300' },
@@ -1304,7 +1469,13 @@
     async function fetchAdminFindRequests(silent = false) {
       if (!sb) return;
       const { data, error } = await sb.from('find_requests').select('*').order('created_at', { ascending: false });
-      if (error) return;
+      if (error) {
+        if (!silent) {
+          $('admin-find-count').textContent = 'Ошибка загрузки заявок';
+          showToast('Ошибка загрузки заявок: ' + error.message);
+        }
+        return;
+      }
       adminFindRequests = data || [];
       const pendingCount = adminFindRequests.filter((r) => r.status === 'new' || r.status === 'searching').length;
       const badge = $('admin-find-badge');
@@ -1315,14 +1486,23 @@
       if (silent && activeAdminTab !== 'find') return;
       $('admin-find-count').textContent = `Всего заявок: ${adminFindRequests.length} • Ожидают ответа: ${pendingCount}`;
       const list = $('admin-find-list');
+      const sig = JSON.stringify(adminFindRequests.map((r) => [r.id, r.status, r.updated_at, r.offer]));
+      if (silent) {
+        if (sig === adminFindLastSig) return;
+        const activeEl = document.activeElement;
+        if (activeEl && list.contains(activeEl) && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName)) {
+          return;
+        }
+      }
+      adminFindLastSig = sig;
       if (!adminFindRequests.length) {
-        list.innerHTML = '<div class="rounded-xl border border-white/10 bg-[#0e1015]/60 p-8 text-center text-xs text-slate-400">Пока нет заявок на поиск по фото.</div>';
+        list.innerHTML = '<div class="rounded-xl border border-white/10 bg-[#12100d]/60 p-8 text-center text-xs text-slate-400">Пока нет заявок на поиск по фото.</div>';
         return;
       }
       list.innerHTML = adminFindRequests.map((req) => {
         const st = FIND_ST_MAP[req.status] || FIND_ST_MAP.new;
         const off = req.offer || {};
-        return `<div class="rounded-2xl border border-white/10 bg-[#0e1015]/80 p-4 space-y-4">
+        return `<div class="rounded-2xl border border-white/10 bg-[#12100d]/80 p-4 space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex gap-3 min-w-0">
               <a href="${esc(req.photo_url)}" target="_blank" rel="noopener noreferrer" class="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-black/40">
@@ -1338,28 +1518,28 @@
                 <p class="text-slate-300">${esc(req.comment || 'Без комментария')}</p>
               </div>
             </div>
-            <button type="button" data-open-client-chat="${esc(req.client_id)}" class="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/15">💬 Открыть чат</button>
+            <button type="button" data-open-client-chat="${esc(req.client_id)}" class="rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/15">Открыть чат</button>
           </div>
 
-          <form data-offer-form="${esc(req.id)}" data-client-id="${esc(req.client_id)}" data-req-code="${esc(req.request_code)}" class="rounded-xl border border-white/10 bg-[#151923] p-3.5 space-y-3">
+          <form data-offer-form="${esc(req.id)}" data-client-id="${esc(req.client_id)}" data-req-code="${esc(req.request_code)}" class="rounded-xl border border-white/10 bg-[#1b1814] p-3.5 space-y-3">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Отправить найденный вариант клиенту</p>
             <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <input name="title" type="text" required value="${esc(off.title || '')}" placeholder="Название (Carhartt Jacket)" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
-              <input name="brand" type="text" required value="${esc(off.brand || '')}" placeholder="Бренд (Carhartt)" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
-              <input name="price" type="number" min="0" step="1000" required value="${esc(off.price || '')}" placeholder="Цена (349000)" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+              <input name="title" type="text" required value="${esc(off.title || '')}" placeholder="Название (Carhartt Jacket)" class="rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+              <input name="brand" type="text" required value="${esc(off.brand || '')}" placeholder="Бренд (Carhartt)" class="rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+              <input name="price" type="number" min="0" step="1000" required value="${esc(off.price || '')}" placeholder="Цена (349000)" class="rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
             </div>
             <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <select name="status" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 focus:border-white/30 focus:outline-none">
+              <select name="status" class="rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-xs text-slate-100 focus:border-white/30 focus:outline-none">
                 <option value="preorder" ${off.status !== 'in_stock' ? 'selected' : ''}>🟡 Под заказ</option>
                 <option value="in_stock" ${off.status === 'in_stock' ? 'selected' : ''}>🟢 В наличии</option>
               </select>
-              <input name="sizes" type="text" required value="${esc(Array.isArray(off.sizes) ? off.sizes.join(' / ') : (off.sizes || ''))}" placeholder="Размеры (M / L / XL)" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
-              <input name="color" type="text" value="${esc(off.color || '')}" placeholder="Цвет (Black)" class="rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+              <input name="sizes" type="text" required value="${esc(Array.isArray(off.sizes) ? off.sizes.join(' / ') : (off.sizes || ''))}" placeholder="Размеры (M / L / XL)" class="rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+              <input name="color" type="text" value="${esc(off.color || '')}" placeholder="Цвет (Black)" class="rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
             </div>
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <input name="image_url" type="url" value="${esc(off.image_url || '')}" placeholder="Ссылка на фото товара или загрузите файл →" class="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0d1016] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+              <input name="image_url" type="url" value="${esc(off.image_url || '')}" placeholder="Ссылка на фото товара или загрузите файл →" class="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
               <label class="cursor-pointer rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2 text-center text-xs font-semibold text-slate-200 hover:bg-white/15">
-                📸 Фото
+                Фото
                 <input type="file" accept="image/*" data-offer-file class="sr-only" />
               </label>
               <button type="submit" class="btn-dynamic btn-shine rounded-lg bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground hover:bg-primary-hover">Отправить клиенту</button>
@@ -1414,21 +1594,24 @@
         if (upErr) throw upErr;
 
         // Находим или создаём чат-тред клиента и отправляем оффер прямо в чат
+        const reqObj = adminFindRequests.find((r) => String(r.id) === String(reqId));
         let { data: threads } = await sb.from('chat_threads').select('*').eq('client_id', clientId).limit(1);
         let thread = threads?.[0];
         if (!thread) {
-          const { data: created } = await sb.from('chat_threads').insert([{
+          const { data: created, error: createErr } = await sb.from('chat_threads').insert([{
             client_id: clientId,
-            client_name: 'Клиент',
+            client_name: reqObj?.client_name || 'Клиент',
+            client_contact: reqObj?.client_contact || '',
             topic: 'Поиск по фото',
             last_message: `Найден вариант по #${reqCode}`,
             last_message_at: new Date().toISOString(),
             unread_client: 1,
           }]).select();
+          if (createErr) throw createErr;
           thread = created?.[0];
         }
         if (thread) {
-          await sb.from('chat_messages').insert([{
+          const { error: msgErr } = await sb.from('chat_messages').insert([{
             thread_id: thread.id,
             sender: 'manager',
             message_type: 'offer',
@@ -1436,12 +1619,15 @@
             image_url: '',
             payload: offer,
           }]);
-          await sb.from('chat_threads').update({
+          if (msgErr) throw msgErr;
+          const { error: thrErr } = await sb.from('chat_threads').update({
             last_message: `Вариант по #${reqCode}: ${offer.title}`,
             last_message_at: new Date().toISOString(),
             unread_client: (Number(thread.unread_client) || 0) + 1,
           }).eq('id', thread.id);
+          if (thrErr) throw thrErr;
         }
+        adminFindLastSig = null;
         showToast(`Вариант по #${reqCode} отправлен клиенту!`);
         fetchAdminFindRequests();
         fetchAdminChatThreads(true);
@@ -1467,13 +1653,18 @@
     // 💬 РАЗДЕЛ ЧАТА В АДМИНКЕ
     // =========================================================================
     let adminChatThreads = [];
+    let adminChatThreadsSig = null;
+    let adminChatMsgsSig = null;
     let selectedThreadId = null;
     let adminChatPhotoUrl = '';
 
     async function fetchAdminChatThreads(silent = false) {
       if (!sb) return;
       const { data, error } = await sb.from('chat_threads').select('*').order('last_message_at', { ascending: false });
-      if (error) return;
+      if (error) {
+        if (!silent) showToast('Ошибка загрузки диалогов: ' + error.message);
+        return;
+      }
       adminChatThreads = data || [];
       const unreadTotal = adminChatThreads.reduce((s, t) => s + (Number(t.unread_admin) || 0), 0);
       const badge = $('admin-chat-badge');
@@ -1482,6 +1673,9 @@
         badge.classList.toggle('hidden', unreadTotal === 0);
       }
       if (silent && activeAdminTab !== 'chat') return;
+      const sig = JSON.stringify([selectedThreadId, adminChatThreads.map((t) => [t.id, t.unread_admin, t.last_message, t.last_message_at, t.topic, t.client_name])]);
+      if (silent && sig === adminChatThreadsSig) return;
+      adminChatThreadsSig = sig;
       const box = $('admin-chat-threads');
       if (!adminChatThreads.length) {
         box.innerHTML = '<div class="py-8 text-center text-xs text-slate-500">Диалогов пока нет.</div>';
@@ -1489,7 +1683,7 @@
       }
       box.innerHTML = adminChatThreads.map((t) => {
         const active = t.id === selectedThreadId;
-        return `<button type="button" data-thread-id="${esc(t.id)}" class="w-full rounded-xl border p-3 text-left transition-colors ${active ? 'border-primary/70 bg-white/[0.08]' : 'border-white/10 bg-[#0e1015]/70 hover:bg-white/[0.04]'}">
+        return `<button type="button" data-thread-id="${esc(t.id)}" class="w-full rounded-xl border p-3 text-left transition-colors ${active ? 'border-primary/70 bg-white/[0.08]' : 'border-white/10 bg-[#12100d]/70 hover:bg-white/[0.04]'}">
           <div class="flex items-center justify-between gap-2">
             <span class="truncate text-xs font-extrabold text-white">${esc(t.client_name || 'Клиент')}</span>
             ${t.unread_admin > 0 ? `<span class="rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">${t.unread_admin}</span>` : ''}
@@ -1505,6 +1699,7 @@
 
     async function selectAdminChatThread(threadId) {
       selectedThreadId = threadId;
+      adminChatMsgsSig = null;
       const thread = adminChatThreads.find((t) => t.id === threadId);
       $('admin-chat-reply-form').classList.remove('hidden');
       $('admin-chat-header').innerHTML = thread
@@ -1515,15 +1710,26 @@
         thread.unread_admin = 0;
       }
       await fetchAdminChatThreads();
-      await fetchAdminChatMessages(threadId);
+      await fetchAdminChatMessages(threadId, true);
     }
 
-    async function fetchAdminChatMessages(threadId) {
+    async function fetchAdminChatMessages(threadId, forceScroll = true) {
       if (!sb || !threadId) return;
       const { data, error } = await sb.from('chat_messages').select('*').eq('thread_id', threadId).order('created_at', { ascending: true });
       if (error) return;
+      if (threadId !== selectedThreadId) return;
       const box = $('admin-chat-messages');
       const msgs = data || [];
+      const sig = `${threadId}|` + msgs.map((m) => `${m.id}:${m.created_at}:${m.body}:${m.image_url}`).join('|');
+      const thread = adminChatThreads.find((t) => t.id === threadId);
+      if (thread && thread.unread_admin > 0) {
+        await sb.from('chat_threads').update({ unread_admin: 0 }).eq('id', threadId);
+        thread.unread_admin = 0;
+        fetchAdminChatThreads(true);
+      }
+      if (sig === adminChatMsgsSig) return;
+      adminChatMsgsSig = sig;
+      const wasAtBottom = forceScroll || (box.scrollHeight - box.scrollTop - box.clientHeight < 90);
       if (!msgs.length) {
         box.innerHTML = '<div class="py-10 text-center text-xs text-slate-500">В этом диалоге пока нет сообщений.</div>';
         return;
@@ -1533,7 +1739,7 @@
         const off = m.message_type === 'offer' && m.payload ? m.payload : null;
         return `<div class="flex flex-col ${isMgr ? 'items-end' : 'items-start'}">
           <span class="mb-0.5 text-[10px] font-bold text-slate-500">${isMgr ? 'DAYZDROP (Вы)' : 'Клиент'}</span>
-          <div class="max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${isMgr ? 'rounded-br-sm bg-primary text-primary-foreground font-medium' : 'rounded-bl-sm border border-white/10 bg-[#1c202c] text-slate-100'}">
+          <div class="max-w-[80%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${isMgr ? 'rounded-br-sm bg-primary text-primary-foreground font-medium' : 'rounded-bl-sm border border-white/10 bg-[#1f1c18] text-slate-100'}">
             ${m.body ? `<p class="whitespace-pre-wrap break-words">${esc(m.body)}</p>` : ''}
             ${m.image_url ? `<a href="${esc(m.image_url)}" target="_blank" rel="noopener noreferrer" class="mt-1.5 block"><img src="${esc(m.image_url)}" alt="Фото" class="max-h-48 rounded-lg object-cover" /></a>` : ''}
             ${off ? `<div class="mt-2 rounded-xl border border-black/15 bg-black/20 p-2.5 text-[11px] space-y-0.5">
@@ -1546,7 +1752,7 @@
           <span class="mt-0.5 text-[10px] text-slate-500">${new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
         </div>`;
       }).join('');
-      box.scrollTop = box.scrollHeight;
+      if (wasAtBottom) box.scrollTop = box.scrollHeight;
     }
 
     $('admin-chat-threads').addEventListener('click', (e) => {
@@ -1554,8 +1760,10 @@
       if (btn) selectAdminChatThread(btn.dataset.threadId);
     });
     $('refresh-chat-btn').addEventListener('click', () => {
+      adminChatThreadsSig = null;
+      adminChatMsgsSig = null;
       fetchAdminChatThreads();
-      if (selectedThreadId) fetchAdminChatMessages(selectedThreadId);
+      if (selectedThreadId) fetchAdminChatMessages(selectedThreadId, true);
     });
 
     $('admin-chat-photo-input').addEventListener('change', async (e) => {
@@ -1574,16 +1782,19 @@
     });
     $('admin-chat-photo-clear').addEventListener('click', () => {
       adminChatPhotoUrl = '';
+      $('admin-chat-photo-preview').removeAttribute('src');
       $('admin-chat-photo-preview-wrap').classList.add('hidden');
     });
 
+    let isAdminChatSending = false;
     $('admin-chat-reply-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!sb || !selectedThreadId) return;
+      if (!sb || !selectedThreadId || isAdminChatSending) return;
       const input = $('admin-chat-input');
       const text = input.value.trim();
       if (!text && !adminChatPhotoUrl) return;
       const btn = $('admin-chat-send-btn');
+      isAdminChatSending = true;
       btn.disabled = true;
       try {
         const { error } = await sb.from('chat_messages').insert([{
@@ -1594,20 +1805,26 @@
           image_url: adminChatPhotoUrl,
         }]);
         if (error) throw error;
-        const thread = adminChatThreads.find((t) => t.id === selectedThreadId);
-        await sb.from('chat_threads').update({
-          last_message: text || '📸 Фото от менеджера',
+        const { data: freshThread } = await sb.from('chat_threads').select('unread_client').eq('id', selectedThreadId).maybeSingle();
+        const curUnreadClient = Number(freshThread?.unread_client) || 0;
+        const { error: thrErr } = await sb.from('chat_threads').update({
+          last_message: text || 'Фото от менеджера',
           last_message_at: new Date().toISOString(),
-          unread_client: (Number(thread?.unread_client) || 0) + 1,
+          unread_client: curUnreadClient + 1,
         }).eq('id', selectedThreadId);
+        if (thrErr) throw thrErr;
         input.value = '';
         adminChatPhotoUrl = '';
+        $('admin-chat-photo-preview').removeAttribute('src');
         $('admin-chat-photo-preview-wrap').classList.add('hidden');
-        await fetchAdminChatMessages(selectedThreadId);
+        adminChatMsgsSig = null;
+        adminChatThreadsSig = null;
+        await fetchAdminChatMessages(selectedThreadId, true);
         await fetchAdminChatThreads();
       } catch (err) {
         showToast('Ошибка отправки: ' + err.message);
       } finally {
+        isAdminChatSending = false;
         btn.disabled = false;
       }
     });

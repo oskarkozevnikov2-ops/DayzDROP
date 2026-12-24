@@ -14,6 +14,7 @@ create table if not exists public.products (
   description text default '',
   in_stock boolean not null default true,
   availability_status text not null default 'in_stock' check (availability_status in ('in_stock', 'preorder', 'out_of_stock')),
+  color_statuses jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
 

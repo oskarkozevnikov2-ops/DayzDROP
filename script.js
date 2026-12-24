@@ -36,6 +36,42 @@ function parseImagesField(raw) {
   return raw.image ? [raw.image] : [];
 }
 
+function parseProductColors(colorway) {
+  return Array.from(new Set(String(colorway || '').split(/[,;/]+/).map((c) => c.trim()).filter(Boolean)));
+}
+
+function parseColorStatusesField(raw) {
+  let obj = raw;
+  if (typeof obj === 'string') {
+    try { obj = JSON.parse(obj); } catch { obj = {}; }
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) {
+    const key = String(k || '').trim();
+    if (key && ['in_stock', 'preorder', 'out_of_stock'].includes(v)) out[key] = v;
+  }
+  return out;
+}
+
+function getColorStatus(p, color) {
+  if (!p) return 'out_of_stock';
+  if (color && p.colorStatuses && p.colorStatuses[color]) return p.colorStatuses[color];
+  return p.availabilityStatus || (p.inStock === false ? 'out_of_stock' : 'in_stock');
+}
+
+function getDefaultAvailableColor(p) {
+  if (!p || !Array.isArray(p.colors) || !p.colors.length) return '';
+  return p.colors.find((c) => getColorStatus(p, c) === 'in_stock')
+    || p.colors.find((c) => getColorStatus(p, c) === 'preorder')
+    || p.colors[0];
+}
+
+function getOutOfStockColors(p) {
+  if (!p || !Array.isArray(p.colors) || p.colors.length < 2 || !p.inStock) return [];
+  return p.colors.filter((c) => getColorStatus(p, c) === 'out_of_stock');
+}
+
 function normalizeProduct(raw, idx = 0) {
   const images = parseImagesField(raw);
   const rawSizes = typeof raw.sizes === 'string' ? (() => { try { return JSON.parse(raw.sizes); } catch { return [raw.sizes]; } })() : raw.sizes;
@@ -46,16 +82,26 @@ function normalizeProduct(raw, idx = 0) {
   const brand = category === 'sneakers'
     ? String(raw.brand || (['Nike', 'Adidas', 'New Balance', 'Balenciaga'].includes(raw.category) ? raw.category : '') || 'Dayz Drop')
     : String(raw.brand || '').trim();
+  const colorway = raw.colorway ? String(raw.colorway) : '';
+  const colors = parseProductColors(colorway);
+  const colorStatuses = parseColorStatusesField(raw.color_statuses || raw.colorStatuses);
   const rawStatus = String(raw.availability_status || raw.availabilityStatus || '').trim();
-  const availabilityStatus = ['in_stock', 'preorder', 'out_of_stock'].includes(rawStatus)
+  const baseStatus = ['in_stock', 'preorder', 'out_of_stock'].includes(rawStatus)
     ? rawStatus
     : ((raw.in_stock === false || raw.inStock === false) ? 'out_of_stock' : 'in_stock');
+  let availabilityStatus = baseStatus;
+  if (colors.length >= 2 && Object.keys(colorStatuses).length > 0) {
+    const vals = colors.map((c) => colorStatuses[c] || baseStatus);
+    availabilityStatus = vals.includes('in_stock') ? 'in_stock' : (vals.includes('preorder') ? 'preorder' : 'out_of_stock');
+  }
   return {
     id: String(raw.id),
     category,
     brand,
     title,
-    colorway: raw.colorway ? String(raw.colorway) : '',
+    colorway,
+    colors,
+    colorStatuses,
     price: Number(raw.price) || 0,
     oldPrice: raw.old_price != null ? Number(raw.old_price) : (raw.oldPrice ?? null),
     sizes: sizes.length ? sizes : ['One Size'],
@@ -216,6 +262,7 @@ const state = {
   cart: loadStoredArray(STORAGE_KEYS.cart, []).filter((c) => c && typeof c.productId === 'string' && Number(c.qty) > 0),
   selectedId: null,
   selectedSize: '',
+  selectedColor: '',
   selectedImageIdx: 0,
   paymentMethod: 'card',
   promoCode: '',
@@ -237,7 +284,18 @@ const $ = (id) => document.getElementById(id);
 const ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = (str) => String(str ?? '').replace(/[&<>"']/g, (ch) => ESCAPE_MAP[ch]);
 let PRODUCT_MAP = new Map(PRODUCTS.map((p) => [p.id, p]));
-const rebuildProductMap = () => { PRODUCT_MAP = new Map(PRODUCTS.map((p) => [p.id, p])); };
+const registerCustomCartProducts = () => {
+  state.cart.forEach((c) => {
+    if (c && c.customProduct && typeof c.customProduct.id === 'string' && !PRODUCT_MAP.has(c.customProduct.id)) {
+      PRODUCT_MAP.set(c.customProduct.id, c.customProduct);
+    }
+  });
+};
+const rebuildProductMap = () => {
+  PRODUCT_MAP = new Map(PRODUCTS.map((p) => [p.id, p]));
+  registerCustomCartProducts();
+};
+registerCustomCartProducts();
 const findProduct = (id) => PRODUCT_MAP.get(id);
 const PRICE_FMT = new Intl.NumberFormat('ru-RU');
 const REDUCED_MOTION_MQ = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -745,7 +803,8 @@ function initTransparentCutouts() {
       p.image = cleanUrl;
       if (p.images.length) p.images[0] = cleanUrl;
       p.cutoutReady = true;
-      document.querySelectorAll(`img[data-sneaker-id="${p.id}"]`).forEach((el) => {
+      const safeId = window.CSS && CSS.escape ? CSS.escape(p.id) : p.id.replace(/"/g, '\\"');
+      document.querySelectorAll(`img[data-sneaker-id="${safeId}"]`).forEach((el) => {
         el.src = cleanUrl;
         el.classList.remove('opacity-0');
       });
@@ -774,13 +833,17 @@ function bindDynamicRipple() {
 }
 
 // Добавление товара в корзину и обновление счётчика на иконке
-function addToCart(productId, size) {
+function addToCart(productId, size, color = '') {
   const p = findProduct(productId);
   if (!p) return;
-  if (!p.inStock) return showToast('К сожалению, товар временно распродан');
+  const normColor = String(color || getDefaultAvailableColor(p) || '').trim();
+  const effectiveStatus = normColor ? getColorStatus(p, normColor) : p.availabilityStatus;
+  if (effectiveStatus === 'out_of_stock' || !p.inStock) {
+    return showToast(normColor ? `Цвет «${normColor}» временно отсутствует` : 'К сожалению, товар временно распродан');
+  }
   const normSize = String(size);
-  const existing = state.cart.find((c) => c.productId === productId && String(c.size) === normSize);
-  existing ? (existing.qty += 1) : state.cart.push({ productId, size: normSize, qty: 1 });
+  const existing = state.cart.find((c) => c.productId === productId && String(c.size) === normSize && String(c.color || '') === normColor);
+  existing ? (existing.qty += 1) : state.cart.push({ productId, size: normSize, color: normColor, qty: 1 });
   saveStored(STORAGE_KEYS.cart, state.cart);
   renderCartBadge();
   const cartBtn = $('open-cart-btn');
@@ -788,24 +851,30 @@ function addToCart(productId, size) {
     cartBtn.classList.remove('cart-pop');
     requestAnimationFrame(() => cartBtn.classList.add('cart-pop'));
   }
-  showCartNotch(p, normSize);
+  showCartNotch(p, normSize, normColor);
 }
 
 let cartNotchTimer = null;
-function showCartNotch(product, normSize) {
+function showCartNotch(product, normSize, normColor = '') {
   const notch = $('cart-notch');
   const displayName = formatProductDisplayName(product) || 'Добавлено в корзину';
-  if (!notch) return showToast(`${displayName} (${formatSizeLabel(normSize, product.category)}) добавлено в корзину`);
+  const variantMeta = [normColor, formatSizeLabel(normSize, product.category)].filter(Boolean).join(' • ');
+  if (!notch) return showToast(`${displayName} (${variantMeta}) добавлено в корзину`);
   const img = $('cart-notch-img');
   const titleEl = $('cart-notch-title');
   const metaEl = $('cart-notch-meta');
   const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
   if (img) {
-    img.src = product.image || '';
-    img.style.visibility = product.image ? 'visible' : 'hidden';
+    if (product.image) {
+      img.src = product.image;
+      img.style.visibility = 'visible';
+    } else {
+      img.removeAttribute('src');
+      img.style.visibility = 'hidden';
+    }
   }
   if (titleEl) titleEl.textContent = displayName;
-  if (metaEl) metaEl.textContent = `${formatSizeLabel(normSize, product.category)} • В корзине: ${totalQty}`;
+  if (metaEl) metaEl.textContent = `${variantMeta} • В корзине: ${totalQty}`;
   const alreadyOpen = notch.classList.contains('is-open');
   notch.classList.add('is-open');
   if (alreadyOpen) {
@@ -860,7 +929,10 @@ function openProductModal(id, sourceEl = null) {
   const srcRect = sourceEl && !reducedMotion ? sourceEl.getBoundingClientRect() : null;
   const canFly = Boolean(srcRect && srcRect.width > 12 && srcRect.height > 12);
 
-  state.selectedId = id; state.selectedSize = defaultSize(p.sizes); state.selectedImageIdx = 0;
+  state.selectedId = id;
+  state.selectedSize = (state.sizeFilter && p.sizes.includes(state.sizeFilter)) ? state.sizeFilter : defaultSize(p.sizes);
+  state.selectedColor = getDefaultAvailableColor(p);
+  state.selectedImageIdx = 0;
   renderProductModal(true);
 
   modal.classList.remove('hidden', 'is-open');
@@ -956,14 +1028,16 @@ function renderProductModal(animate = false) {
   const p = findProduct(state.selectedId);
   if (!p) return;
   if (!animate) clearFlyGhost();
-  const pct = discountPct(p), rating = productRating(p.id), reviews = state.sneakerReviews.filter((r) => r.productId === p.id), body = $('product-modal-body');
+  const pct = discountPct(p), reviews = state.sneakerReviews.filter((r) => r.productId === p.id), body = $('product-modal-body');
   const images = p.images.length ? p.images : (p.image ? [p.image] : []);
   const hasMultiple = images.length > 1;
   const isSneakers = p.category === 'sneakers';
-  const slidesHtml = images.map((src, i) => `
+  const slidesHtml = images.length
+    ? images.map((src, i) => `
     <div class="modal-gallery-slide">
-      <img ${i === 0 ? `id="modal-main-img" data-sneaker-id="${p.id}"` : ''} src="${escapeHtml(src)}" alt="${escapeHtml(p.title)} — фото ${i + 1}" decoding="async" class="aspect-[4/3] w-full object-cover md:aspect-square" />
-    </div>`).join('');
+      <img ${i === 0 ? `id="modal-main-img" data-sneaker-id="${escapeHtml(p.id)}"` : ''} src="${escapeHtml(src)}" data-lightbox-src="${escapeHtml(src)}" alt="${escapeHtml(p.title)} — фото ${i + 1}" decoding="async" class="aspect-square w-full cursor-zoom-in rounded-2xl object-contain" />
+    </div>`).join('')
+    : `<div class="modal-gallery-slide"><div class="flex aspect-square w-full items-center justify-center rounded-2xl bg-white/[0.04] font-display text-2xl font-black text-slate-500">DD</div></div>`;
   const navControlsHtml = hasMultiple ? `
     <button type="button" data-gallery-nav="-1" aria-label="Предыдущее фото" class="modal-gallery-nav left-3">
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
@@ -971,52 +1045,86 @@ function renderProductModal(animate = false) {
     <button type="button" data-gallery-nav="1" aria-label="Следующее фото" class="modal-gallery-nav right-3">
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
     </button>
-    <span id="modal-gallery-counter" class="pointer-events-none absolute left-3 top-3 z-[5] rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white backdrop-blur-md">${state.selectedImageIdx + 1} / ${images.length}</span>` : '';
-  const dotsHtml = hasMultiple
-    ? `<div class="pointer-events-none absolute inset-x-0 bottom-3 z-[5] flex justify-center"><div class="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1.5 backdrop-blur-md" role="tablist" aria-label="Переключение фото">${images.map((_, i) => `<button type="button" data-modal-dot="${i}" aria-label="Фото ${i + 1}" aria-selected="${i === state.selectedImageIdx}" class="modal-gallery-dot ${i === state.selectedImageIdx ? 'is-active' : ''}"></button>`).join('')}</div></div>`
-    : '';
+    <span id="modal-gallery-counter" class="pointer-events-none absolute left-2 top-2 z-[5] rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold tracking-wider text-white backdrop-blur-md md:left-3 md:top-3 md:px-2.5 md:py-1 md:text-[11px]">${state.selectedImageIdx + 1} / ${images.length}</span>` : '';
   const thumbsHtml = hasMultiple
-    ? `<div class="flex flex-wrap items-center justify-center gap-1.5 px-3 py-2 sm:gap-2 sm:py-2.5">${images.map((src, i) => `<button type="button" data-modal-thumb="${i}" aria-label="Фото ${i + 1}" class="h-10 w-10 overflow-hidden rounded-lg border sm:h-12 sm:w-12 ${i === state.selectedImageIdx ? 'border-primary ring-1 ring-primary' : 'border-border/60 opacity-70 hover:opacity-100'} bg-background transition-all"><img src="${escapeHtml(src)}" alt="" decoding="async" class="h-full w-full object-cover" /></button>`).join('')}</div>`
+    ? `<div class="pointer-events-none absolute inset-x-0 bottom-1.5 z-[6] flex justify-center px-1.5 md:bottom-2.5 md:px-3"><div class="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-xl bg-black/45 p-1 backdrop-blur-md md:gap-1.5 md:rounded-2xl md:p-1.5">${images.map((src, i) => `<button type="button" data-modal-thumb="${i}" aria-label="Фото ${i + 1}" class="h-6 w-6 shrink-0 overflow-hidden rounded-md sm:h-8 sm:w-8 sm:rounded-lg md:h-11 md:w-11 md:rounded-xl ${i === state.selectedImageIdx ? 'ring-2 ring-white/90 opacity-100' : 'opacity-65 hover:opacity-100'} transition-all"><img src="${escapeHtml(src)}" alt="" decoding="async" class="h-full w-full object-cover" /></button>`).join('')}</div></div>`
     : '';
   const { top, main } = getProductCardHeadings(p);
-  body.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2">
-    <div class="relative flex flex-col justify-between overflow-hidden bg-white/[0.03]">
-      <div class="relative w-full">
-        ${navControlsHtml}
-        <div id="modal-gallery-track" class="modal-gallery-track">${slidesHtml}</div>
-        ${dotsHtml}
-      </div>
+  const colors = Array.isArray(p.colors) ? p.colors : [];
+  const activeColor = colors.length ? (colors.includes(state.selectedColor) ? state.selectedColor : getDefaultAvailableColor(p)) : '';
+  state.selectedColor = activeColor;
+  const activeStatus = activeColor ? getColorStatus(p, activeColor) : p.availabilityStatus;
+  const activeInStock = activeStatus !== 'out_of_stock';
+  const statusNoteText = (st, col) => {
+    if (st === 'preorder') return col ? `Цвет «${col}» привезём для вас под заказ.` : 'Товара сейчас нет на складе — привезём для вас под заказ.';
+    if (st === 'out_of_stock') return col ? `Цвет «${col}» временно отсутствует — выберите другой доступный цвет или уточните в чате.` : 'Временно отсутствует — уточните наличие в чате.';
+    return col ? `Цвет «${col}» в наличии — можно заказать сразу.` : 'Товар уже у нас — можно заказать сразу.';
+  };
+  const statusNoteClass = (st) => (st === 'preorder' ? 'text-amber-300/90' : (st === 'out_of_stock' ? 'text-rose-300/90' : 'text-emerald-300/90'));
+  const colorPickerHtml = colors.length >= 2
+    ? `<div>
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-secondary-foreground">Выберите цвет</div>
+          <span id="modal-selected-color-label" class="text-[11px] font-semibold text-slate-300">${escapeHtml(activeColor)}</span>
+        </div>
+        <div class="flex flex-wrap gap-2">${colors.map((c) => {
+          const cSt = getColorStatus(p, c);
+          const isOut = cSt === 'out_of_stock';
+          const isSel = c === activeColor;
+          const dotCls = cSt === 'preorder' ? 'bg-amber-400' : (isOut ? 'bg-rose-400' : 'bg-emerald-400');
+          return `<button type="button" data-color="${escapeHtml(c)}" class="btn-dynamic inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all ${isSel ? (isOut ? 'border-rose-400/70 bg-rose-500/20 text-rose-100 ring-1 ring-rose-400/50' : 'bg-primary text-primary-foreground border-primary shadow-sm') : (isOut ? 'border-white/10 bg-[#1d1a16]/60 text-slate-500 opacity-65 hover:opacity-90' : 'bg-[#1d1a16] text-foreground border-white/10 hover:border-white/25')}">
+            <span class="h-2 w-2 shrink-0 rounded-full ${dotCls}" aria-hidden="true"></span>
+            <span class="${isOut ? 'line-through' : ''}">${escapeHtml(c)}</span>
+            ${isOut ? `<span class="text-[10px] font-semibold opacity-80">(нет)</span>` : ''}
+          </button>`;
+        }).join('')}</div>
+      </div>`
+    : '';
+  const descLong = Boolean(p.description && p.description.length > 65);
+  const descHtml = p.description
+    ? `<div>
+        <p id="modal-desc-text" class="text-[11px] leading-snug text-secondary-foreground sm:text-xs md:text-sm md:leading-relaxed ${descLong ? 'line-clamp-2' : ''}">${escapeHtml(p.description)}</p>
+        ${descLong ? `<button id="modal-desc-toggle" type="button" aria-expanded="false" class="mt-0.5 text-[11px] font-bold text-slate-200 underline underline-offset-2 transition-colors hover:text-white sm:text-xs">Больше</button>` : ''}
+      </div>`
+    : '';
+  body.innerHTML = `<div class="grid grid-cols-[136px_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 p-3 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-4 sm:gap-y-3 sm:p-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-center md:gap-0 md:p-0">
+    <div class="relative w-full overflow-hidden rounded-2xl md:row-span-2">
+      ${navControlsHtml}
+      <div id="modal-gallery-track" class="modal-gallery-track">${slidesHtml}</div>
       ${thumbsHtml}
     </div>
-    <div class="${animate ? 'modal-desc-stagger ' : ''}space-y-3 p-3.5 sm:space-y-4 sm:p-6">
+    <div class="${animate ? 'modal-desc-stagger ' : ''}min-w-0 space-y-1.5 pr-7 md:space-y-3 md:p-5 md:pb-2 md:pr-14">
       <div>
-        <div class="flex flex-wrap items-center justify-between gap-2 md:pr-12">
-          <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">${escapeHtml(top)}</span>
-          ${renderStatusBadgeHtml(p.availabilityStatus, false)}
+        <div class="flex flex-wrap items-center gap-1.5 md:justify-between md:gap-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground md:text-xs">${escapeHtml(top)}</span>
+          <span id="modal-status-badge">${renderStatusBadgeHtml(activeStatus, true)}</span>
         </div>
-        <h3 class="mt-1 text-2xl font-black text-primary">${escapeHtml(main)}</h3>
-        <p class="mt-1 text-xs ${p.availabilityStatus === 'preorder' ? 'text-amber-300/90' : (p.availabilityStatus === 'out_of_stock' ? 'text-rose-300/90' : 'text-emerald-300/90')}">${p.availabilityStatus === 'preorder' ? 'Товара сейчас нет на складе — привезём для вас под заказ.' : (p.availabilityStatus === 'out_of_stock' ? 'Временно отсутствует — уточните наличие в чате.' : 'Товар уже у нас — можно заказать сразу.')}</p>
+        <h3 class="mt-0.5 text-base font-black leading-tight text-primary sm:text-lg md:mt-1 md:text-2xl">${escapeHtml(main)}</h3>
+        <p id="modal-status-note" class="mt-0.5 text-[10px] leading-snug sm:text-[11px] md:mt-1 md:text-xs ${statusNoteClass(activeStatus)}">${escapeHtml(statusNoteText(activeStatus, colors.length >= 2 ? activeColor : ''))}</p>
       </div>
-      ${p.description ? `<p class="text-sm leading-relaxed text-secondary-foreground">${escapeHtml(p.description)}</p>` : ''}
-      ${(p.colorway || p.material || p.season) ? `<div class="space-y-1.5 rounded-xl bg-background p-3 text-xs text-secondary-foreground">${p.colorway ? `<div><span class="font-bold text-foreground">Цвет:</span> ${escapeHtml(p.colorway)}</div>` : ''}${p.material ? `<div><span class="font-bold text-foreground">Материалы:</span> ${escapeHtml(p.material)}</div>` : ''}${p.season ? `<div><span class="font-bold text-foreground">Сезон:</span> ${escapeHtml(p.season)}</div>` : ''}</div>` : ''}
+      ${descHtml}
+    </div>
+    <div class="${animate ? 'modal-desc-stagger ' : ''}col-span-2 space-y-2.5 md:col-span-1 md:col-start-2 md:space-y-3.5 md:px-5 md:pb-5 md:pt-2">
+      ${(p.colorway || p.material || p.season) ? `<div class="space-y-1 rounded-xl border border-white/[0.06] bg-black/30 p-2.5 text-[11px] text-secondary-foreground md:space-y-1.5 md:p-3 md:text-xs">${p.colorway ? `<div><span class="font-bold text-foreground">Цвет:</span> ${escapeHtml(p.colorway)}</div>` : ''}${p.material ? `<div><span class="font-bold text-foreground">Материалы:</span> ${escapeHtml(p.material)}</div>` : ''}${p.season ? `<div><span class="font-bold text-foreground">Сезон:</span> ${escapeHtml(p.season)}</div>` : ''}</div>` : ''}
+      ${colorPickerHtml}
       <div>
         <div class="mb-2 flex items-center justify-between gap-2">
           <div class="text-xs font-bold uppercase tracking-wider text-secondary-foreground">${isSneakers ? 'Выберите размер (EU)' : 'Выберите размер'}</div>
           ${isSneakers ? `<button id="toggle-size-guide" type="button" aria-expanded="false" class="text-[11px] font-semibold text-muted-foreground underline underline-offset-2 transition-colors hover:text-primary">Таблица размеров</button>` : ''}
         </div>
-        <div class="flex flex-wrap gap-2">${p.sizes.map((s) => `<button type="button" data-size="${escapeHtml(s)}" class="btn-dynamic ${String(s) === String(state.selectedSize) ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-border-strong'} rounded-lg border px-3 py-1.5 text-sm font-bold">${escapeHtml(s)}</button>`).join('')}</div>
-        ${isSneakers ? `<div id="size-guide-panel" class="hidden mt-3 overflow-hidden rounded-xl border border-border bg-background p-2.5 text-[11px]">
-          <div class="grid grid-cols-5 gap-1.5 text-center">${SIZE_GUIDE.map(([eu, cm]) => `<div class="rounded-lg border border-border/60 bg-card/70 px-1.5 py-1"><div class="font-bold text-primary">${eu} EU</div><div class="text-muted-foreground">${cm} см</div></div>`).join('')}</div>
+        <div class="flex flex-wrap gap-2">${p.sizes.map((s) => `<button type="button" data-size="${escapeHtml(s)}" class="btn-dynamic ${String(s) === String(state.selectedSize) ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-[#1d1a16] text-foreground border-white/10 hover:border-white/25'} rounded-lg border px-3 py-1.5 text-sm font-bold">${escapeHtml(s)}</button>`).join('')}</div>
+        ${isSneakers ? `<div id="size-guide-panel" class="hidden mt-3 overflow-hidden rounded-xl border border-white/10 bg-black/30 p-2.5 text-[11px]">
+          <div class="grid grid-cols-5 gap-1.5 text-center">${SIZE_GUIDE.map(([eu, cm]) => `<div class="rounded-lg border border-white/10 bg-[#1d1a16]/80 px-1.5 py-1"><div class="font-bold text-primary">${eu} EU</div><div class="text-muted-foreground">${cm} см</div></div>`).join('')}</div>
         </div>` : ''}
       </div>
-      <div class="flex flex-col gap-3 border-t border-border pt-4 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
-        <div class="whitespace-nowrap">${pct > 0 && p.oldPrice ? `<div class="text-xs text-subtle line-through">${formatPrice(p.oldPrice)}</div>` : ''}<div class="text-xl font-black text-primary sm:text-2xl">${formatPrice(p.price)}</div></div>
+      <div class="flex flex-col gap-2.5 border-t border-border pt-3 min-[360px]:flex-row min-[360px]:items-center min-[360px]:justify-between md:gap-3 md:pt-4">
+        <div class="whitespace-nowrap">${pct > 0 && p.oldPrice ? `<div class="text-xs text-subtle line-through">${formatPrice(p.oldPrice)}</div>` : ''}<div class="text-lg font-black text-primary sm:text-xl md:text-2xl">${formatPrice(p.price)}</div></div>
         <div class="flex flex-wrap items-center gap-2">
-          <button id="modal-ask-chat-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.05] px-3 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white">💬 Вопрос</button>
-          <button id="modal-add-btn" type="button" ${p.inStock ? '' : 'disabled'} class="btn-dynamic btn-shine flex-1 shrink-0 whitespace-nowrap rounded-xl ${p.inStock ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'cursor-not-allowed bg-muted text-muted-foreground opacity-70'} px-4 py-2.5 text-xs font-bold min-[420px]:flex-none">${p.inStock ? (p.availabilityStatus === 'preorder' ? 'Заказать' : 'Добавить в корзину') : 'Распродано'}</button>
+          <button id="modal-ask-chat-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.05] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white md:py-2.5">Вопрос</button>
+          <button id="modal-add-btn" type="button" ${activeInStock ? '' : 'disabled'} class="btn-dynamic btn-shine flex-1 shrink-0 whitespace-nowrap rounded-xl ${activeInStock ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'cursor-not-allowed bg-muted text-muted-foreground opacity-70'} px-4 py-2 text-xs font-bold min-[360px]:flex-none md:py-2.5">${activeInStock ? (activeStatus === 'preorder' ? 'Заказать' : 'Добавить в корзину') : 'Нет в наличии'}</button>
         </div>
       </div>
-      ${reviews.length ? `<div class="border-t border-border pt-4"><h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Отзывы о модели (${reviews.length})</h4><div class="space-y-2 max-h-36 overflow-y-auto pr-1">${reviews.map((r) => `<div class="rounded-xl bg-background p-3 text-xs"><div class="flex justify-between font-bold text-foreground"><span>${escapeHtml(r.author)}</span><span>${'★'.repeat(r.rating)}</span></div><p class="mt-1 text-secondary-foreground">${escapeHtml(r.text)}</p></div>`).join('')}</div></div>` : ''}
+      ${reviews.length ? `<div class="border-t border-border pt-4"><h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Отзывы о модели (${reviews.length})</h4><div class="space-y-2 max-h-36 overflow-y-auto pr-1">${reviews.map((r) => `<div class="rounded-xl bg-black/30 p-3 text-xs"><div class="flex justify-between font-bold text-foreground"><span>${escapeHtml(r.author)}</span><span>${'★'.repeat(r.rating)}</span></div><p class="mt-1 text-secondary-foreground">${escapeHtml(r.text)}</p></div>`).join('')}</div></div>` : ''}
     </div>
   </div>`;
 
@@ -1045,13 +1153,8 @@ function syncModalGalleryIndicators(idx, total) {
   if (!body) return;
   const counter = $('modal-gallery-counter');
   if (counter) counter.textContent = `${idx + 1} / ${total}`;
-  body.querySelectorAll('[data-modal-dot]').forEach((dot, i) => {
-    const active = i === idx;
-    dot.classList.toggle('is-active', active);
-    dot.setAttribute('aria-selected', String(active));
-  });
   body.querySelectorAll('[data-modal-thumb]').forEach((btn, i) => {
-    btn.className = `h-10 w-10 overflow-hidden rounded-lg border sm:h-12 sm:w-12 ${i === idx ? 'border-primary ring-1 ring-primary' : 'border-border/60 opacity-70 hover:opacity-100'} bg-background transition-all`;
+    btn.className = `h-6 w-6 shrink-0 overflow-hidden rounded-md sm:h-8 sm:w-8 sm:rounded-lg md:h-11 md:w-11 md:rounded-xl ${i === idx ? 'ring-2 ring-white/90 opacity-100' : 'opacity-65 hover:opacity-100'} transition-all`;
   });
 }
 
@@ -1065,16 +1168,50 @@ function scrollModalGalleryTo(idx, smooth = true) {
   track.scrollTo({ left: target * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
 }
 
-// Делегирование событий внутри карточки товара (без пересоздания DOM при смене размера/фото)
+// Делегирование событий внутри карточки товара (без пересоздания DOM при смене размера/цвета/фото)
 $('product-modal-body')?.addEventListener('click', (e) => {
   const p = findProduct(state.selectedId);
   if (!p) return;
+  const colorBtn = e.target.closest('[data-color]');
+  if (colorBtn) {
+    const picked = colorBtn.dataset.color;
+    state.selectedColor = picked;
+    const cSt = getColorStatus(p, picked);
+    const cInStock = cSt !== 'out_of_stock';
+    const body = $('product-modal-body');
+    body.querySelectorAll('[data-color]').forEach((btn) => {
+      const btnColor = btn.dataset.color;
+      const btnOut = getColorStatus(p, btnColor) === 'out_of_stock';
+      const isSel = btnColor === picked;
+      btn.className = `btn-dynamic inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all ${isSel ? (btnOut ? 'border-rose-400/70 bg-rose-500/20 text-rose-100 ring-1 ring-rose-400/50' : 'bg-primary text-primary-foreground border-primary shadow-sm') : (btnOut ? 'border-white/10 bg-[#1d1a16]/60 text-slate-500 opacity-65 hover:opacity-90' : 'bg-[#1d1a16] text-foreground border-white/10 hover:border-white/25')}`;
+    });
+    const colorLbl = $('modal-selected-color-label');
+    if (colorLbl) colorLbl.textContent = picked;
+    const statusBadge = $('modal-status-badge');
+    if (statusBadge) statusBadge.innerHTML = renderStatusBadgeHtml(cSt, true);
+    const statusNote = $('modal-status-note');
+    if (statusNote) {
+      statusNote.className = `mt-0.5 text-[10px] leading-snug sm:text-[11px] md:mt-1 md:text-xs ${cSt === 'preorder' ? 'text-amber-300/90' : (cSt === 'out_of_stock' ? 'text-rose-300/90' : 'text-emerald-300/90')}`;
+      statusNote.textContent = cSt === 'preorder'
+        ? `Цвет «${picked}» привезём для вас под заказ.`
+        : (cSt === 'out_of_stock'
+          ? `Цвет «${picked}» временно отсутствует — выберите другой доступный цвет или уточните в чате.`
+          : `Цвет «${picked}» в наличии — можно заказать сразу.`);
+    }
+    const addBtn = $('modal-add-btn');
+    if (addBtn) {
+      addBtn.disabled = !cInStock;
+      addBtn.className = `btn-dynamic btn-shine flex-1 shrink-0 whitespace-nowrap rounded-xl ${cInStock ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'cursor-not-allowed bg-muted text-muted-foreground opacity-70'} px-4 py-2 text-xs font-bold min-[360px]:flex-none md:py-2.5`;
+      addBtn.textContent = cInStock ? (cSt === 'preorder' ? 'Заказать' : 'Добавить в корзину') : 'Нет в наличии';
+    }
+    return;
+  }
   const sizeBtn = e.target.closest('[data-size]');
   if (sizeBtn) {
     state.selectedSize = sizeBtn.dataset.size;
     $('product-modal-body').querySelectorAll('[data-size]').forEach((btn) => {
       const active = btn.dataset.size === state.selectedSize;
-      btn.className = `btn-dynamic ${active ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-border-strong'} rounded-lg border px-3 py-1.5 text-sm font-bold`;
+      btn.className = `btn-dynamic ${active ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-[#1d1a16] text-foreground border-white/10 hover:border-white/25'} rounded-lg border px-3 py-1.5 text-sm font-bold`;
     });
     return;
   }
@@ -1083,14 +1220,19 @@ $('product-modal-body')?.addEventListener('click', (e) => {
     scrollModalGalleryTo(state.selectedImageIdx + Number(navBtn.dataset.galleryNav));
     return;
   }
-  const dotBtn = e.target.closest('[data-modal-dot]');
-  if (dotBtn) {
-    scrollModalGalleryTo(Number(dotBtn.dataset.modalDot));
-    return;
-  }
   const thumbBtn = e.target.closest('[data-modal-thumb]');
   if (thumbBtn) {
     scrollModalGalleryTo(Number(thumbBtn.dataset.modalThumb));
+    return;
+  }
+  const descToggle = e.target.closest('#modal-desc-toggle');
+  if (descToggle) {
+    const descEl = $('modal-desc-text');
+    if (descEl) {
+      const expanded = !descEl.classList.toggle('line-clamp-2');
+      descToggle.setAttribute('aria-expanded', String(expanded));
+      descToggle.textContent = expanded ? 'Свернуть' : 'Больше';
+    }
     return;
   }
   const guideBtn = e.target.closest('#toggle-size-guide');
@@ -1101,13 +1243,17 @@ $('product-modal-body')?.addEventListener('click', (e) => {
   }
   if (e.target.closest('#modal-ask-chat-btn')) {
     const prodLabel = formatProductDisplayName(p);
+    const colorPart = state.selectedColor ? `, цвет ${state.selectedColor}` : '';
     closeProductModal();
-    openChatModal('Вопрос по товару', `Здравствуйте! Подскажите по товару: ${prodLabel} (размер ${formatSizeLabel(state.selectedSize, p.category)})`);
+    openChatModal('Вопрос по товару', `Здравствуйте! Подскажите по товару: ${prodLabel} (размер ${formatSizeLabel(state.selectedSize, p.category)}${colorPart})`);
     return;
   }
-  if (e.target.closest('#modal-add-btn') && p.inStock) {
-    addToCart(p.id, state.selectedSize);
-    closeProductModal();
+  if (e.target.closest('#modal-add-btn')) {
+    const activeSt = state.selectedColor ? getColorStatus(p, state.selectedColor) : p.availabilityStatus;
+    if (activeSt !== 'out_of_stock' && p.inStock) {
+      addToCart(p.id, state.selectedSize, state.selectedColor);
+      closeProductModal();
+    }
   }
 });
 
@@ -1150,7 +1296,7 @@ function removeCartRow(idx) {
 $('cart-items-body')?.addEventListener('click', (e) => {
   if (e.target.closest('#cart-go-catalog')) {
     closeCartDrawer();
-    $('spin-shutter')?.scrollIntoView({ behavior: 'smooth' });
+    switchPageTab('catalog', 'spin-shutter');
     return;
   }
   const qtyBtn = e.target.closest('[data-qty-idx]');
@@ -1180,25 +1326,29 @@ $('cart-footer')?.addEventListener('click', (e) => {
 
 function renderCartDrawer(animMeta = null) {
   const body = $('cart-items-body'), footer = $('cart-footer');
-  if (!state.cart.length) {
-    body.innerHTML = `<div class="flex h-full flex-col items-center justify-center text-center"><p class="text-base font-bold text-foreground">Корзина пуста</p><p class="mt-1 text-sm text-muted-foreground">Выберите понравившиеся товары в коллекции.</p><button id="cart-go-catalog" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Перейти к коллекции</button></div>`;
+  const resolvedItems = state.cart
+    .map((item, idx) => ({ item, idx, product: findProduct(item.productId) || item.customProduct || null }))
+    .filter((entry) => entry.product);
+  if (!resolvedItems.length) {
+    const emptyMsg = state.cart.length && !catalogLoaded
+      ? `<div class="flex h-full flex-col items-center justify-center text-center"><p class="text-sm font-semibold text-muted-foreground">Загрузка товаров корзины...</p></div>`
+      : `<div class="flex h-full flex-col items-center justify-center text-center"><p class="text-base font-bold text-foreground">Корзина пуста</p><p class="mt-1 text-sm text-muted-foreground">Выберите понравившиеся товары в коллекции.</p><button id="cart-go-catalog" type="button" class="mt-4 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Перейти к коллекции</button></div>`;
+    body.innerHTML = emptyMsg;
     footer.innerHTML = '';
     return;
   }
 
   let total = 0;
-  body.innerHTML = `<div class="space-y-4">${state.cart.map((item, idx) => {
-    const p = findProduct(item.productId);
-    if (!p) return '';
+  body.innerHTML = `<div class="space-y-4">${resolvedItems.map(({ item, idx, product: p }) => {
     total += p.price * item.qty;
     const isUpdated = animMeta && animMeta.idx === idx;
     const qtyAnim = isUpdated ? (animMeta.delta > 0 ? ' qty-bump-up' : ' qty-bump-down') : '';
     const displayName = formatProductDisplayName(p);
     return `<div data-cart-row="${idx}" class="cart-row-item${isUpdated ? ' cart-row-flash' : ''} flex gap-3 rounded-xl bg-transparent py-1.5">
-      <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(displayName)}" decoding="async" class="h-16 w-16 shrink-0 rounded-xl bg-transparent object-cover sm:h-20 sm:w-20" />
+      ${p.image ? `<img src="${escapeHtml(p.image)}" data-sneaker-id="${escapeHtml(p.id)}" alt="${escapeHtml(displayName)}" decoding="async" class="h-16 w-16 shrink-0 rounded-xl bg-transparent object-cover sm:h-20 sm:w-20" />` : `<div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[10px] font-bold text-slate-400 sm:h-20 sm:w-20">DD</div>`}
       <div class="flex flex-1 flex-col justify-between min-w-0">
         <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0"><p class="truncate text-sm font-bold text-primary">${escapeHtml(displayName)}</p><p class="text-xs text-muted-foreground">Размер: ${escapeHtml(formatSizeLabel(item.size, p.category))}</p></div>
+          <div class="min-w-0"><p class="truncate text-sm font-bold text-primary">${escapeHtml(displayName)}</p><p class="text-xs text-muted-foreground">${item.color ? `Цвет: ${escapeHtml(item.color)} • ` : ''}Размер: ${escapeHtml(formatSizeLabel(item.size, p.category))}</p></div>
           <button type="button" data-remove-idx="${idx}" aria-label="Удалить" class="text-subtle hover:text-foreground">✕</button>
         </div>
         <div class="flex items-center justify-between pt-2">
@@ -1215,7 +1365,7 @@ function renderCartDrawer(animMeta = null) {
 }
 
 // Подсчёт суммы заказа и управление окном оформления
-const cartSubtotal = () => state.cart.reduce((sum, item) => { const p = findProduct(item.productId); return sum + (p ? p.price * item.qty : 0); }, 0);
+const cartSubtotal = () => state.cart.reduce((sum, item) => { const p = findProduct(item.productId) || item.customProduct; return sum + (p ? p.price * item.qty : 0); }, 0);
 function openCheckoutModal() {
   if (!state.cart.length) return showToast('Сначала добавьте товары в корзину');
   if (!state.user) {
@@ -1317,6 +1467,12 @@ function renderCheckoutModal() {
 
   ['name', 'phone', 'address'].forEach((f) => $('co-' + f)?.addEventListener('input', (e) => { state.checkoutForm[f] = e.target.value; }));
   body.querySelectorAll('[data-pay-method]').forEach((btn) => btn.addEventListener('click', () => { state.paymentMethod = btn.dataset.payMethod; renderCheckoutModal(); }));
+  $('promo-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      $('apply-promo-btn')?.click();
+    }
+  });
   $('apply-promo-btn').addEventListener('click', () => {
     const code = $('promo-input').value.trim().toUpperCase();
     if (!code) { state.promoCode = ''; state.promoDiscount = 0; }
@@ -1335,6 +1491,11 @@ function renderCheckoutModal() {
   $('pay-card-exp')?.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; });
   $('checkout-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const customerName = $('co-name').value.trim();
+    const customerPhone = $('co-phone').value.trim();
+    const customerAddress = $('co-address').value.trim();
+    if (!customerName || !customerAddress) return showToast('Заполните имя и адрес доставки');
+    if (customerPhone.replace(/\D/g, '').length < 7) return showToast('Введите корректный номер телефона');
     if (state.paymentMethod === 'card') {
       if ($('pay-card-number').value.replace(/\D/g, '').length < 16) return showToast('Введите 16 цифр номера карты');
       const exp = $('pay-card-exp').value.trim();
@@ -1347,25 +1508,29 @@ function renderCheckoutModal() {
       }
     }
     const walletPhone = (state.paymentMethod === 'payme' || state.paymentMethod === 'click') ? ($('pay-wallet-phone')?.value.trim() || '') : '';
+    if ((state.paymentMethod === 'payme' || state.paymentMethod === 'click') && walletPhone.replace(/\D/g, '').length < 7) {
+      return showToast('Введите корректный номер телефона для оплаты');
+    }
     const submitBtn = e.target.querySelector('button[type="submit"]');
     const origText = submitBtn ? submitBtn.textContent : '';
     const cardLast4 = state.paymentMethod === 'card' ? $('pay-card-number').value.replace(/\D/g, '').slice(-4) : '';
     const orderItems = state.cart.map((c) => {
-      const p = findProduct(c.productId);
-      return { productId: c.productId, title: p ? formatProductDisplayName(p) : c.productId, brand: p ? p.brand : '', size: c.size, qty: c.qty, price: p ? p.price : 0 };
+      const p = findProduct(c.productId) || c.customProduct;
+      return { productId: c.productId, title: p ? formatProductDisplayName(p) : c.productId, brand: p ? p.brand : '', size: c.size, color: c.color || '', qty: c.qty, price: p ? p.price : 0 };
     });
     const method = PAYMENT_METHODS.find((m) => m.id === state.paymentMethod);
     let orderId = '#DD-' + Math.floor(10000 + Math.random() * 90000);
     let paymentStatus = state.paymentMethod === 'cash' ? 'Оплата при получении' : 'Оплачено успешно';
+    let finalTotal = total;
     try {
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Оформление...'; }
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: $('co-name').value.trim(),
-          phone: $('co-phone').value.trim(),
-          address: $('co-address').value.trim(),
+          name: customerName,
+          phone: customerPhone,
+          address: customerAddress,
           items: orderItems,
           subtotal,
           discount,
@@ -1380,13 +1545,14 @@ function renderCheckoutModal() {
       if (!res.ok) throw new Error(data.error || 'Не удалось оформить заказ');
       orderId = data.orderId || orderId;
       paymentStatus = data.paymentStatus || paymentStatus;
+      if (typeof data.total === 'number' && Number.isFinite(data.total)) finalTotal = data.total;
     } catch (err) {
       if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
       return showToast(err.message || 'Ошибка при сохранении заказа');
     }
     state.checkoutSuccess = {
-      orderId, name: $('co-name').value.trim(), phone: $('co-phone').value.trim(), address: $('co-address').value.trim(),
-      walletPhone, methodTitle: method ? method.title : 'Оплата', paymentStatus, total,
+      orderId, name: customerName, phone: customerPhone, address: customerAddress,
+      walletPhone, methodTitle: method ? method.title : 'Оплата', paymentStatus, total: finalTotal,
     };
     state.cart = []; state.promoCode = ''; state.promoDiscount = 0; state.checkoutForm = { name: '', phone: '', address: '' };
     saveStored(STORAGE_KEYS.cart, state.cart);
@@ -1479,8 +1645,10 @@ function renderStoreReviews() {
   </article>`;
   const column = (items, reverse) => {
     if (!items.length) return '';
-    const html = items.map(card).join('');
-    return `<div class="marquee-v ${reverse ? 'reverse ' : ''}flex flex-1" style="--duration:${Math.max(26, items.length * 7)}s"><div class="marquee-v-track">${html}</div><div class="marquee-v-track" aria-hidden="true">${html}</div></div>`;
+    const repeated = [];
+    while (repeated.length < Math.max(4, items.length)) repeated.push(...items);
+    const html = repeated.map(card).join('');
+    return `<div class="marquee-v ${reverse ? 'reverse ' : ''}flex flex-1" style="--duration:${Math.max(26, repeated.length * 7)}s"><div class="marquee-v-track">${html}</div><div class="marquee-v-track" aria-hidden="true">${html}</div></div>`;
   };
   const part = (n, i) => reviews.filter((_, k) => k % n === i);
   if (REVIEWS_MQ_LG.matches) {
@@ -1508,9 +1676,11 @@ function renderCatalogGrid() {
   const grid = $('catalog-grid'), countEl = $('catalog-grid-count');
   if (!grid) return;
   const items = getFilteredProducts(true);
-  if (countEl) countEl.textContent = `Найдено: ${items.length} ${itemWord(items.length)}`;
+  if (countEl) countEl.textContent = !catalogLoaded ? 'Загрузка коллекции...' : `Найдено: ${items.length} ${itemWord(items.length)}`;
   if (!items.length) {
-    grid.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center rounded-2xl border border-slate-400/15 bg-[#161a22]/60 px-6 py-14 text-center">
+    grid.innerHTML = !catalogLoaded
+      ? ''
+      : `<div class="col-span-full flex flex-col items-center justify-center rounded-2xl border border-slate-400/15 bg-[#161a22]/60 px-6 py-14 text-center">
       <p class="font-display text-base font-extrabold uppercase text-slate-100">По вашему запросу ничего не найдено</p>
       <p class="mt-1 text-xs text-slate-400 sm:text-sm">Попробуйте изменить категорию, бренд, размер или сбросить поиск.</p>
       <button id="grid-reset-btn" type="button" class="btn-dynamic mt-4 rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Показать все товары</button>
@@ -1521,15 +1691,18 @@ function renderCatalogGrid() {
     const pct = discountPct(p), rating = productRating(p.id);
     const { top, main } = getProductCardHeadings(p);
     const eager = idx < 4;
+    const safeId = escapeHtml(p.id);
+    const outColors = getOutOfStockColors(p);
     return `<article class="flex flex-col justify-between bg-transparent">
-      <button type="button" data-grid-open="${p.id}" class="relative aspect-square w-full overflow-hidden rounded-2xl bg-white/[0.03] text-left">
+      <button type="button" data-grid-open="${safeId}" class="relative aspect-square w-full overflow-hidden rounded-2xl bg-white/[0.03] text-left">
         <div class="absolute left-2 top-2 z-10 flex flex-col items-start gap-1">
           ${renderStatusBadgeHtml(p.availabilityStatus, true)}
+          ${outColors.length ? `<span class="inline-flex items-center rounded-full border border-rose-400/35 bg-rose-950/85 px-2 py-0.5 text-[9px] font-bold text-rose-200 backdrop-blur-sm">Нет: ${escapeHtml(outColors.join(', '))}</span>` : ''}
           ${p.inStock && pct > 0 ? `<span class="rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">-${pct}%</span>` : ''}
         </div>
         <span class="absolute right-2.5 top-2.5 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-slate-200 backdrop-blur-sm">★ ${rating.avg}</span>
         ${p.images.length > 1 ? `<span aria-label="${p.images.length} фото" class="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-slate-100 backdrop-blur-sm"><svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>${p.images.length}</span>` : ''}
-        <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" loading="${eager ? 'eager' : 'lazy'}" fetchpriority="${eager ? 'high' : 'low'}" decoding="async" class="sneaker-cutout-img h-full w-full rounded-2xl object-cover" />
+        <img src="${escapeHtml(p.image)}" data-sneaker-id="${safeId}" alt="${escapeHtml(p.title)}" loading="${eager ? 'eager' : 'lazy'}" fetchpriority="${eager ? 'high' : 'low'}" decoding="async" class="sneaker-cutout-img h-full w-full rounded-2xl object-cover" />
       </button>
       <div class="flex flex-1 flex-col justify-between gap-2 pt-2.5 sm:gap-3 sm:pt-3">
         <div class="min-w-0">
@@ -1547,8 +1720,8 @@ function renderCatalogGrid() {
           </div>
         </div>
         <div class="flex items-center gap-1 sm:gap-2">
-          <button type="button" data-grid-open="${p.id}" class="btn-dynamic flex-1 whitespace-nowrap rounded-lg border border-slate-400/25 bg-white/[0.04] px-1.5 py-1 text-[10px] font-bold text-slate-100 hover:border-slate-200/50 hover:bg-white/[0.1] sm:rounded-xl sm:px-2.5 sm:py-1.5 sm:text-xs">Подробнее</button>
-          <button type="button" data-grid-add="${p.id}" ${p.inStock ? '' : 'disabled'} class="btn-dynamic btn-shine flex-1 whitespace-nowrap rounded-lg ${p.inStock ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'cursor-not-allowed bg-muted text-muted-foreground opacity-60'} px-1.5 py-1 text-[10px] font-bold sm:rounded-xl sm:px-2.5 sm:py-1.5 sm:text-xs">${p.inStock ? 'В корзину' : 'Нет'}</button>
+          <button type="button" data-grid-open="${safeId}" class="btn-dynamic flex-1 whitespace-nowrap rounded-lg border border-slate-400/25 bg-white/[0.04] px-1.5 py-1 text-[10px] font-bold text-slate-100 hover:border-slate-200/50 hover:bg-white/[0.1] sm:rounded-xl sm:px-2.5 sm:py-1.5 sm:text-xs">Подробнее</button>
+          <button type="button" data-grid-add="${safeId}" ${p.inStock ? '' : 'disabled'} class="btn-dynamic btn-shine flex-1 whitespace-nowrap rounded-lg ${p.inStock ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'cursor-not-allowed bg-muted text-muted-foreground opacity-60'} px-1.5 py-1 text-[10px] font-bold sm:rounded-xl sm:px-2.5 sm:py-1.5 sm:text-xs">${p.inStock ? 'В корзину' : 'Нет'}</button>
         </div>
       </div>
     </article>`;
@@ -1590,7 +1763,6 @@ function setViewMode(mode) {
 function syncSearchClearButtons() {
   const hasQuery = Boolean(state.query.length);
   $('desktop-search-clear')?.classList.toggle('hidden', !hasQuery);
-  $('mobile-search-clear')?.classList.toggle('hidden', !hasQuery);
   $('catalog-search-clear')?.classList.toggle('hidden', !hasQuery);
 }
 
@@ -1619,56 +1791,137 @@ const ACCESSORY_FILTER_TYPES = [
   { id: 'wallets', label: 'Кошельки' },
 ];
 
-$('brand-filter-bar')?.addEventListener('click', (e) => {
-  const clothesBtn = e.target.closest('[data-clothes-type]');
-  if (clothesBtn) {
-    if (state.clothesType === clothesBtn.dataset.clothesType) return;
-    state.clothesType = clothesBtn.dataset.clothesType;
-    $('brand-filter-bar').querySelectorAll('[data-clothes-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.clothesType === state.clothesType)));
-    syncSizeFilterOptions();
-    spinShutterApi?.refresh();
-    if (state.viewMode === 'grid') renderCatalogGrid();
-    return;
-  }
-  const accBtn = e.target.closest('[data-accessory-type]');
-  if (accBtn) {
-    if (state.accessoryType === accBtn.dataset.accessoryType) return;
-    state.accessoryType = accBtn.dataset.accessoryType;
-    $('brand-filter-bar').querySelectorAll('[data-accessory-type]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.accessoryType === state.accessoryType)));
-    syncSizeFilterOptions();
-    spinShutterApi?.refresh();
-    if (state.viewMode === 'grid') renderCatalogGrid();
-    return;
-  }
-  const brandBtn = e.target.closest('[data-shutter-brand]');
-  if (brandBtn) {
-    if (state.brand === brandBtn.dataset.shutterBrand) return;
-    state.brand = brandBtn.dataset.shutterBrand;
-    syncSizeFilterOptions();
-    spinShutterApi?.refresh();
-    if (state.viewMode === 'grid') renderCatalogGrid();
-  }
+const customSelectSyncers = new Map();
+function syncCustomSelect(sel) {
+  if (sel) customSelectSyncers.get(sel)?.();
+}
+
+function initCustomSelects() {
+  const specs = [
+    { id: 'catalog-sub-filter', align: 'left-0' },
+    { id: 'catalog-size-filter', align: 'left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0' },
+    { id: 'catalog-sort', align: 'right-0' },
+  ];
+  const allMenus = [];
+  const closeAll = (except = null) => {
+    allMenus.forEach(({ menu, btn, arrow }) => {
+      if (menu === except) return;
+      menu.classList.add('hidden');
+      btn.setAttribute('aria-expanded', 'false');
+      arrow.classList.remove('rotate-180');
+    });
+  };
+
+  specs.forEach(({ id, align }) => {
+    const sel = $(id);
+    if (!sel || !sel.parentElement || customSelectSyncers.has(sel)) return;
+    const wrap = sel.parentElement;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.className = 'flex w-full items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-[#171411] py-2 pl-2.5 pr-2 text-[11px] font-semibold text-slate-200 transition-colors hover:bg-[#1f1c18] hover:text-white focus:border-white/25 focus:outline-none sm:w-auto sm:gap-2 sm:pl-3 sm:pr-2.5 sm:text-xs';
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'truncate';
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const arrow = document.createElementNS(SVG_NS, 'svg');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.setAttribute('fill', 'none');
+    arrow.setAttribute('viewBox', '0 0 24 24');
+    arrow.setAttribute('stroke', 'currentColor');
+    arrow.setAttribute('stroke-width', '2.2');
+    arrow.setAttribute('class', 'h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200');
+    const arrowPath = document.createElementNS(SVG_NS, 'path');
+    arrowPath.setAttribute('stroke-linecap', 'round');
+    arrowPath.setAttribute('stroke-linejoin', 'round');
+    arrowPath.setAttribute('d', 'M19 9l-7 7-7-7');
+    arrow.appendChild(arrowPath);
+
+    btn.append(labelSpan, arrow);
+
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'listbox');
+    menu.className = `hidden absolute ${align} top-full z-30 mt-1.5 max-h-60 min-w-[160px] w-max max-w-[72vw] overflow-y-auto rounded-2xl border border-white/10 bg-[#171411]/95 p-1.5 shadow-2xl backdrop-blur-xl`;
+
+    wrap.append(btn, menu);
+    allMenus.push({ menu, btn, arrow });
+
+    const sync = () => {
+      const opts = Array.from(sel.options);
+      const selectedOpt = opts.find((o) => o.value === sel.value) || opts[0];
+      labelSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
+      menu.innerHTML = opts.map((o) => {
+        const active = o.value === sel.value;
+        return `<button type="button" role="option" aria-selected="${active}" data-opt-val="${escapeHtml(o.value)}" class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${active ? 'bg-white/[0.14] text-white' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'}"><span class="truncate">${escapeHtml(o.textContent)}</span>${active ? '<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-white"></span>' : ''}</button>`;
+      }).join('');
+    };
+
+    customSelectSyncers.set(sel, sync);
+    sync();
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = menu.classList.contains('hidden');
+      closeAll(willOpen ? menu : null);
+      menu.classList.toggle('hidden', !willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+      arrow.classList.toggle('rotate-180', willOpen);
+    });
+
+    menu.addEventListener('click', (e) => {
+      const optBtn = e.target.closest('[data-opt-val]');
+      if (!optBtn) return;
+      sel.value = optBtn.dataset.optVal;
+      sync();
+      closeAll();
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!allMenus.some(({ menu, btn }) => menu.contains(e.target) || btn.contains(e.target))) {
+      closeAll();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAll();
+  });
+}
+
+$('catalog-sub-filter')?.addEventListener('change', (e) => {
+  const val = e.target.value;
+  if (state.categoryTab === 'clothes') state.clothesType = val;
+  else if (state.categoryTab === 'accessories') state.accessoryType = val;
+  else state.brand = val;
+  syncSizeFilterOptions();
+  spinShutterApi?.refresh();
+  if (state.viewMode === 'grid') renderCatalogGrid();
 });
 
 function renderBrandFilters() {
-  const bar = $('brand-filter-bar');
-  if (!bar) return;
-  bar.classList.remove('hidden');
-  const cls = 'sub-filter-chip btn-dynamic inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[11px] font-semibold uppercase tracking-wider';
-
+  const sel = $('catalog-sub-filter');
+  if (!sel) return;
   if (state.categoryTab === 'clothes') {
-    bar.innerHTML = CLOTHES_FILTER_TYPES.map((t) => `<button type="button" data-clothes-type="${t.id}" aria-pressed="${state.clothesType === t.id}" class="${cls}">${t.label}</button>`).join('');
+    sel.innerHTML = CLOTHES_FILTER_TYPES.map((t) => `<option value="${t.id}">${t.label}</option>`).join('');
+    sel.value = state.clothesType;
+    syncCustomSelect(sel);
     return;
   }
   if (state.categoryTab === 'accessories') {
-    bar.innerHTML = ACCESSORY_FILTER_TYPES.map((t) => `<button type="button" data-accessory-type="${t.id}" aria-pressed="${state.accessoryType === t.id}" class="${cls}">${t.label}</button>`).join('');
+    sel.innerHTML = ACCESSORY_FILTER_TYPES.map((t) => `<option value="${t.id}">${t.label}</option>`).join('');
+    sel.value = state.accessoryType;
+    syncCustomSelect(sel);
     return;
   }
-
   const inCategory = PRODUCTS.filter((p) => matchesCategoryTab(p, state.categoryTab));
   const brands = Array.from(new Set(inCategory.map((p) => p.brand).filter(Boolean)));
   if (state.brand !== 'Все' && !brands.includes(state.brand)) state.brand = 'Все';
-  bar.innerHTML = ['Все', ...brands].map((b) => `<button type="button" data-shutter-brand="${escapeHtml(b)}" aria-pressed="${state.brand === b}" class="${cls}">${b === 'Все' ? 'Все бренды' : escapeHtml(b)}</button>`).join('');
+  sel.innerHTML = ['Все', ...brands].map((b) => `<option value="${escapeHtml(b)}">${b === 'Все' ? 'Все бренды' : escapeHtml(b)}</option>`).join('');
+  sel.value = state.brand;
+  syncCustomSelect(sel);
 }
 
 function syncSizeFilterOptions() {
@@ -1685,16 +1938,16 @@ function syncSizeFilterOptions() {
     return a.localeCompare(b);
   });
   if (state.sizeFilter && !sizes.includes(state.sizeFilter)) state.sizeFilter = '';
-  sel.innerHTML = `<option value="" class="bg-[#12151c] text-slate-100">Все размеры</option>` + sizes.map((s) => `<option value="${escapeHtml(s)}" class="bg-[#12151c] text-slate-100">${escapeHtml(/^\d+$/.test(s) ? `Размер: ${s} EU` : `Размер: ${s}`)}</option>`).join('');
+  sel.innerHTML = '<option value="">Все размеры</option>' + sizes.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(/^\d+$/.test(s) ? `${s} EU` : s)}</option>`).join('');
   sel.value = state.sizeFilter;
+  syncCustomSelect(sel);
 }
 
 function resetAllFilters() {
   state.categoryTab = 'all'; state.brand = 'Все'; state.clothesType = 'all'; state.accessoryType = 'all'; state.query = ''; state.sizeFilter = ''; state.sortBy = 'default';
   if ($('desktop-search')) $('desktop-search').value = '';
-  if ($('mobile-search')) $('mobile-search').value = '';
   if ($('catalog-search-input')) $('catalog-search-input').value = '';
-  if ($('catalog-sort')) $('catalog-sort').value = 'default';
+  if ($('catalog-sort')) { $('catalog-sort').value = 'default'; syncCustomSelect($('catalog-sort')); }
   syncCategoryTabs();
   renderBrandFilters();
   syncSizeFilterOptions();
@@ -1707,7 +1960,6 @@ let searchDebounce = null;
 function handleSearchInput(val) {
   state.query = val;
   if ($('desktop-search') && $('desktop-search').value !== val) $('desktop-search').value = val;
-  if ($('mobile-search') && $('mobile-search').value !== val) $('mobile-search').value = val;
   if ($('catalog-search-input') && $('catalog-search-input').value !== val) $('catalog-search-input').value = val;
   syncSearchClearButtons();
   clearTimeout(searchDebounce);
@@ -1718,26 +1970,20 @@ function handleSearchInput(val) {
   if (!val) apply();
   else searchDebounce = setTimeout(apply, 90);
 }
-['desktop', 'mobile'].forEach((prefix) => {
-  const input = $(`${prefix}-search`);
-  input?.addEventListener('input', (e) => handleSearchInput(e.target.value));
-  input?.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('spin-shutter')?.scrollIntoView({ behavior: 'smooth' }); });
-  $(`${prefix}-search-clear`)?.addEventListener('click', () => { handleSearchInput(''); input?.focus(); });
+const desktopSearchInput = $('desktop-search');
+desktopSearchInput?.addEventListener('input', (e) => {
+  if (activePageTab !== 'catalog') switchPageTab('catalog', null, false);
+  handleSearchInput(e.target.value);
 });
+desktopSearchInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') switchPageTab('catalog', 'spin-shutter'); });
+$('desktop-search-clear')?.addEventListener('click', () => { handleSearchInput(''); desktopSearchInput?.focus(); });
 $('catalog-search-input')?.addEventListener('input', (e) => handleSearchInput(e.target.value));
 $('catalog-search-clear')?.addEventListener('click', () => { handleSearchInput(''); $('catalog-search-input')?.focus(); });
-$('quick-search-chips')?.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-quick-search]');
-  if (!btn) return;
-  handleSearchInput(btn.dataset.quickSearch);
-  $('catalog-search-input')?.focus();
-});
 const focusCatalogSearch = () => {
-  $('spin-shutter')?.scrollIntoView({ behavior: 'smooth' });
-  setTimeout(() => $('catalog-search-input')?.focus(), 250);
+  switchPageTab('catalog', 'spin-shutter');
+  setTimeout(() => $('catalog-search-input')?.focus(), 200);
 };
 $('open-search-btn')?.addEventListener('click', focusCatalogSearch);
-$('bottom-search-btn')?.addEventListener('click', focusCatalogSearch);
 $('view-orbit-btn')?.addEventListener('click', () => setViewMode('orbit'));
 $('view-grid-btn')?.addEventListener('click', () => setViewMode('grid'));
 $('catalog-size-filter')?.addEventListener('change', (e) => { state.sizeFilter = e.target.value; spinShutterApi?.refresh(); if (state.viewMode === 'grid') renderCatalogGrid(); });
@@ -1764,7 +2010,12 @@ $('open-cart-btn').addEventListener('click', openCartDrawer);
 let openAuthModal = () => setModalOpen('auth-modal', true);
 let closeAuthModal = () => setModalOpen('auth-modal', false);
 let openCheckoutAfterAuth = false;
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMobileMenu(); closeProductModal(); closeCartDrawer(); closeCheckoutModal(); closeAuthModal(); closeFindModal(); closeChatModal(); closePhotoLightbox(); } });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const lb = $('photo-lightbox');
+  if (lb && !lb.classList.contains('hidden')) { closePhotoLightbox(); return; }
+  closeMobileMenu(); closeProductModal(); closeCartDrawer(); closeCheckoutModal(); closeAuthModal(); closeFindModal(); closeChatModal();
+});
 window.addEventListener('resize', () => {
   const track = $('modal-gallery-track');
   if (track && state.selectedId) track.scrollTo({ left: state.selectedImageIdx * track.clientWidth, behavior: 'auto' });
@@ -1834,14 +2085,18 @@ window.addEventListener('resize', () => {
 
   $('store-review-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    const authorVal = $('str-author').value.trim();
+    const textVal = textInput.value.trim();
+    if (!authorVal || !textVal) return showToast('Заполните имя и текст отзыва');
     const cityVal = $('str-city')?.value.trim();
     state.storeReviews.unshift({
-      id: Date.now(),
-      author: $('str-author').value.trim(),
+      id: 'local-' + Date.now(),
+      isLocal: true,
+      author: authorVal,
       city: cityVal || 'Проверенный покупатель',
       rating: Number(ratingInput?.value) || 5,
       date: 'Сегодня',
-      text: textInput.value.trim(),
+      text: textVal,
     });
     saveStored(STORAGE_KEYS.storeReviews, state.storeReviews);
     e.target.reset();
@@ -1861,7 +2116,6 @@ function initSpinShutter() {
   let items = [], n = 0, step = 0, cards = [], stageW = 900, stageH = 400;
   let angle = 0, targetAngle = 0, dragging = false, dragStartX = 0, dragStartAngle = 0, dragMoved = false, focusedIdx = -1, needsLayout = true;
   let rafId = 0, lastTime = 0;
-  const syncBrandBtn = () => document.querySelectorAll('[data-shutter-brand]').forEach((btn) => btn.setAttribute('aria-pressed', String(state.brand === btn.dataset.shutterBrand)));
   const scheduleTick = () => {
     if (!rafId && n > 0 && state.viewMode === 'orbit') {
       lastTime = performance.now();
@@ -1875,7 +2129,8 @@ function initSpinShutter() {
     focusedIdx = ((idx % n) + n) % n;
     const p = items[focusedIdx], pct = discountPct(p);
     const { top, main } = getProductCardHeadings(p);
-    $('shutter-meta').innerHTML = `<span class="inline-flex flex-wrap items-center gap-2">${escapeHtml(top)} ${renderStatusBadgeHtml(p.availabilityStatus, true)}</span>`;
+    const outColors = getOutOfStockColors(p);
+    $('shutter-meta').innerHTML = `<span class="inline-flex flex-wrap items-center gap-2">${escapeHtml(top)} ${renderStatusBadgeHtml(p.availabilityStatus, true)}${outColors.length ? `<span class="inline-flex items-center rounded-full border border-rose-400/35 bg-rose-950/85 px-2 py-0.5 text-[10px] font-bold text-rose-200">Нет: ${escapeHtml(outColors.join(', '))}</span>` : ''}</span>`;
     $('shutter-title').textContent = main;
     const specsEl = $('shutter-specs');
     if (specsEl) {
@@ -1887,6 +2142,8 @@ function initSpinShutter() {
     const addBtn = $('shutter-add-btn');
     if (addBtn) {
       addBtn.disabled = !p.inStock;
+      addBtn.classList.toggle('opacity-50', !p.inStock);
+      addBtn.classList.toggle('cursor-not-allowed', !p.inStock);
       addBtn.textContent = p.inStock ? 'В корзину' : 'Нет в наличии';
     }
     if (prevIdx >= 0 && prevIdx !== focusedIdx && cards[prevIdx]) cards[prevIdx].classList.remove('is-focused');
@@ -1918,7 +2175,7 @@ function initSpinShutter() {
     items = getFilteredProducts(true);
     n = items.length;
     const countEl = $('catalog-grid-count');
-    if (countEl) countEl.textContent = `Найдено: ${n} ${itemWord(n)}`;
+    if (countEl) countEl.textContent = !catalogLoaded ? 'Загрузка коллекции...' : `Найдено: ${n} ${itemWord(n)}`;
     if (state.viewMode !== 'orbit') {
       ringDirty = true;
       return;
@@ -1943,7 +2200,7 @@ function initSpinShutter() {
     if (readout) readout.classList.toggle('hidden', state.viewMode === 'grid');
     ring.innerHTML = items.map((p, i) => `
       <button type="button" data-shutter-idx="${i}" aria-label="${escapeHtml(p.title)} ${escapeHtml(p.colorway || '')}" class="shutter-card">
-        <img src="${escapeHtml(p.image)}" data-sneaker-id="${p.id}" alt="${escapeHtml(p.title)}" decoding="async" draggable="false" class="sneaker-cutout-img max-h-full max-w-full object-contain pointer-events-none" />
+        <img src="${escapeHtml(p.image)}" data-sneaker-id="${escapeHtml(p.id)}" alt="${escapeHtml(p.title)}" decoding="async" draggable="false" class="sneaker-cutout-img max-h-full max-w-full object-contain pointer-events-none" />
       </button>`).join('');
     cards = Array.from(ring.querySelectorAll('.shutter-card'));
 
@@ -2010,7 +2267,7 @@ function initSpinShutter() {
   $('shutter-open-btn').addEventListener('click', () => { if (items[focusedIdx]) openProductModal(items[focusedIdx].id, cards[focusedIdx]?.querySelector('img')); });
   $('shutter-add-btn').addEventListener('click', () => {
     const p = items[focusedIdx];
-    if (p) addToCart(p.id, defaultSize(p.sizes));
+    if (p) addToCart(p.id, (state.sizeFilter && p.sizes.includes(state.sizeFilter)) ? state.sizeFilter : defaultSize(p.sizes));
   });
 
   window.addEventListener('resize', () => { needsLayout = true; scheduleTick(); });
@@ -2055,18 +2312,18 @@ function initSpinShutter() {
   }
 
   spinShutterApi = {
-    refresh: () => { syncBrandBtn(); rebuildRing(true); },
+    refresh: () => { rebuildRing(true); },
     wake: () => {
       if (ringDirty) { rebuildRing(true); return; }
       needsLayout = true; scheduleTick();
     },
   };
 
-  syncBrandBtn();
   rebuildRing(false);
 }
 
 // Умная шапка: скрывается при скролле вниз и появляется при скролле вверх
+let showSmartHeader = () => {};
 function initSmartHeader() {
   const header = $('site-header'), mobileMenu = $('mobile-menu');
   if (!header) return;
@@ -2089,6 +2346,11 @@ function initSmartHeader() {
     isHidden = next;
     lastToggleAt = performance.now();
     header.classList.toggle('is-hidden', next);
+  };
+  showSmartHeader = () => {
+    setHidden(false);
+    anchorY = 0;
+    lastDir = 0;
   };
 
   syncHeaderHeight();
@@ -2473,7 +2735,8 @@ async function buildStorageUrlMap(baseUrl, anonKey, bucket, forceRefresh = false
   }
   const exactPaths = new Set();
   const byFileName = new Map();
-  const headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}`, 'Content-Type': 'application/json' };
+  const headers = { apikey: anonKey, 'Content-Type': 'application/json' };
+  if (anonKey.startsWith('eyJ')) headers.Authorization = `Bearer ${anonKey}`;
   const encodePath = (p) => p.split('/').map(encodeURIComponent).join('/');
   const walk = async (prefix, depth = 0) => {
     if (depth > 3) return;
@@ -2557,7 +2820,9 @@ function preloadProductImages(urls, timeoutMs = 1500) {
 function applyProductsCatalog(nextProducts) {
   PRODUCTS = nextProducts;
   rebuildProductMap();
-  state.cart = state.cart.filter((c) => PRODUCT_MAP.has(c.productId));
+  const prevLen = state.cart.length;
+  state.cart = state.cart.filter((c) => PRODUCT_MAP.has(c.productId) || Boolean(c.customProduct));
+  if (state.cart.length !== prevLen) saveStored(STORAGE_KEYS.cart, state.cart);
   renderCartBadge();
   renderBrandFilters();
   syncSizeFilterOptions();
@@ -2615,7 +2880,7 @@ async function loadProductsFromSupabase() {
 
     writeTimedCache(CATALOG_CACHE_KEY, fresh);
     const serializeCatalog = (list) => JSON.stringify(list.map((p) => [
-      p.id, p.category, p.brand, p.title, p.colorway, p.price, p.oldPrice,
+      p.id, p.category, p.brand, p.title, p.colorway, p.colorStatuses, p.price, p.oldPrice,
       p.inStock, p.availabilityStatus, p.material, p.season, p.description, p.images, p.sizes,
     ]));
     const changed = serializeCatalog(fresh) !== serializeCatalog(PRODUCTS);
@@ -2707,9 +2972,19 @@ function sbClientHeaders(extra = {}) {
   return h;
 }
 
+const MAX_CLIENT_UPLOAD_BYTES = 10 * 1024 * 1024;
+function validateImageFile(file) {
+  if (!file) return 'Файл не выбран';
+  if (!file.type || !file.type.startsWith('image/')) return 'Пожалуйста, выберите изображение (JPG, PNG, WEBP)';
+  if (file.size > MAX_CLIENT_UPLOAD_BYTES) return 'Размер фото не должен превышать 10 МБ';
+  return '';
+}
+
 async function uploadClientPhotoToSupabase(file, folder = 'find') {
   const cfg = getSupabaseRestCfg();
   if (!cfg) throw new Error('Supabase не настроен');
+  const validationErr = validateImageFile(file);
+  if (validationErr) throw new Error(validationErr);
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const res = await fetch(`${cfg.baseUrl}/storage/v1/object/dayz-uploads/${path}`, {
@@ -2732,7 +3007,9 @@ function openPhotoLightbox(src) {
   setModalOpen('photo-lightbox', true);
 }
 function closePhotoLightbox() {
-  if ($('photo-lightbox')) setModalOpen('photo-lightbox', false);
+  const box = $('photo-lightbox'), img = $('photo-lightbox-img');
+  if (img) img.removeAttribute('src');
+  if (box) setModalOpen('photo-lightbox', false);
 }
 $('close-lightbox-btn')?.addEventListener('click', closePhotoLightbox);
 $('photo-lightbox')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closePhotoLightbox(); });
@@ -2761,7 +3038,8 @@ async function loadReviewsFromSupabase() {
       text: r.text || '',
       photoUrl: r.photo_url || '',
     }));
-    state.storeReviews = mapped;
+    const localOnly = state.storeReviews.filter((r) => r && r.isLocal);
+    state.storeReviews = [...localOnly, ...mapped];
     renderStoreReviews();
   } catch { /* fallback to defaults */ }
 }
@@ -2835,15 +3113,16 @@ document.addEventListener('click', async (e) => {
       };
       PRODUCT_MAP.set(syntheticId, syntheticProduct);
       const existing = state.cart.find((c) => c.productId === syntheticId);
-      if (!existing) state.cart.push({ productId: syntheticId, size: pickedSize, qty: 1 });
+      if (existing) existing.customProduct = syntheticProduct;
+      else state.cart.push({ productId: syntheticId, size: pickedSize, qty: 1, customProduct: syntheticProduct });
       saveStored(STORAGE_KEYS.cart, state.cart);
       renderCartBadge();
       closeFindModal();
       closeChatModal();
       openCheckoutModal();
       if (offer.requestCode) {
-        sendChatSystemOrClientMsg(`Хочу заказать найденный вариант по запросу #${offer.requestCode}: ${offer.title || ''} (${formatPrice(Number(offer.price) || 0)})`, 'Поиск по фото');
-        updateFindRequestStatus(offer.requestCode, 'ordered');
+        sendChatSystemOrClientMsg(`Хочу заказать найденный вариант по запросу #${offer.requestCode}: ${offer.title || ''} (${formatPrice(Number(offer.price) || 0)})`, 'Поиск по фото').catch(() => {});
+        updateFindRequestStatus(offer.requestCode, 'ordered').catch(() => {});
       }
     } catch {
       showToast('Не удалось открыть оформление заказа');
@@ -2855,13 +3134,18 @@ document.addEventListener('click', async (e) => {
   if (altBtn) {
     const code = altBtn.dataset.offerAlt || '';
     altBtn.disabled = true;
-    await updateFindRequestStatus(code, 'searching');
-    await sendChatSystemOrClientMsg(
-      code ? `По запросу #${code} прошу найти другой вариант 🙏` : 'Прошу найти другой вариант 🙏',
-      'Поиск по фото',
-    );
-    showToast('Запрос на другой вариант отправлен менеджеру!');
-    openChatModal('Поиск по фото');
+    try {
+      await updateFindRequestStatus(code, 'searching');
+      await sendChatSystemOrClientMsg(
+        code ? `По запросу #${code} прошу найти другой вариант 🙏` : 'Прошу найти другой вариант 🙏',
+        'Поиск по фото',
+      );
+      showToast('Запрос на другой вариант отправлен менеджеру!');
+      openChatModal('Поиск по фото');
+    } catch (err) {
+      altBtn.disabled = false;
+      showToast(err.message || 'Не удалось отправить запрос');
+    }
   }
 });
 
@@ -2880,11 +3164,13 @@ async function updateFindRequestStatus(requestCode, status) {
 // ---------- ЧАТ ВНУТРИ MINI APP ----------
 let chatThread = null;
 let chatMessages = [];
+let chatLastRenderedSig = null;
 let chatActiveTopic = 'Общий вопрос';
 let chatPollTimer = null;
 let chatPendingFile = null;
+let chatPendingPreviewUrl = '';
 
-async function ensureChatThread(topic = null, nameOverride = '', contactOverride = '') {
+async function ensureChatThread(topic = null, nameOverride = '', contactOverride = '', createIfMissing = true) {
   const cfg = getSupabaseRestCfg();
   if (!cfg) return null;
   const clientId = getClientId();
@@ -2909,6 +3195,7 @@ async function ensureChatThread(topic = null, nameOverride = '', contactOverride
       return chatThread;
     }
   }
+  if (!createIfMissing) return null;
   const clientName = nameOverride || state.user?.email?.split('@')[0] || state.user?.phone || 'Клиент';
   const clientContact = contactOverride || state.user?.phone || state.user?.email || '';
   const createRes = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads`, {
@@ -2929,16 +3216,27 @@ async function ensureChatThread(topic = null, nameOverride = '', contactOverride
       chatThread = created[0];
       return chatThread;
     }
+  } else if (createRes.status === 409) {
+    const retryRes = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?client_id=eq.${encodeURIComponent(clientId)}&select=*`, {
+      headers: sbClientHeaders(),
+    });
+    if (retryRes.ok) {
+      const rows = await retryRes.json();
+      if (Array.isArray(rows) && rows[0]) {
+        chatThread = rows[0];
+        return chatThread;
+      }
+    }
   }
   return null;
 }
 
 async function sendChatSystemOrClientMsg(bodyText, topic = null, imageUrl = '', messageType = 'text', payload = null) {
   const cfg = getSupabaseRestCfg();
-  if (!cfg) return;
-  const thread = await ensureChatThread(topic);
-  if (!thread) return;
-  await fetch(`${cfg.baseUrl}/rest/v1/chat_messages`, {
+  if (!cfg) throw new Error('Supabase не настроен');
+  const thread = await ensureChatThread(topic, '', '', true);
+  if (!thread) throw new Error('Не удалось открыть диалог с поддержкой');
+  const msgRes = await fetch(`${cfg.baseUrl}/rest/v1/chat_messages`, {
     method: 'POST',
     headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({
@@ -2950,6 +3248,20 @@ async function sendChatSystemOrClientMsg(bodyText, topic = null, imageUrl = '', 
       payload,
     }),
   });
+  if (!msgRes.ok) {
+    throw new Error('Не удалось отправить сообщение');
+  }
+  let currentUnread = Number(thread.unread_admin) || 0;
+  try {
+    const latestRes = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?id=eq.${encodeURIComponent(thread.id)}&select=unread_admin`, {
+      headers: sbClientHeaders(),
+    });
+    if (latestRes.ok) {
+      const latestRows = await latestRes.json();
+      if (Array.isArray(latestRows) && latestRows[0]) currentUnread = Number(latestRows[0].unread_admin) || 0;
+    }
+  } catch { /* fallback to cached unread */ }
+  const nextUnread = currentUnread + 1;
   await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?id=eq.${encodeURIComponent(thread.id)}`, {
     method: 'PATCH',
     headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
@@ -2957,10 +3269,10 @@ async function sendChatSystemOrClientMsg(bodyText, topic = null, imageUrl = '', 
       topic: topic || thread.topic || 'Общий вопрос',
       last_message: bodyText || (imageUrl ? '📸 Фото' : 'Сообщение'),
       last_message_at: new Date().toISOString(),
-      unread_admin: (Number(thread.unread_admin) || 0) + 1,
+      unread_admin: nextUnread,
     }),
-  });
-  thread.unread_admin = (Number(thread.unread_admin) || 0) + 1;
+  }).catch(() => {});
+  thread.unread_admin = nextUnread;
 }
 
 function updateChatUnreadBadges(count) {
@@ -2973,9 +3285,12 @@ function updateChatUnreadBadges(count) {
   });
 }
 
-function renderChatMessages() {
+function renderChatMessages(forceRender = false) {
   const box = $('chat-messages-box');
   if (!box) return;
+  const sig = chatMessages.map((m) => `${m.id}:${m.created_at}:${m.body}:${m.image_url}`).join('|');
+  if (!forceRender && sig === chatLastRenderedSig) return;
+  chatLastRenderedSig = sig;
   if (!chatMessages.length) {
     box.innerHTML = `<div class="flex h-full flex-col items-center justify-center py-8 text-center">
       <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.06] text-xl">💬</div>
@@ -3006,28 +3321,37 @@ function renderChatMessages() {
   if (wasAtBottom) box.scrollTop = box.scrollHeight;
 }
 
-async function fetchChatMessages(markRead = false) {
+async function fetchChatMessages(markRead = false, forceScroll = false) {
   const cfg = getSupabaseRestCfg();
-  if (!cfg) return;
-  const thread = await ensureChatThread();
-  if (!thread) return;
+  if (!cfg) {
+    renderChatMessages();
+    return;
+  }
+  const thread = await ensureChatThread(null, '', '', false);
+  if (!thread) {
+    chatMessages = [];
+    renderChatMessages();
+    return;
+  }
   try {
     const res = await fetch(`${cfg.baseUrl}/rest/v1/chat_messages?thread_id=eq.${encodeURIComponent(thread.id)}&select=*&order=created_at.asc`, {
       headers: sbClientHeaders(),
     });
+    let hasNewMessages = false;
     if (res.ok) {
       const rows = await res.json();
       if (Array.isArray(rows)) {
         const prevLen = chatMessages.length;
+        hasNewMessages = rows.length > prevLen;
         chatMessages = rows;
         renderChatMessages();
-        if (rows.length > prevLen) {
+        if (hasNewMessages || forceScroll) {
           const box = $('chat-messages-box');
           if (box) box.scrollTop = box.scrollHeight;
         }
       }
     }
-    if (markRead && thread.unread_client > 0) {
+    if (markRead && (thread.unread_client > 0 || hasNewMessages || forceScroll)) {
       await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?id=eq.${encodeURIComponent(thread.id)}`, {
         method: 'PATCH',
         headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
@@ -3041,7 +3365,8 @@ async function fetchChatMessages(markRead = false) {
 
 async function checkChatUnreadBackground() {
   const cfg = getSupabaseRestCfg();
-  if (!cfg) return;
+  const chatModal = $('chat-modal');
+  if (!cfg || (chatModal && !chatModal.classList.contains('hidden'))) return;
   try {
     const res = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?client_id=eq.${encodeURIComponent(getClientId())}&select=id,unread_client`, {
       headers: sbClientHeaders(),
@@ -3049,6 +3374,9 @@ async function checkChatUnreadBackground() {
     if (!res.ok) return;
     const rows = await res.json();
     if (Array.isArray(rows) && rows[0]) {
+      if (chatThread && chatThread.id === rows[0].id) {
+        chatThread.unread_client = rows[0].unread_client || 0;
+      }
       updateChatUnreadBadges(rows[0].unread_client || 0);
     }
   } catch { /* ignore */ }
@@ -3064,20 +3392,35 @@ function openChatModal(topic = null, prefillText = '') {
   closeMobileMenu();
   if (topic) chatActiveTopic = topic;
   syncChatTopicButtons();
+  setActiveBottomTab('chat');
   setModalOpen('chat-modal', true);
   if (prefillText && $('chat-input')) {
     $('chat-input').value = prefillText;
     $('chat-input').focus();
   }
-  fetchChatMessages(true);
+  fetchChatMessages(true, true);
   clearInterval(chatPollTimer);
-  chatPollTimer = setInterval(() => fetchChatMessages(true), 4000);
+  chatPollTimer = setInterval(() => fetchChatMessages(true, false), 4000);
 }
 
 function closeChatModal() {
   clearInterval(chatPollTimer);
   chatPollTimer = null;
-  if ($('chat-modal')) setModalOpen('chat-modal', false);
+  if ($('chat-modal') && !$('chat-modal').classList.contains('hidden')) {
+    setModalOpen('chat-modal', false);
+    setActiveBottomTab(activePageTab);
+  }
+}
+
+function clearChatPendingPhoto() {
+  chatPendingFile = null;
+  if (chatPendingPreviewUrl) {
+    URL.revokeObjectURL(chatPendingPreviewUrl);
+    chatPendingPreviewUrl = '';
+  }
+  const img = $('chat-pending-photo-img');
+  if (img) img.removeAttribute('src');
+  $('chat-pending-photo-wrap')?.classList.add('hidden');
 }
 
 $('nav-chat-btn')?.addEventListener('click', () => openChatModal());
@@ -3092,40 +3435,40 @@ $('chat-topic-bar')?.addEventListener('click', (e) => {
   if (!btn) return;
   chatActiveTopic = btn.dataset.chatTopic;
   syncChatTopicButtons();
-  ensureChatThread(chatActiveTopic);
+  if (chatThread && chatThread.id) ensureChatThread(chatActiveTopic, '', '', false);
 });
 
 $('chat-photo-input')?.addEventListener('change', (e) => {
   const file = e.target.files?.[0];
-  if (!file) return;
-  chatPendingFile = file;
-  const url = URL.createObjectURL(file);
-  if ($('chat-pending-photo-img')) $('chat-pending-photo-img').src = url;
-  $('chat-pending-photo-wrap')?.classList.remove('hidden');
   e.target.value = '';
+  if (!file) return;
+  const err = validateImageFile(file);
+  if (err) return showToast(err);
+  clearChatPendingPhoto();
+  chatPendingFile = file;
+  chatPendingPreviewUrl = URL.createObjectURL(file);
+  if ($('chat-pending-photo-img')) $('chat-pending-photo-img').src = chatPendingPreviewUrl;
+  $('chat-pending-photo-wrap')?.classList.remove('hidden');
 });
-$('chat-clear-photo-btn')?.addEventListener('click', () => {
-  chatPendingFile = null;
-  $('chat-pending-photo-wrap')?.classList.add('hidden');
-});
+$('chat-clear-photo-btn')?.addEventListener('click', clearChatPendingPhoto);
 
 $('chat-send-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const input = $('chat-input');
   const sendBtn = $('chat-send-btn');
   const text = (input?.value || '').trim();
-  if (!text && !chatPendingFile) return;
+  const fileToSend = chatPendingFile;
+  if (!text && !fileToSend) return;
   if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '...'; }
   try {
     let imgUrl = '';
-    if (chatPendingFile) {
-      imgUrl = await uploadClientPhotoToSupabase(chatPendingFile, 'chat');
-      chatPendingFile = null;
-      $('chat-pending-photo-wrap')?.classList.add('hidden');
+    if (fileToSend) {
+      imgUrl = await uploadClientPhotoToSupabase(fileToSend, 'chat');
     }
-    if (input) input.value = '';
     await sendChatSystemOrClientMsg(text, chatActiveTopic, imgUrl, imgUrl && !text ? 'image' : 'text');
-    await fetchChatMessages(true);
+    if (input) input.value = '';
+    clearChatPendingPhoto();
+    await fetchChatMessages(true, true);
   } catch (err) {
     showToast(err.message || 'Не удалось отправить сообщение');
   } finally {
@@ -3135,6 +3478,20 @@ $('chat-send-form')?.addEventListener('submit', async (e) => {
 
 // ---------- DAYZDROP FIND — ПОИСК ПО ФОТО ----------
 let findSelectedFile = null;
+let findPreviewUrl = '';
+
+function resetFindFormUI() {
+  findSelectedFile = null;
+  if (findPreviewUrl) {
+    URL.revokeObjectURL(findPreviewUrl);
+    findPreviewUrl = '';
+  }
+  $('find-request-form')?.reset();
+  const prevImg = $('find-preview-img');
+  if (prevImg) prevImg.removeAttribute('src');
+  $('find-preview-wrap')?.classList.add('hidden');
+  $('find-placeholder')?.classList.remove('hidden');
+}
 
 function setFindModalTab(tab) {
   const isNew = tab === 'new';
@@ -3159,21 +3516,21 @@ function openFindModal(tab = 'new') {
     if ($('find-name') && !$('find-name').value) $('find-name').value = state.user.email?.split('@')[0] || '';
     if ($('find-contact') && !$('find-contact').value) $('find-contact').value = state.user.phone || state.user.email || '';
   }
+  setActiveBottomTab('find');
   setFindModalTab(tab);
   setModalOpen('find-modal', true);
   loadMyFindRequests(true);
 }
 
 function closeFindModal() {
-  if ($('find-modal')) setModalOpen('find-modal', false);
+  if ($('find-modal') && !$('find-modal').classList.contains('hidden')) {
+    setModalOpen('find-modal', false);
+    setActiveBottomTab(activePageTab);
+  }
 }
 
-$('nav-find-btn')?.addEventListener('click', () => openFindModal('new'));
 $('desktop-search-find-btn')?.addEventListener('click', () => openFindModal('new'));
 $('catalog-search-find-btn')?.addEventListener('click', () => openFindModal('new'));
-$('mobile-search-find-btn')?.addEventListener('click', () => openFindModal('new'));
-$('mobile-find-btn')?.addEventListener('click', () => openFindModal('new'));
-$('bottom-find-btn')?.addEventListener('click', () => openFindModal('new'));
 $('section-open-find-btn')?.addEventListener('click', () => openFindModal('new'));
 $('close-find-btn')?.addEventListener('click', closeFindModal);
 $('find-modal')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeFindModal(); });
@@ -3181,19 +3538,20 @@ $('find-tab-new')?.addEventListener('click', () => setFindModalTab('new'));
 $('find-tab-my')?.addEventListener('click', () => setFindModalTab('my'));
 $('find-go-chat-btn')?.addEventListener('click', () => { closeFindModal(); openChatModal('Поиск по фото'); });
 $('find-another-btn')?.addEventListener('click', () => {
-  findSelectedFile = null;
-  $('find-request-form')?.reset();
-  $('find-preview-wrap')?.classList.add('hidden');
-  $('find-placeholder')?.classList.remove('hidden');
+  resetFindFormUI();
   setFindModalTab('new');
 });
 
 $('find-photo-input')?.addEventListener('change', (e) => {
   const file = e.target.files?.[0];
+  e.target.value = '';
   if (!file) return;
+  const err = validateImageFile(file);
+  if (err) return showToast(err);
+  if (findPreviewUrl) URL.revokeObjectURL(findPreviewUrl);
   findSelectedFile = file;
-  const url = URL.createObjectURL(file);
-  if ($('find-preview-img')) $('find-preview-img').src = url;
+  findPreviewUrl = URL.createObjectURL(file);
+  if ($('find-preview-img')) $('find-preview-img').src = findPreviewUrl;
   $('find-preview-wrap')?.classList.remove('hidden');
   $('find-placeholder')?.classList.add('hidden');
 });
@@ -3257,27 +3615,36 @@ $('find-request-form')?.addEventListener('submit', async (e) => {
   if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Отправка...'; }
   try {
     const photoUrl = await uploadClientPhotoToSupabase(findSelectedFile, 'find');
-    const code = 'DZ' + Math.floor(1000 + Math.random() * 9000);
     const comment = ($('find-comment')?.value || '').trim();
     const clientName = ($('find-name')?.value || '').trim() || state.user?.email?.split('@')[0] || 'Клиент';
     const clientContact = ($('find-contact')?.value || '').trim() || state.user?.phone || state.user?.email || '';
 
-    const res = await fetch(`${cfg.baseUrl}/rest/v1/find_requests`, {
-      method: 'POST',
-      headers: sbClientHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
-      body: JSON.stringify({
-        request_code: code,
-        client_id: getClientId(),
-        client_name: clientName,
-        client_contact: clientContact,
-        photo_url: photoUrl,
-        comment,
-        status: 'new',
-      }),
-    });
-    if (!res.ok) throw new Error('Не удалось создать запрос');
+    let code = '';
+    let createdOk = false;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      code = 'DZ' + Math.floor(10000 + Math.random() * 90000);
+      const res = await fetch(`${cfg.baseUrl}/rest/v1/find_requests`, {
+        method: 'POST',
+        headers: sbClientHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
+        body: JSON.stringify({
+          request_code: code,
+          client_id: getClientId(),
+          client_name: clientName,
+          client_contact: clientContact,
+          photo_url: photoUrl,
+          comment,
+          status: 'new',
+        }),
+      });
+      if (res.ok) {
+        createdOk = true;
+        break;
+      }
+      if (res.status !== 409) break;
+    }
+    if (!createdOk) throw new Error('Не удалось создать запрос');
 
-    await ensureChatThread('Поиск по фото', clientName, clientContact);
+    await ensureChatThread('Поиск по фото', clientName, clientContact, true);
     await sendChatSystemOrClientMsg(
       `📸 Запрос на поиск по фото #${code}${comment ? `\nКомментарий: ${comment}` : ''}`,
       'Поиск по фото',
@@ -3286,10 +3653,10 @@ $('find-request-form')?.addEventListener('submit', async (e) => {
       { requestCode: code },
     );
 
+    resetFindFormUI();
     if ($('find-success-code')) $('find-success-code').textContent = `#${code}`;
     $('find-request-form')?.classList.add('hidden');
     $('find-success-view')?.classList.remove('hidden');
-    findSelectedFile = null;
     loadMyFindRequests(true);
     showToast(`Запрос #${code} принят!`);
   } catch (err) {
@@ -3299,14 +3666,105 @@ $('find-request-form')?.addEventListener('submit', async (e) => {
   }
 });
 
+let activePageTab = 'catalog';
+const PAGE_SECTIONS = {
+  catalog: ['hero-section', 'advantages', 'spin-shutter'],
+  find: ['dayzdrop-find'],
+  reviews: ['store-reviews'],
+};
+
 function setActiveBottomTab(tab) {
   document.querySelectorAll('[data-bottom-tab]').forEach((el) => {
     el.classList.toggle('is-active', el.dataset.bottomTab === tab);
   });
+  document.querySelectorAll('.site-nav-tab').forEach((el) => {
+    const isAct = el.dataset.pageTab === tab;
+    el.classList.toggle('text-foreground', isAct);
+    el.classList.toggle('text-secondary-foreground', !isAct);
+  });
 }
-document.querySelectorAll('[data-bottom-tab]').forEach((el) => {
-  el.addEventListener('click', () => setActiveBottomTab(el.dataset.bottomTab));
+
+function switchPageTab(tab, scrollTargetId = null, shouldScroll = true) {
+  const nextTab = PAGE_SECTIONS[tab] ? tab : 'catalog';
+  activePageTab = nextTab;
+  const visibleIds = new Set(PAGE_SECTIONS[nextTab]);
+  ['hero-section', 'advantages', 'spin-shutter', 'dayzdrop-find', 'store-reviews'].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    const show = visibleIds.has(id);
+    el.classList.toggle('hidden', !show);
+    if (show) {
+      el.classList.remove('view-panel-enter');
+      requestAnimationFrame(() => el.classList.add('view-panel-enter'));
+    }
+  });
+  setActiveBottomTab(nextTab);
+  closeMobileMenu();
+  showSmartHeader();
+  if (nextTab === 'catalog' && state.viewMode === 'orbit') {
+    spinShutterApi?.wake();
+  }
+  if (shouldScroll) {
+    if (scrollTargetId && $(scrollTargetId)) {
+      $(scrollTargetId).scrollIntoView({ behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const tabEl = e.target.closest('[data-page-tab]');
+  if (!tabEl) return;
+  if (tabEl.tagName === 'A') e.preventDefault();
+  switchPageTab(tabEl.dataset.pageTab, tabEl.dataset.scrollTarget || null);
 });
 
+// Переключение между вкладками (Каталог ↔ По фото ↔ Отзывы ↔ Чат) свайпом влево/вправо
+(() => {
+  const SWIPE_TABS = ['catalog', 'find', 'reviews', 'chat'];
+  const IGNORE_SEL = '#spin-shutter-stage, #category-tabs, #chat-topic-bar, .modal-gallery-track, [role="listbox"], input, textarea, select';
+  let startX = 0, startY = 0, startT = 0, tracking = false;
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { tracking = false; return; }
+    const chatOpen = $('chat-modal') && !$('chat-modal').classList.contains('hidden');
+    if (isScrollLocked && !chatOpen) { tracking = false; return; }
+    if (e.target.closest(IGNORE_SEL)) { tracking = false; return; }
+    const t = e.touches[0];
+    startX = t.clientX;
+    startY = t.clientY;
+    startT = Date.now();
+    tracking = true;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    if (!tracking || !e.changedTouches.length) return;
+    tracking = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    const dt = Date.now() - startT;
+    if (dt > 650 || Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+
+    const chatOpen = $('chat-modal') && !$('chat-modal').classList.contains('hidden');
+    if (chatOpen) {
+      if (dx > 0) {
+        closeChatModal();
+        switchPageTab('reviews');
+      }
+      return;
+    }
+
+    const curIdx = SWIPE_TABS.indexOf(activePageTab);
+    if (curIdx === -1) return;
+    const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+    if (nextIdx < 0 || nextIdx >= SWIPE_TABS.length) return;
+    const targetTab = SWIPE_TABS[nextIdx];
+    if (targetTab === 'chat') openChatModal();
+    else switchPageTab(targetTab);
+  }, { passive: true });
+})();
+
 // Инициализация всех модулей при загрузке страницы
-bindDynamicRipple(); initSmartHeader(); initOffscreenAnimations(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initOfflineOverlay(); initAuthModal(); loadProductsFromSupabase(); loadReviewsFromSupabase(); checkChatUnreadBackground(); setInterval(checkChatUnreadBackground, 20000);
+bindDynamicRipple(); initCustomSelects(); initSmartHeader(); initOffscreenAnimations(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initOfflineOverlay(); initAuthModal(); switchPageTab('catalog', null, false); loadProductsFromSupabase(); loadReviewsFromSupabase(); checkChatUnreadBackground(); setInterval(checkChatUnreadBackground, 20000);
