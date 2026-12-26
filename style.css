@@ -2,7 +2,7 @@
 html{overflow-x:clip;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{background-color:#100e0b;color:#f1f5f9;font-family:'Manrope','Inter',system-ui,sans-serif;overflow-x:clip;padding-bottom:124px}
-@media (min-width:1024px){body{padding-bottom:0}}
+@media (min-width:768px){body{padding-bottom:0}}
 .chat-topic-btn.is-active{background:rgba(248,250,252,.16);border-color:rgba(248,250,252,.45);color:#fff}
 .bottom-nav-item{color:#94a3b8;transition:background-color .2s ease,color .2s ease}
 .bottom-nav-item .bottom-nav-label{display:none}
@@ -173,6 +173,273 @@ select option{background-color:#171411;color:#f1f5f9}
 .cart-notch-meta{margin-top:2px;font-size:11px;font-weight:500;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cart-notch-pill{flex-shrink:0;padding:5px 10px;border-radius:9999px;background:rgba(255,255,255,.12);color:#f8fafc;font-size:11px;font-weight:700;letter-spacing:.01em;transition:background .18s ease}
 @media (hover:hover){.cart-notch:hover .cart-notch-pill{background:rgba(255,255,255,.22)}}
+
+/* Кнопка переключения темы (Солнце / Луна) */
+.theme-toggle-btn{position:relative}
+.theme-toggle-btn .theme-icon{position:absolute;transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .26s ease}
+.theme-toggle-btn .theme-icon-sun{opacity:1;transform:rotate(0deg) scale(1)}
+.theme-toggle-btn .theme-icon-moon{opacity:0;transform:rotate(-75deg) scale(.55)}
+html[data-theme="light"] .theme-toggle-btn .theme-icon-sun{opacity:0;transform:rotate(75deg) scale(.55)}
+html[data-theme="light"] .theme-toggle-btn .theme-icon-moon{opacity:1;transform:rotate(0deg) scale(1)}
+
+/* Фоновый узор карточки входа */
+.auth-modal-card{background-image:linear-gradient(180deg,rgba(255,255,255,.03) 0%,rgba(255,255,255,0) 40%),repeating-linear-gradient(90deg,rgba(255,255,255,.015) 0px,rgba(255,255,255,.015) 1px,transparent 1px,transparent 28px)}
+
+/* Плавный переход только в момент переключения темы */
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning header,
+html.theme-transitioning nav,
+html.theme-transitioning footer,
+html.theme-transitioning .review-glass-card,
+html.theme-transitioning .review-bento-panel,
+html.theme-transitioning .cat-tab-pill,
+html.theme-transitioning .hero-cta-btn,
+html.theme-transitioning .cart-btn-live{transition:background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease!important}
+
+/* ==========================================================================
+   Светлая тема (Alabaster / Pearl Flow)
+   ========================================================================== */
+html[data-theme="light"] body{background-color:#f5f4f0;color:#0f172a}
+html[data-theme="light"] ::selection{background-color:#0f172a;color:#ffffff}
+html[data-theme="light"] select option{background-color:#ffffff;color:#0f172a}
+
+/* Скелетон в светлой теме */
+html[data-theme="light"] .site-skeleton{background:#f5f4f0}
+html[data-theme="light"] .sk-box{background:linear-gradient(100deg,rgba(15,23,42,.05) 25%,rgba(15,23,42,.11) 50%,rgba(15,23,42,.05) 75%);background-size:240% 100%}
+
+/* Фоновое свечение (Pearl Flow) */
+html[data-theme="light"] .aura-layer-1{background:radial-gradient(ellipse 62% 52% at 35% 48%,rgba(148,163,184,.22) 0%,rgba(148,163,184,.06) 44%,transparent 72%),radial-gradient(ellipse 48% 56% at 70% 36%,rgba(203,213,225,.32) 0%,rgba(203,213,225,.08) 42%,transparent 70%),radial-gradient(ellipse 40% 44% at 28% 76%,rgba(214,211,202,.32) 0%,transparent 65%),radial-gradient(ellipse 34% 36% at 78% 78%,rgba(148,163,184,.16) 0%,transparent 60%)}
+
+/* Hero-баннер в светлой теме */
+html[data-theme="light"] .hero-poster::before{background:radial-gradient(ellipse at center,rgba(15,23,42,.06) 0%,rgba(100,116,139,.03) 45%,transparent 72%)}
+html[data-theme="light"] .hero-poster-title{background:linear-gradient(90deg,#94a3b8 0%,#475569 20%,#0f172a 40%,#334155 55%,#64748b 75%,#0f172a 90%,#94a3b8 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+html[data-theme="light"] .hero-cta-btn{background:linear-gradient(180deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.76) 100%);color:#0f172a;box-shadow:inset 0 1px 0 #ffffff,inset 0 0 0 1px rgba(15,23,42,.1),0 18px 38px -12px rgba(15,23,42,.18)}
+html[data-theme="light"] .hero-cta-disc{background:linear-gradient(180deg,#1f242e 0%,#0b0d12 100%);color:#ffffff;box-shadow:0 6px 14px -4px rgba(15,23,42,.35)}
+@media (hover:hover){
+  html[data-theme="light"] .hero-cta-btn:hover{background:linear-gradient(180deg,#ffffff 0%,rgba(255,255,255,.92) 100%);color:#0b0d12;box-shadow:inset 0 1px 0 #ffffff,inset 0 0 0 1px rgba(15,23,42,.18),0 22px 44px -12px rgba(15,23,42,.24)}
+  html[data-theme="light"] .hero-cta-btn:hover .hero-cta-disc{box-shadow:0 8px 18px -4px rgba(15,23,42,.48)}
+  html[data-theme="light"] .btn-dynamic:hover{box-shadow:0 10px 22px -10px rgba(15,23,42,.24)}
+}
+
+/* Кнопка корзины в светлой теме */
+html[data-theme="light"] .cart-btn-wrap::before{border-color:rgba(15,23,42,.38)}
+html[data-theme="light"] .cart-btn-live{background:linear-gradient(145deg,#222731 0%,#0b0d12 100%);color:#ffffff;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 20px -6px rgba(15,23,42,.4)}
+@media (hover:hover){
+  html[data-theme="light"] .cart-btn-live:hover{background:linear-gradient(145deg,#2d3442 0%,#141820 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 26px -6px rgba(15,23,42,.48)}
+}
+
+/* Вырезки кроссовок и орбита */
+html[data-theme="light"] .sneaker-cutout-img{filter:drop-shadow(0 14px 18px rgba(15,23,42,.18))}
+html[data-theme="light"] #spin-shutter-stage svg ellipse{stroke:#475569}
+
+/* Вкладки категорий */
+html[data-theme="light"] .cat-tab-pill{background:rgba(15,23,42,.06);color:#334155}
+@media (hover:hover){html[data-theme="light"] .cat-tab-pill:hover{background:rgba(15,23,42,.11);color:#0f172a}}
+html[data-theme="light"] .cat-tab-pill:active{background:rgba(15,23,42,.13);color:#0f172a}
+html[data-theme="light"] .cat-tab-pill[aria-selected="true"],
+html[data-theme="light"] .cat-tab-pill[aria-selected="true"]:hover,
+html[data-theme="light"] .cat-tab-pill[aria-selected="true"]:active{background:#111318;color:#ffffff}
+
+/* Нижняя навигация и темы чата */
+html[data-theme="light"] .bottom-nav-item{color:#64748b}
+html[data-theme="light"] .bottom-nav-item.is-active{background:rgba(15,23,42,.08);color:#0f172a}
+html[data-theme="light"] .chat-topic-btn.is-active{background:rgba(15,23,42,.1);border-color:rgba(15,23,42,.32);color:#0f172a}
+
+/* Стеклянные Bento-карточки преимуществ и отзывов */
+html[data-theme="light"] .review-bento-panel{background:linear-gradient(180deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.78) 100%);box-shadow:inset 0 1px 0 #ffffff,0 18px 40px -20px rgba(15,23,42,.14),0 0 0 1px rgba(15,23,42,.08)}
+html[data-theme="light"] .review-glass-card{background:linear-gradient(165deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.8) 100%);box-shadow:inset 0 1px 0 #ffffff,0 14px 30px -16px rgba(15,23,42,.12),0 0 0 1px rgba(15,23,42,.07)}
+@media (hover:hover){html[data-theme="light"] .review-glass-card:hover{background:linear-gradient(165deg,#ffffff 0%,rgba(255,255,255,.92) 100%);box-shadow:inset 0 1px 0 #ffffff,0 18px 38px -14px rgba(15,23,42,.18),0 0 0 1px rgba(15,23,42,.12)}}
+html[data-theme="light"] .review-star-btn{color:rgba(15,23,42,.18)}
+html[data-theme="light"] .review-star-btn.is-active{color:#0f172a;filter:drop-shadow(0 0 6px rgba(15,23,42,.18))}
+html[data-theme="light"] .review-quick-tag{background:rgba(15,23,42,.05);color:#475569;box-shadow:inset 0 0 0 1px rgba(15,23,42,.09)}
+@media (hover:hover){html[data-theme="light"] .review-quick-tag:hover{background:rgba(15,23,42,.1);color:#0f172a;box-shadow:inset 0 0 0 1px rgba(15,23,42,.18)}}
+html[data-theme="light"] .review-quick-tag.is-picked{background:#111318;color:#ffffff;box-shadow:inset 0 0 0 1px #111318}
+
+/* Навигация галереи, количество и карточка входа */
+html[data-theme="light"] .modal-gallery-nav{border-color:rgba(15,23,42,.12);background:rgba(255,255,255,.88);color:#0f172a}
+html[data-theme="light"] .modal-gallery-nav:hover{background:#ffffff}
+@media (hover:hover){html[data-theme="light"] .cart-qty-btn:hover{background:rgba(15,23,42,.08)}}
+html[data-theme="light"] .auth-modal-card{background-image:linear-gradient(180deg,rgba(15,23,42,.025) 0%,rgba(15,23,42,0) 40%),repeating-linear-gradient(90deg,rgba(15,23,42,.025) 0px,rgba(15,23,42,.025) 1px,transparent 1px,transparent 28px)}
+html[data-theme="light"] .cart-notch{box-shadow:0 16px 36px -10px rgba(15,23,42,.34),inset 0 1px 0 rgba(255,255,255,.12)}
+@keyframes pricePulseLight{0%{transform:scale(1)}40%{transform:scale(1.08);color:#0f172a}100%{transform:scale(1)}}
+html[data-theme="light"] .price-pulse{animation-name:pricePulseLight}
+
+/* Тёмные фоны -> светлые поверхности */
+html[data-theme="light"] .bg-\[\#100e0b\],
+html[data-theme="light"] .bg-\[\#100e0b\]\/50,
+html[data-theme="light"] .bg-\[\#100e0b\]\/60,
+html[data-theme="light"] .bg-\[\#100e0b\]\/70,
+html[data-theme="light"] .bg-\[\#100e0b\]\/80,
+html[data-theme="light"] .bg-\[\#100e0b\]\/90,
+html[data-theme="light"] .bg-\[\#100e0b\]\/92,
+html[data-theme="light"] .bg-\[\#100e0b\]\/95{background-color:rgba(248,247,244,.88)!important}
+html[data-theme="light"] .bg-\[\#141416\],
+html[data-theme="light"] .bg-\[\#14171f\]\/98,
+html[data-theme="light"] .bg-\[\#151820\]\/65,
+html[data-theme="light"] .bg-\[\#151820\]\/95,
+html[data-theme="light"] .bg-\[\#161920\]\/95,
+html[data-theme="light"] .bg-\[\#171411\],
+html[data-theme="light"] .bg-\[\#171411\]\/85,
+html[data-theme="light"] .bg-\[\#171411\]\/90,
+html[data-theme="light"] .bg-\[\#171411\]\/95,
+html[data-theme="light"] .bg-\[\#11141c\]{background-color:rgba(255,255,255,.95)!important}
+html[data-theme="light"] .bg-\[\#0e1015\]\/85,
+html[data-theme="light"] .bg-\[\#10131a\],
+html[data-theme="light"] .bg-\[\#12151d\],
+html[data-theme="light"] .bg-\[\#12100d\],
+html[data-theme="light"] .bg-\[\#12100d\]\/60,
+html[data-theme="light"] .bg-\[\#12100d\]\/70,
+html[data-theme="light"] .bg-\[\#12100d\]\/75,
+html[data-theme="light"] .bg-\[\#12100d\]\/80,
+html[data-theme="light"] .bg-\[\#12100d\]\/90,
+html[data-theme="light"] .bg-\[\#161a22\]\/60{background-color:#f4f3ef!important}
+html[data-theme="light"] .bg-\[\#191d27\],
+html[data-theme="light"] .bg-\[\#1a1d22\],
+html[data-theme="light"] .bg-\[\#1c202c\],
+html[data-theme="light"] .bg-\[\#1d1a16\],
+html[data-theme="light"] .bg-\[\#1d1a16\]\/60,
+html[data-theme="light"] .bg-\[\#1d1a16\]\/80,
+html[data-theme="light"] .bg-\[\#1e1e22\],
+html[data-theme="light"] .bg-\[\#252528\],
+html[data-theme="light"] .bg-\[\#1b1814\],
+html[data-theme="light"] .bg-\[\#1f1c18\]{background-color:#efeee9!important}
+html[data-theme="light"] .bg-\[\#2a2a2e\]{background-color:#e9e7e0!important}
+html[data-theme="light"] .bg-\[\#2f2f35\]{background-color:#ffffff!important;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+html[data-theme="light"] .bg-\[\#0b0c0e\]{background-color:#f5f4f0!important}
+html[data-theme="light"] .bg-slate-700\/80{background-color:#0f172a!important;color:#ffffff!important}
+html[data-theme="light"] .bg-slate-200{background-color:#0f172a!important}
+
+/* Полупрозрачные белые и тёмные подложки */
+html[data-theme="light"] .bg-white\/\[0\.02\],
+html[data-theme="light"] .bg-white\/\[0\.03\]{background-color:rgba(15,23,42,.04)!important}
+html[data-theme="light"] .bg-white\/\[0\.04\],
+html[data-theme="light"] .bg-white\/\[0\.05\],
+html[data-theme="light"] .bg-white\/5{background-color:rgba(15,23,42,.055)!important}
+html[data-theme="light"] .bg-white\/\[0\.06\],
+html[data-theme="light"] .bg-white\/\[0\.08\]{background-color:rgba(15,23,42,.075)!important}
+html[data-theme="light"] .bg-white\/10,
+html[data-theme="light"] .bg-white\/\[0\.14\],
+html[data-theme="light"] .bg-white\/15{background-color:rgba(15,23,42,.1)!important}
+html[data-theme="light"] .bg-black\/20,
+html[data-theme="light"] .bg-black\/25,
+html[data-theme="light"] .bg-black\/30,
+html[data-theme="light"] .bg-black\/40{background-color:rgba(15,23,42,.045)!important}
+html[data-theme="light"] .bg-black\/60,
+html[data-theme="light"] .bg-black\/70,
+html[data-theme="light"] .bg-black\/75,
+html[data-theme="light"] .bg-black\/80{background-color:rgba(15,23,42,.48)!important}
+html[data-theme="light"] .from-slate-200\/15{--tw-gradient-from:rgba(15,23,42,.07) var(--tw-gradient-from-position)!important}
+html[data-theme="light"] .to-slate-500\/5,
+html[data-theme="light"] .to-slate-500\/10{--tw-gradient-to:rgba(15,23,42,.02) var(--tw-gradient-to-position)!important}
+html[data-theme="light"] #reviews-breakdown-bars .from-slate-400{--tw-gradient-from:#64748b var(--tw-gradient-from-position)!important}
+html[data-theme="light"] #reviews-breakdown-bars .to-slate-100{--tw-gradient-to:#0f172a var(--tw-gradient-to-position)!important}
+
+/* Защита элементов, которые должны оставаться контрастными */
+html[data-theme="light"] #photo-lightbox{background-color:rgba(10,12,16,.9)!important}
+html[data-theme="light"] #photo-lightbox button{background-color:rgba(255,255,255,.16)!important;color:#ffffff!important}
+html[data-theme="light"] #close-modal-btn{background-color:rgba(15,23,42,.72)!important;color:#ffffff!important}
+html[data-theme="light"] #close-modal-btn:hover{background-color:rgba(15,23,42,.9)!important}
+html[data-theme="light"] #auth-apple-btn{background-color:#111318!important;color:#ffffff!important}
+html[data-theme="light"] #auth-apple-btn:hover{background-color:#262b36!important}
+html[data-theme="light"] #auth-google-btn{background-color:#ffffff!important;color:#0f172a!important;border:1px solid rgba(15,23,42,.15)}
+html[data-theme="light"] #auth-google-btn:hover{background-color:#f1f5f9!important}
+html[data-theme="light"] #offline-retry-btn{background-color:#111318!important;color:#ffffff!important}
+html[data-theme="light"] #offline-retry-btn:hover{background-color:#262b36!important}
+html[data-theme="light"] [role="listbox"] .bg-white{background-color:#0f172a!important}
+html[data-theme="light"] #chat-modal .bg-\[\#1b202b\]{background-color:#111318!important;color:#ffffff!important}
+
+/* Текст в светлой теме (исключая фото-бейджи, тёмную чёлку и лайтбокс) */
+html[data-theme="light"] .text-white:not(#cart-notch *):not(#photo-lightbox *):not(#close-modal-btn):not(.bg-\[\#1b202b\]),
+html[data-theme="light"] .text-slate-50:not(#cart-notch *):not(#photo-lightbox *),
+html[data-theme="light"] .text-slate-100:not(#cart-notch *):not(#photo-lightbox *):not(.bg-black\/65):not(.bg-slate-700\/80){color:#0f172a!important}
+html[data-theme="light"] .text-slate-200:not(#cart-notch *):not(.bg-black\/55):not(.bg-black\/65),
+html[data-theme="light"] .text-slate-200\/95{color:#1e293b!important}
+html[data-theme="light"] .text-slate-300:not(#cart-notch *){color:#334155!important}
+html[data-theme="light"] .text-slate-400:not(#cart-notch *){color:#64748b!important}
+html[data-theme="light"] .text-slate-500:not(#cart-notch *){color:#64748b!important}
+html[data-theme="light"] .text-slate-600{color:#94a3b8!important}
+html[data-theme="light"] .text-slate-700{color:#cbd5e1!important}
+html[data-theme="light"] .placeholder\:text-slate-400::placeholder,
+html[data-theme="light"] .placeholder\:text-slate-500::placeholder,
+html[data-theme="light"] .placeholder\:text-slate-600::placeholder{color:#94a3b8!important}
+html[data-theme="light"] .text-emerald-300,
+html[data-theme="light"] .text-emerald-300\/90{color:#047857!important}
+html[data-theme="light"] .text-amber-300,
+html[data-theme="light"] .text-amber-300\/90{color:#b45309!important}
+html[data-theme="light"] .text-rose-300,
+html[data-theme="light"] .text-rose-300\/90,
+html[data-theme="light"] .text-rose-400{color:#be123c!important}
+html[data-theme="light"] .text-rose-200:not(.bg-rose-950\/80):not(.bg-rose-950\/85),
+html[data-theme="light"] .text-rose-100{color:#be123c!important}
+html[data-theme="light"] .text-sky-300{color:#0369a1!important}
+html[data-theme="light"] .text-purple-300{color:#7e22ce!important}
+
+/* Рамки и обводки в светлой теме */
+html[data-theme="light"] .border-white\/5,
+html[data-theme="light"] .border-white\/\[0\.04\],
+html[data-theme="light"] .border-white\/\[0\.05\],
+html[data-theme="light"] .border-white\/\[0\.06\],
+html[data-theme="light"] .border-white\/\[0\.07\],
+html[data-theme="light"] .border-white\/\[0\.08\]{border-color:rgba(15,23,42,.08)!important}
+html[data-theme="light"] .border-white\/10,
+html[data-theme="light"] .border-white\/15,
+html[data-theme="light"] .border-white\/20,
+html[data-theme="light"] .border-slate-400\/15,
+html[data-theme="light"] .border-slate-400\/20,
+html[data-theme="light"] .border-slate-400\/25{border-color:rgba(15,23,42,.13)!important}
+html[data-theme="light"] .ring-white\/\[0\.07\],
+html[data-theme="light"] .ring-white\/10{--tw-ring-color:rgba(15,23,42,.1)!important}
+html[data-theme="light"] .ring-\[\#100e0b\]{--tw-ring-color:#f5f4f0!important}
+
+/* Hover и Focus состояния в светлой теме */
+@media (hover:hover){
+  html[data-theme="light"] .hover\:bg-white\/\[0\.04\]:hover,
+  html[data-theme="light"] .hover\:bg-white\/\[0\.06\]:hover,
+  html[data-theme="light"] .hover\:bg-white\/\[0\.07\]:hover,
+  html[data-theme="light"] .hover\:bg-white\/\[0\.08\]:hover,
+  html[data-theme="light"] .hover\:bg-white\/\[0\.09\]:hover,
+  html[data-theme="light"] .hover\:bg-white\/\[0\.1\]:hover,
+  html[data-theme="light"] .hover\:bg-white\/\[0\.12\]:hover,
+  html[data-theme="light"] .hover\:bg-white\/\[0\.14\]:hover,
+  html[data-theme="light"] .hover\:bg-white\/10:hover,
+  html[data-theme="light"] .hover\:bg-white\/15:hover,
+  html[data-theme="light"] .hover\:bg-white\/20:hover,
+  html[data-theme="light"] .hover\:bg-\[\#1f1c18\]:hover,
+  html[data-theme="light"] .hover\:bg-\[\#100e0b\]:hover,
+  html[data-theme="light"] .hover\:bg-\[\#38383e\]:hover,
+  html[data-theme="light"] .hover\:bg-black\/40:hover{background-color:rgba(15,23,42,.09)!important}
+  html[data-theme="light"] .hover\:text-white:not(#cart-notch *):not(#photo-lightbox *):hover,
+  html[data-theme="light"] .hover\:text-slate-100:hover,
+  html[data-theme="light"] .hover\:text-slate-200:hover{color:#0f172a!important}
+  html[data-theme="light"] .hover\:border-white\/25:hover,
+  html[data-theme="light"] .hover\:border-white\/30:hover,
+  html[data-theme="light"] .hover\:border-white\/35:hover,
+  html[data-theme="light"] .hover\:border-white\/40:hover,
+  html[data-theme="light"] .hover\:border-slate-200\/50:hover{border-color:rgba(15,23,42,.28)!important}
+}
+html[data-theme="light"] .focus\:bg-\[\#2c2c30\]:focus,
+html[data-theme="light"] .focus\:bg-black\/45:focus,
+html[data-theme="light"] .focus\:bg-white\/\[0\.07\]:focus,
+html[data-theme="light"] .focus\:bg-white\/\[0\.08\]:focus,
+html[data-theme="light"] .focus\:bg-white\/\[0\.09\]:focus{background-color:#ffffff!important}
+html[data-theme="light"] .focus\:border-white\/25:focus,
+html[data-theme="light"] .focus\:border-white\/30:focus,
+html[data-theme="light"] .focus\:border-white\/35:focus,
+html[data-theme="light"] .focus\:border-white\/40:focus,
+html[data-theme="light"] .focus\:border-slate-300\/60:focus{border-color:rgba(15,23,42,.38)!important}
+html[data-theme="light"] .focus\:ring-slate-300\/40:focus{--tw-ring-color:rgba(15,23,42,.26)!important}
+
+/* ==========================================================================
+   Telegram Mini App: нативные отступы, высота вьюпорта и безопасные зоны
+   ========================================================================== */
+html[data-tg-miniapp="true"],
+html[data-tg-miniapp="true"] body{min-height:var(--tg-viewport-stable-height,100dvh);overscroll-behavior-y:none}
+html[data-tg-miniapp="true"] .site-header{padding-top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))}
+html[data-tg-miniapp="true"] #miniapp-bottom-nav{bottom:max(12px,calc(var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 10px))}
+html[data-tg-miniapp="true"] #chat-modal{padding-bottom:max(12px,calc(var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 10px))}
+html[data-tg-miniapp="true"] body{padding-bottom:calc(88px + var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
+@media (min-width:768px){html[data-tg-miniapp="true"] body{padding-bottom:0}}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

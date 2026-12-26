@@ -18,6 +18,9 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" /></noscript>
+  <meta name="theme-color" content="#100e0b" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>try{var savedTheme=localStorage.getItem('dayz_theme');var tgApp=window.Telegram&&window.Telegram.WebApp;var isTg=Boolean(tgApp&&(tgApp.initData||(tgApp.initDataUnsafe&&tgApp.initDataUnsafe.user)||(tgApp.platform&&tgApp.platform!=='unknown')));if(isTg)document.documentElement.dataset.tgMiniapp='true';var useLight=savedTheme==='light'||(!savedTheme&&isTg&&tgApp.colorScheme==='light');if(useLight){document.documentElement.dataset.theme='light';var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='#f5f4f0';}}catch(e){}</script>
   <link rel="stylesheet" href="tailwind.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -140,13 +143,13 @@
   <!-- Шапка сайта: логотип, навигация, поиск, аккаунт, корзина и кнопка меню -->
   <header id="site-header" class="site-header z-40 border-b border-slate-400/15 bg-[#100e0b]/70 backdrop-blur-xl">
     <div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:flex lg:justify-between lg:px-8">
-      <a href="#top" data-page-tab="catalog" class="group flex shrink-0 items-center gap-2.5">
-        <div class="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-border bg-[#ededed] transition-transform group-hover:scale-105">
+      <a href="#top" data-page-tab="catalog" class="group flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <div class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-border bg-[#ededed] transition-transform group-hover:scale-105 sm:h-11 sm:w-11">
           <img src="data:image/jpeg;base64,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" alt="Dayz Drop логотип" width="44" height="44" decoding="async" class="h-full w-full object-cover" />
         </div>
         <div class="leading-none">
-          <span class="block text-xl font-black tracking-tight text-primary">DAYZ DROP</span>
-          <span class="block text-[10px] font-semibold uppercase tracking-widest text-subtle">Online Store</span>
+          <span class="block text-lg font-black tracking-tight text-primary sm:text-xl">DAYZ DROP</span>
+          <span class="block text-[9px] font-semibold uppercase tracking-widest text-subtle sm:text-[10px]">Online Store</span>
         </div>
       </a>
 
@@ -160,37 +163,9 @@
         </button>
       </nav>
 
-      <div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-        <button id="open-search-btn" type="button" aria-label="Поиск товаров" class="btn-dynamic flex h-11 items-center gap-2 rounded-full border border-slate-400/20 bg-white/[0.05] px-3 text-xs font-bold text-slate-200 transition-colors hover:bg-white/[0.1] hover:text-white md:hidden">
-          <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-          </svg>
-          <span class="hidden min-[380px]:inline">Поиск</span>
-        </button>
-
-        <div class="relative hidden md:block">
-          <input id="desktop-search" name="q" type="text" aria-label="Поиск товаров" placeholder="Поиск: Carhartt, hoodie..." class="w-44 rounded-xl border border-slate-400/20 bg-white/[0.05] py-2 pl-9 pr-16 text-sm text-slate-100 transition-all placeholder:text-slate-400 focus:border-slate-300/60 focus:bg-white/[0.09] focus:outline-none lg:w-52 xl:w-60" />
-          <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-          </svg>
-          <button id="desktop-search-clear" type="button" aria-label="Очистить поиск" class="hidden absolute right-9 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-100">✕</button>
-          <button id="desktop-search-find-btn" type="button" title="Найти по фото" aria-label="Найти по фото" class="absolute right-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2.2a1 1 0 00.8-.4l.9-1.2A1 1 0 019.7 4h4.6a1 1 0 01.8.4l.9 1.2a1 1 0 00.8.4H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" />
-              <circle cx="12" cy="12.5" r="3.2" />
-            </svg>
-          </button>
-        </div>
-
-        <button id="open-auth-btn" type="button" aria-label="Аккаунт" class="btn-dynamic flex h-11 items-center gap-2 rounded-full border border-slate-400/20 bg-white/[0.04] px-3.5 text-xs font-bold text-slate-200 transition-colors hover:bg-white/[0.09] hover:text-white">
-          <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-          <span id="auth-btn-label" class="hidden sm:inline">Войти</span>
-        </button>
-
+      <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
         <div class="cart-btn-wrap relative inline-flex shrink-0">
-          <button id="open-cart-btn" type="button" aria-label="Корзина" class="cart-btn-live btn-dynamic btn-shine relative flex h-11 w-11 items-center justify-center rounded-full text-primary-foreground">
+          <button id="open-cart-btn" type="button" aria-label="Корзина" class="cart-btn-live btn-dynamic btn-shine relative flex h-10 w-10 items-center justify-center rounded-full text-primary-foreground sm:h-11 sm:w-11">
             <svg class="cart-bag-icon h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path class="cart-bag-handle" stroke-linecap="round" stroke-linejoin="round" d="M8.5 10.5V7a3.5 3.5 0 017 0v3.5" />
               <path class="cart-bag-body" stroke-linecap="round" stroke-linejoin="round" d="M5 9.5h14l1.1 10.2a1.5 1.5 0 01-1.49 1.66H5.39a1.5 1.5 0 01-1.49-1.66L5 9.5z" />
@@ -200,26 +175,80 @@
           <span id="cart-badge" class="cart-badge-live hidden pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-emerald-400 px-1 text-[11px] font-black leading-none text-slate-950 shadow-md ring-2 ring-[#100e0b]"></span>
         </div>
 
-        <button id="menu-toggle-btn" type="button" aria-label="Меню" aria-expanded="false" class="btn-dynamic flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-400/20 bg-white/[0.04] text-slate-200 hover:bg-white/[0.08] lg:hidden">
-          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-      </div>
-    </div>
+        <div class="relative shrink-0">
+          <button id="menu-toggle-btn" type="button" aria-label="Настройки" aria-expanded="false" aria-controls="mobile-menu" title="Настройки" class="btn-dynamic flex h-10 w-10 items-center justify-center rounded-full border border-slate-400/20 bg-white/[0.04] text-slate-200 transition-colors hover:bg-white/[0.09] hover:text-white sm:h-11 sm:w-11">
+            <svg class="h-[18px] w-[18px] sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
 
-    <!-- Мобильное выпадающее меню со ссылками -->
-    <div id="mobile-menu" class="hidden border-t border-slate-400/15 bg-[#100e0b]/95 px-4 py-3 backdrop-blur-xl sm:px-6 lg:hidden">
-      <nav class="flex flex-col gap-1 text-sm font-semibold text-slate-300">
-        <button type="button" data-page-tab="catalog" class="mobile-nav-link flex min-h-[44px] w-full items-center rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.06] hover:text-white">Коллекция</button>
-        <button type="button" data-page-tab="find" class="mobile-nav-link flex min-h-[44px] w-full items-center rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.06] hover:text-white">Поиск по фото</button>
-        <button type="button" data-page-tab="reviews" class="mobile-nav-link flex min-h-[44px] w-full items-center rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.06] hover:text-white">Отзывы</button>
-        <button id="mobile-chat-btn" type="button" class="mobile-nav-link flex min-h-[44px] w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.06] hover:text-white">
-          <span>Чат с DAYZDROP</span>
-          <span id="mobile-chat-badge" class="hidden rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-black text-slate-950"></span>
-        </button>
-        <a href="#advantages" data-page-tab="catalog" data-scroll-target="advantages" class="mobile-nav-link flex min-h-[44px] items-center rounded-lg px-2.5 py-2 hover:bg-white/[0.06] hover:text-white">Преимущества</a>
-      </nav>
+          <!-- Выпадающая панель «Настройки» -->
+          <div id="mobile-menu" role="region" aria-label="Настройки" class="hidden absolute right-0 top-[calc(100%+10px)] z-50 w-[min(320px,calc(100vw-24px))] rounded-2xl border border-slate-400/20 bg-[#151820]/95 p-3.5 shadow-2xl backdrop-blur-2xl">
+            <div class="mb-2.5 flex items-center justify-between border-b border-white/[0.07] pb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Настройки</span>
+              <button id="close-settings-btn" type="button" aria-label="Закрыть настройки" class="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-white">✕</button>
+            </div>
+
+            <div class="space-y-2">
+              <!-- Поиск товаров -->
+              <div class="relative">
+                <input id="desktop-search" name="q" type="text" aria-label="Поиск товаров" placeholder="Поиск товаров..." class="w-full rounded-xl border border-slate-400/20 bg-white/[0.05] py-2 pl-9 pr-16 text-sm text-slate-100 transition-all placeholder:text-slate-400 focus:border-slate-300/60 focus:bg-white/[0.09] focus:outline-none" />
+                <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+                </svg>
+                <button id="desktop-search-clear" type="button" aria-label="Очистить поиск" class="hidden absolute right-9 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-100">✕</button>
+                <button id="desktop-search-find-btn" type="button" title="Найти по фото" aria-label="Найти по фото" class="mobile-nav-link absolute right-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-white">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2.2a1 1 0 00.8-.4l.9-1.2A1 1 0 019.7 4h4.6a1 1 0 01.8.4l.9 1.2a1 1 0 00.8.4H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" />
+                    <circle cx="12" cy="12.5" r="3.2" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Аккаунт -->
+              <button id="open-auth-btn" type="button" aria-label="Аккаунт" class="mobile-nav-link flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.04] px-3 py-2 text-left text-xs font-bold text-slate-200 transition-colors hover:bg-white/[0.09] hover:text-white">
+                <span class="flex items-center gap-2.5">
+                  <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  <span>Аккаунт</span>
+                </span>
+                <span id="auth-btn-label" class="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-[10px] font-bold text-slate-300">Войти</span>
+              </button>
+
+              <!-- Переключатель темы -->
+              <button id="theme-toggle-btn" type="button" aria-label="Включить светлую тему" aria-pressed="false" title="Переключить тему" class="flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.04] px-3 py-2 text-left text-xs font-bold text-slate-200 transition-colors hover:bg-white/[0.09] hover:text-white">
+                <span class="flex items-center gap-2.5">
+                  <span class="theme-toggle-btn relative flex h-4 w-4 shrink-0 items-center justify-center">
+                    <svg class="theme-icon theme-icon-sun h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <circle cx="12" cy="12" r="4" />
+                      <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+                    </svg>
+                    <svg class="theme-icon theme-icon-moon h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+                    </svg>
+                  </span>
+                  <span id="mobile-theme-label">Светлая тема</span>
+                </span>
+                <span id="mobile-theme-pill" class="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">Тёмная</span>
+              </button>
+            </div>
+
+            <!-- Разделы навигации (на экранах < 1024px) -->
+            <nav class="mt-2.5 flex flex-col gap-0.5 border-t border-white/[0.07] pt-2.5 text-sm font-semibold text-slate-300 lg:hidden">
+              <button type="button" data-page-tab="catalog" class="mobile-nav-link flex min-h-[40px] w-full items-center rounded-lg px-2.5 py-1.5 text-left hover:bg-white/[0.06] hover:text-white">Коллекция</button>
+              <button type="button" data-page-tab="find" class="mobile-nav-link flex min-h-[40px] w-full items-center rounded-lg px-2.5 py-1.5 text-left hover:bg-white/[0.06] hover:text-white">Поиск по фото</button>
+              <button type="button" data-page-tab="reviews" class="mobile-nav-link flex min-h-[40px] w-full items-center rounded-lg px-2.5 py-1.5 text-left hover:bg-white/[0.06] hover:text-white">Отзывы</button>
+              <button id="mobile-chat-btn" type="button" class="mobile-nav-link flex min-h-[40px] w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left hover:bg-white/[0.06] hover:text-white">
+                <span>Чат с DAYZDROP</span>
+                <span id="mobile-chat-badge" class="hidden rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-black text-slate-950"></span>
+              </button>
+              <a href="#advantages" data-page-tab="catalog" data-scroll-target="advantages" class="mobile-nav-link flex min-h-[40px] items-center rounded-lg px-2.5 py-1.5 hover:bg-white/[0.06] hover:text-white">Преимущества</a>
+            </nav>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -613,7 +642,7 @@
 
   <!-- Модальное окно входа/регистрации, подтверждения номера и профиля -->
   <div id="auth-modal" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center overscroll-none bg-black/80 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <div class="relative w-full max-w-[380px] overflow-hidden rounded-3xl border border-white/10 bg-[#141416] p-7 shadow-2xl sm:p-8" style="background-image: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 40%), repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 28px);">
+    <div class="auth-modal-card relative w-full max-w-[380px] overflow-hidden rounded-3xl border border-white/10 bg-[#141416] p-7 shadow-2xl sm:p-8">
       <button id="close-auth-btn" type="button" aria-label="Закрыть окно входа" class="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-slate-400 transition-colors hover:bg-white/15 hover:text-white">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
       </button>
@@ -710,8 +739,8 @@
     <p class="mt-5 text-center text-xs text-slate-400">Только <span class="font-bold text-slate-200">оригинальные пары</span> и ранний доступ к новым дропам.</p>
   </div>
 
-  <!-- Нижняя панель навигации для Mini App (мобильная, приподнята над нижним краем экрана) -->
-  <nav id="miniapp-bottom-nav" aria-label="Быстрая навигация Mini App" class="fixed bottom-[max(3.25rem,calc(env(safe-area-inset-bottom)+2.75rem))] left-3 right-3 z-40 mx-auto max-w-md rounded-2xl border border-white/10 bg-[#100e0b]/92 px-2 py-1.5 shadow-2xl backdrop-blur-xl lg:hidden">
+  <!-- Нижняя панель навигации для Mini App (только на телефонах) -->
+  <nav id="miniapp-bottom-nav" aria-label="Быстрая навигация Mini App" class="fixed bottom-[max(3.25rem,calc(env(safe-area-inset-bottom)+2.75rem))] left-3 right-3 z-40 mx-auto max-w-md rounded-2xl border border-white/10 bg-[#100e0b]/92 px-2 py-1.5 shadow-2xl backdrop-blur-xl md:hidden">
     <div class="grid grid-cols-4 items-center gap-1 text-[10px] font-bold">
       <button type="button" data-bottom-tab="catalog" data-page-tab="catalog" class="bottom-nav-item is-active flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 hover:bg-white/[0.06] hover:text-white">
         <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -818,8 +847,8 @@
   </div>
 
   <!-- Модальное окно встроенного чата 💬 ЧАТ -->
-  <div id="chat-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center overscroll-none bg-black/75 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
-    <div class="relative flex h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-slate-400/20 bg-[#14171f]/98 shadow-2xl backdrop-blur-xl sm:h-[82dvh] sm:rounded-3xl">
+  <div id="chat-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center overscroll-none bg-black/75 px-2.5 pt-3 pb-[max(3.25rem,calc(env(safe-area-inset-bottom)+2.75rem))] backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
+    <div class="relative flex h-[80dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-400/20 bg-[#14171f]/98 shadow-2xl backdrop-blur-xl sm:h-[82dvh]">
       <!-- Шапка чата (клиент видит только бренд DAYZDROP, не личный аккаунт менеджера) -->
       <div class="flex items-center justify-between border-b border-white/10 bg-[#10131a] px-4 py-3">
         <div class="flex items-center gap-2.5">

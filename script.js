@@ -424,6 +424,7 @@ const syncBodyScrollLock = (forceLock = false) => {
     isScrollLocked = false;
     window.scrollTo({ top: lockedScrollY, behavior: 'instant' });
   }
+  tgMiniApp.syncButtons();
 };
 const setModalOpen = (id, open) => { $(id).classList.toggle('hidden', !open); syncBodyScrollLock(); };
 
@@ -851,6 +852,7 @@ function addToCart(productId, size, color = '') {
     cartBtn.classList.remove('cart-pop');
     requestAnimationFrame(() => cartBtn.classList.add('cart-pop'));
   }
+  tgMiniApp.haptic('notification', 'success');
   showCartNotch(p, normSize, normColor);
 }
 
@@ -908,6 +910,7 @@ const renderCartBadge = () => {
     requestAnimationFrame(() => badge.classList.add('cart-badge-pop'));
   }
   lastCartBadgeCount = count;
+  tgMiniApp.syncButtons();
 };
 
 let spinShutterApi = null;
@@ -1035,9 +1038,9 @@ function renderProductModal(animate = false) {
   const slidesHtml = images.length
     ? images.map((src, i) => `
     <div class="modal-gallery-slide">
-      <img ${i === 0 ? `id="modal-main-img" data-sneaker-id="${escapeHtml(p.id)}"` : ''} src="${escapeHtml(src)}" data-lightbox-src="${escapeHtml(src)}" alt="${escapeHtml(p.title)} — фото ${i + 1}" decoding="async" class="aspect-square w-full cursor-zoom-in rounded-2xl object-contain" />
+      <img ${i === 0 ? `id="modal-main-img" data-sneaker-id="${escapeHtml(p.id)}"` : ''} src="${escapeHtml(src)}" data-lightbox-src="${escapeHtml(src)}" alt="${escapeHtml(p.title)} — фото ${i + 1}" decoding="async" class="h-[195px] w-full cursor-zoom-in rounded-2xl object-contain sm:h-[230px] md:h-auto md:aspect-square" />
     </div>`).join('')
-    : `<div class="modal-gallery-slide"><div class="flex aspect-square w-full items-center justify-center rounded-2xl bg-white/[0.04] font-display text-2xl font-black text-slate-500">DD</div></div>`;
+    : `<div class="modal-gallery-slide"><div class="flex h-[195px] w-full items-center justify-center rounded-2xl bg-white/[0.04] font-display text-2xl font-black text-slate-500 sm:h-[230px] md:h-auto md:aspect-square">DD</div></div>`;
   const navControlsHtml = hasMultiple ? `
     <button type="button" data-gallery-nav="-1" aria-label="Предыдущее фото" class="modal-gallery-nav left-3">
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
@@ -1047,7 +1050,7 @@ function renderProductModal(animate = false) {
     </button>
     <span id="modal-gallery-counter" class="pointer-events-none absolute left-2 top-2 z-[5] rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold tracking-wider text-white backdrop-blur-md md:left-3 md:top-3 md:px-2.5 md:py-1 md:text-[11px]">${state.selectedImageIdx + 1} / ${images.length}</span>` : '';
   const thumbsHtml = hasMultiple
-    ? `<div class="pointer-events-none absolute inset-x-0 bottom-1.5 z-[6] flex justify-center px-1.5 md:bottom-2.5 md:px-3"><div class="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-xl bg-black/45 p-1 backdrop-blur-md md:gap-1.5 md:rounded-2xl md:p-1.5">${images.map((src, i) => `<button type="button" data-modal-thumb="${i}" aria-label="Фото ${i + 1}" class="h-6 w-6 shrink-0 overflow-hidden rounded-md sm:h-8 sm:w-8 sm:rounded-lg md:h-11 md:w-11 md:rounded-xl ${i === state.selectedImageIdx ? 'ring-2 ring-white/90 opacity-100' : 'opacity-65 hover:opacity-100'} transition-all"><img src="${escapeHtml(src)}" alt="" decoding="async" class="h-full w-full object-cover" /></button>`).join('')}</div></div>`
+    ? `<div class="pointer-events-none absolute inset-x-0 bottom-1.5 z-[6] flex justify-center px-2 md:bottom-2.5 md:px-3"><div class="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-xl bg-black/45 p-1 backdrop-blur-md md:gap-1.5 md:rounded-2xl md:p-1.5">${images.map((src, i) => `<button type="button" data-modal-thumb="${i}" aria-label="Фото ${i + 1}" class="h-7 w-7 shrink-0 overflow-hidden rounded-md sm:h-9 sm:w-9 sm:rounded-lg md:h-11 md:w-11 md:rounded-xl ${i === state.selectedImageIdx ? 'ring-2 ring-white/90 opacity-100' : 'opacity-65 hover:opacity-100'} transition-all"><img src="${escapeHtml(src)}" alt="" decoding="async" class="h-full w-full object-cover" /></button>`).join('')}</div></div>`
     : '';
   const { top, main } = getProductCardHeadings(p);
   const colors = Array.isArray(p.colors) ? p.colors : [];
@@ -1063,16 +1066,16 @@ function renderProductModal(animate = false) {
   const statusNoteClass = (st) => (st === 'preorder' ? 'text-amber-300/90' : (st === 'out_of_stock' ? 'text-rose-300/90' : 'text-emerald-300/90'));
   const colorPickerHtml = colors.length >= 2
     ? `<div>
-        <div class="mb-2 flex items-center justify-between gap-2">
-          <div class="text-xs font-bold uppercase tracking-wider text-secondary-foreground">Выберите цвет</div>
+        <div class="mb-1.5 flex items-center justify-between gap-2 md:mb-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-secondary-foreground md:text-xs">Выберите цвет</div>
           <span id="modal-selected-color-label" class="text-[11px] font-semibold text-slate-300">${escapeHtml(activeColor)}</span>
         </div>
-        <div class="flex flex-wrap gap-2">${colors.map((c) => {
+        <div class="flex flex-wrap gap-1.5 md:gap-2">${colors.map((c) => {
           const cSt = getColorStatus(p, c);
           const isOut = cSt === 'out_of_stock';
           const isSel = c === activeColor;
           const dotCls = cSt === 'preorder' ? 'bg-amber-400' : (isOut ? 'bg-rose-400' : 'bg-emerald-400');
-          return `<button type="button" data-color="${escapeHtml(c)}" class="btn-dynamic inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all ${isSel ? (isOut ? 'border-rose-400/70 bg-rose-500/20 text-rose-100 ring-1 ring-rose-400/50' : 'bg-primary text-primary-foreground border-primary shadow-sm') : (isOut ? 'border-white/10 bg-[#1d1a16]/60 text-slate-500 opacity-65 hover:opacity-90' : 'bg-[#1d1a16] text-foreground border-white/10 hover:border-white/25')}">
+          return `<button type="button" data-color="${escapeHtml(c)}" class="btn-dynamic inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all md:px-3 md:py-1.5 ${isSel ? (isOut ? 'border-rose-400/70 bg-rose-500/20 text-rose-100 ring-1 ring-rose-400/50' : 'bg-primary text-primary-foreground border-primary shadow-sm') : (isOut ? 'border-white/10 bg-[#1d1a16]/60 text-slate-500 opacity-65 hover:opacity-90' : 'bg-[#1d1a16] text-foreground border-white/10 hover:border-white/25')}">
             <span class="h-2 w-2 shrink-0 rounded-full ${dotCls}" aria-hidden="true"></span>
             <span class="${isOut ? 'line-through' : ''}">${escapeHtml(c)}</span>
             ${isOut ? `<span class="text-[10px] font-semibold opacity-80">(нет)</span>` : ''}
@@ -1083,41 +1086,41 @@ function renderProductModal(animate = false) {
   const descLong = Boolean(p.description && p.description.length > 65);
   const descHtml = p.description
     ? `<div>
-        <p id="modal-desc-text" class="text-[11px] leading-snug text-secondary-foreground sm:text-xs md:text-sm md:leading-relaxed ${descLong ? 'line-clamp-2' : ''}">${escapeHtml(p.description)}</p>
-        ${descLong ? `<button id="modal-desc-toggle" type="button" aria-expanded="false" class="mt-0.5 text-[11px] font-bold text-slate-200 underline underline-offset-2 transition-colors hover:text-white sm:text-xs">Больше</button>` : ''}
+        <p id="modal-desc-text" class="text-xs leading-snug text-secondary-foreground sm:text-sm md:leading-relaxed ${descLong ? 'line-clamp-2' : ''}">${escapeHtml(p.description)}</p>
+        ${descLong ? `<button id="modal-desc-toggle" type="button" aria-expanded="false" class="mt-0.5 text-xs font-bold text-slate-200 underline underline-offset-2 transition-colors hover:text-white">Больше</button>` : ''}
       </div>`
     : '';
-  body.innerHTML = `<div class="grid grid-cols-[136px_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 p-3 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-x-4 sm:gap-y-3 sm:p-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-center md:gap-0 md:p-0">
+  body.innerHTML = `<div class="grid grid-cols-1 gap-2 p-3 sm:gap-3 sm:p-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-center md:gap-0 md:p-0">
     <div class="relative w-full overflow-hidden rounded-2xl md:row-span-2">
       ${navControlsHtml}
       <div id="modal-gallery-track" class="modal-gallery-track">${slidesHtml}</div>
       ${thumbsHtml}
     </div>
-    <div class="${animate ? 'modal-desc-stagger ' : ''}min-w-0 space-y-1.5 pr-7 md:space-y-3 md:p-5 md:pb-2 md:pr-14">
+    <div class="${animate ? 'modal-desc-stagger ' : ''}min-w-0 space-y-1.5 md:space-y-3 md:p-5 md:pb-2 md:pr-14">
       <div>
-        <div class="flex flex-wrap items-center gap-1.5 md:justify-between md:gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground md:text-xs">${escapeHtml(top)}</span>
           <span id="modal-status-badge">${renderStatusBadgeHtml(activeStatus, true)}</span>
         </div>
-        <h3 class="mt-0.5 text-base font-black leading-tight text-primary sm:text-lg md:mt-1 md:text-2xl">${escapeHtml(main)}</h3>
-        <p id="modal-status-note" class="mt-0.5 text-[10px] leading-snug sm:text-[11px] md:mt-1 md:text-xs ${statusNoteClass(activeStatus)}">${escapeHtml(statusNoteText(activeStatus, colors.length >= 2 ? activeColor : ''))}</p>
+        <h3 class="mt-0.5 text-lg font-black leading-tight text-primary sm:text-xl md:mt-1 md:text-2xl">${escapeHtml(main)}</h3>
+        <p id="modal-status-note" class="mt-0.5 text-[11px] leading-snug md:mt-1 md:text-xs ${statusNoteClass(activeStatus)}">${escapeHtml(statusNoteText(activeStatus, colors.length >= 2 ? activeColor : ''))}</p>
       </div>
       ${descHtml}
     </div>
-    <div class="${animate ? 'modal-desc-stagger ' : ''}col-span-2 space-y-2.5 md:col-span-1 md:col-start-2 md:space-y-3.5 md:px-5 md:pb-5 md:pt-2">
-      ${(p.colorway || p.material || p.season) ? `<div class="space-y-1 rounded-xl border border-white/[0.06] bg-black/30 p-2.5 text-[11px] text-secondary-foreground md:space-y-1.5 md:p-3 md:text-xs">${p.colorway ? `<div><span class="font-bold text-foreground">Цвет:</span> ${escapeHtml(p.colorway)}</div>` : ''}${p.material ? `<div><span class="font-bold text-foreground">Материалы:</span> ${escapeHtml(p.material)}</div>` : ''}${p.season ? `<div><span class="font-bold text-foreground">Сезон:</span> ${escapeHtml(p.season)}</div>` : ''}</div>` : ''}
+    <div class="${animate ? 'modal-desc-stagger ' : ''}space-y-2 md:col-start-2 md:space-y-3.5 md:px-5 md:pb-5 md:pt-2">
+      ${(p.colorway || p.material || p.season) ? `<div class="flex flex-wrap gap-x-3 gap-y-0.5 rounded-xl border border-white/[0.06] bg-black/30 px-2.5 py-1.5 text-[11px] text-secondary-foreground md:block md:space-y-1.5 md:p-3 md:text-xs">${p.colorway ? `<div><span class="font-bold text-foreground">Цвет:</span> ${escapeHtml(p.colorway)}</div>` : ''}${p.material ? `<div><span class="font-bold text-foreground">Материалы:</span> ${escapeHtml(p.material)}</div>` : ''}${p.season ? `<div><span class="font-bold text-foreground">Сезон:</span> ${escapeHtml(p.season)}</div>` : ''}</div>` : ''}
       ${colorPickerHtml}
       <div>
-        <div class="mb-2 flex items-center justify-between gap-2">
-          <div class="text-xs font-bold uppercase tracking-wider text-secondary-foreground">${isSneakers ? 'Выберите размер (EU)' : 'Выберите размер'}</div>
+        <div class="mb-1.5 flex items-center justify-between gap-2 md:mb-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-secondary-foreground md:text-xs">${isSneakers ? 'Выберите размер (EU)' : 'Выберите размер'}</div>
           ${isSneakers ? `<button id="toggle-size-guide" type="button" aria-expanded="false" class="text-[11px] font-semibold text-muted-foreground underline underline-offset-2 transition-colors hover:text-primary">Таблица размеров</button>` : ''}
         </div>
-        <div class="flex flex-wrap gap-2">${p.sizes.map((s) => `<button type="button" data-size="${escapeHtml(s)}" class="btn-dynamic ${String(s) === String(state.selectedSize) ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-[#1d1a16] text-foreground border-white/10 hover:border-white/25'} rounded-lg border px-3 py-1.5 text-sm font-bold">${escapeHtml(s)}</button>`).join('')}</div>
-        ${isSneakers ? `<div id="size-guide-panel" class="hidden mt-3 overflow-hidden rounded-xl border border-white/10 bg-black/30 p-2.5 text-[11px]">
+        <div class="flex flex-wrap gap-1.5 md:gap-2">${p.sizes.map((s) => `<button type="button" data-size="${escapeHtml(s)}" class="btn-dynamic ${String(s) === String(state.selectedSize) ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-[#1d1a16] text-foreground border-white/10 hover:border-white/25'} rounded-lg border px-2.5 py-1 text-xs font-bold md:px-3 md:py-1.5 md:text-sm">${escapeHtml(s)}</button>`).join('')}</div>
+        ${isSneakers ? `<div id="size-guide-panel" class="hidden mt-2.5 overflow-hidden rounded-xl border border-white/10 bg-black/30 p-2.5 text-[11px] md:mt-3">
           <div class="grid grid-cols-5 gap-1.5 text-center">${SIZE_GUIDE.map(([eu, cm]) => `<div class="rounded-lg border border-white/10 bg-[#1d1a16]/80 px-1.5 py-1"><div class="font-bold text-primary">${eu} EU</div><div class="text-muted-foreground">${cm} см</div></div>`).join('')}</div>
         </div>` : ''}
       </div>
-      <div class="flex flex-col gap-2.5 border-t border-border pt-3 min-[360px]:flex-row min-[360px]:items-center min-[360px]:justify-between md:gap-3 md:pt-4">
+      <div class="flex items-center justify-between gap-2 border-t border-border pt-2.5 md:gap-3 md:pt-4">
         <div class="whitespace-nowrap">${pct > 0 && p.oldPrice ? `<div class="text-xs text-subtle line-through">${formatPrice(p.oldPrice)}</div>` : ''}<div class="text-lg font-black text-primary sm:text-xl md:text-2xl">${formatPrice(p.price)}</div></div>
         <div class="flex flex-wrap items-center gap-2">
           <button id="modal-ask-chat-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.05] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white md:py-2.5">Вопрос</button>
@@ -1995,11 +1998,24 @@ const closeMobileMenu = () => {
     $('menu-toggle-btn')?.setAttribute('aria-expanded', 'false');
   }
 };
-$('menu-toggle-btn').addEventListener('click', () => $('menu-toggle-btn').setAttribute('aria-expanded', String(!$('mobile-menu').classList.toggle('hidden'))));
+$('menu-toggle-btn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const menu = $('mobile-menu');
+  if (!menu) return;
+  const open = !menu.classList.toggle('hidden');
+  $('menu-toggle-btn')?.setAttribute('aria-expanded', String(open));
+});
+$('close-settings-btn')?.addEventListener('click', closeMobileMenu);
 document.querySelectorAll('.mobile-nav-link').forEach((a) => a.addEventListener('click', closeMobileMenu));
 document.addEventListener('click', (e) => {
-  const header = $('site-header');
-  if (header && !header.contains(e.target)) closeMobileMenu();
+  const menu = $('mobile-menu');
+  const toggleBtn = $('menu-toggle-btn');
+  if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !toggleBtn?.contains(e.target)) {
+    closeMobileMenu();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeMobileMenu();
 });
 
 $('open-cart-btn').addEventListener('click', openCartDrawer);
@@ -2471,9 +2487,10 @@ function initAuthModal() {
     return `${head} ••• ${tail}`;
   };
   const syncHeader = () => {
+    const tgLabel = state.user?.telegramUsername ? `@${state.user.telegramUsername}` : (state.user?.name || '');
     const name = typeof state.user?.email === 'string' && state.user.email ? state.user.email.split('@')[0] : '';
     const phoneShort = typeof state.user?.phone === 'string' && state.user.phone ? state.user.phone.slice(-4) : '';
-    if (btnLabel) btnLabel.textContent = state.user ? (name || (phoneShort ? `••• ${phoneShort}` : 'Профиль')) : 'Войти';
+    if (btnLabel) btnLabel.textContent = state.user ? (tgLabel || name || (phoneShort ? `••• ${phoneShort}` : 'Профиль')) : 'Войти';
   };
   const clearOtp = () => {
     otpDigits.forEach((el) => { el.value = ''; });
@@ -2940,6 +2957,8 @@ document.addEventListener('error', (e) => {
 
 const CLIENT_ID_KEY = 'dayz_drop_client_id_v1';
 function getClientId() {
+  const tgUid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+  if (tgUid) return `tg_${tgUid}`;
   try {
     let id = localStorage.getItem(CLIENT_ID_KEY);
     if (!id || id.length < 12) {
@@ -3667,10 +3686,17 @@ $('find-request-form')?.addEventListener('submit', async (e) => {
 });
 
 let activePageTab = 'catalog';
+const DESKTOP_SITE_MQ = window.matchMedia('(min-width: 768px)');
+const ALL_PAGE_SECTIONS = ['hero-section', 'advantages', 'spin-shutter', 'dayzdrop-find', 'store-reviews'];
 const PAGE_SECTIONS = {
   catalog: ['hero-section', 'advantages', 'spin-shutter'],
   find: ['dayzdrop-find'],
   reviews: ['store-reviews'],
+};
+const TAB_SCROLL_TARGETS = {
+  catalog: 'spin-shutter',
+  find: 'dayzdrop-find',
+  reviews: 'store-reviews',
 };
 
 function setActiveBottomTab(tab) {
@@ -3684,11 +3710,45 @@ function setActiveBottomTab(tab) {
   });
 }
 
+function syncDesktopOrMobileSections() {
+  const isDesktop = DESKTOP_SITE_MQ.matches;
+  const visibleIds = isDesktop ? new Set(ALL_PAGE_SECTIONS) : new Set(PAGE_SECTIONS[activePageTab] || PAGE_SECTIONS.catalog);
+  ALL_PAGE_SECTIONS.forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.classList.toggle('hidden', !visibleIds.has(id));
+  });
+  setActiveBottomTab(activePageTab);
+}
+
 function switchPageTab(tab, scrollTargetId = null, shouldScroll = true) {
   const nextTab = PAGE_SECTIONS[tab] ? tab : 'catalog';
   activePageTab = nextTab;
+
+  if (DESKTOP_SITE_MQ.matches) {
+    // На компьютерах показываем один полный сайт со всеми секциями и плавно прокручиваем
+    ALL_PAGE_SECTIONS.forEach((id) => {
+      const el = $(id);
+      if (el) el.classList.remove('hidden');
+    });
+    setActiveBottomTab(nextTab);
+    closeMobileMenu();
+    showSmartHeader();
+    if (state.viewMode === 'orbit') spinShutterApi?.wake();
+    if (shouldScroll) {
+      const targetId = scrollTargetId || (nextTab === 'catalog' ? null : TAB_SCROLL_TARGETS[nextTab]);
+      if (targetId && $(targetId)) {
+        $(targetId).scrollIntoView({ behavior: 'smooth' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+    return;
+  }
+
+  // На телефонах оставляем вкладки Mini App с нижней панелью иконок
   const visibleIds = new Set(PAGE_SECTIONS[nextTab]);
-  ['hero-section', 'advantages', 'spin-shutter', 'dayzdrop-find', 'store-reviews'].forEach((id) => {
+  ALL_PAGE_SECTIONS.forEach((id) => {
     const el = $(id);
     if (!el) return;
     const show = visibleIds.has(id);
@@ -3701,6 +3761,7 @@ function switchPageTab(tab, scrollTargetId = null, shouldScroll = true) {
   setActiveBottomTab(nextTab);
   closeMobileMenu();
   showSmartHeader();
+  tgMiniApp.syncButtons();
   if (nextTab === 'catalog' && state.viewMode === 'orbit') {
     spinShutterApi?.wake();
   }
@@ -3713,6 +3774,8 @@ function switchPageTab(tab, scrollTargetId = null, shouldScroll = true) {
   }
 }
 
+DESKTOP_SITE_MQ.addEventListener('change', syncDesktopOrMobileSections);
+
 document.addEventListener('click', (e) => {
   const tabEl = e.target.closest('[data-page-tab]');
   if (!tabEl) return;
@@ -3720,13 +3783,14 @@ document.addEventListener('click', (e) => {
   switchPageTab(tabEl.dataset.pageTab, tabEl.dataset.scrollTarget || null);
 });
 
-// Переключение между вкладками (Каталог ↔ По фото ↔ Отзывы ↔ Чат) свайпом влево/вправо
+// Переключение между вкладками (Каталог ↔ По фото ↔ Отзывы ↔ Чат) свайпом влево/вправо (только на телефонах)
 (() => {
   const SWIPE_TABS = ['catalog', 'find', 'reviews', 'chat'];
   const IGNORE_SEL = '#spin-shutter-stage, #category-tabs, #chat-topic-bar, .modal-gallery-track, [role="listbox"], input, textarea, select';
   let startX = 0, startY = 0, startT = 0, tracking = false;
 
   document.addEventListener('touchstart', (e) => {
+    if (DESKTOP_SITE_MQ.matches) { tracking = false; return; }
     if (e.touches.length !== 1) { tracking = false; return; }
     const chatOpen = $('chat-modal') && !$('chat-modal').classList.contains('hidden');
     if (isScrollLocked && !chatOpen) { tracking = false; return; }
@@ -3766,5 +3830,221 @@ document.addEventListener('click', (e) => {
   }, { passive: true });
 })();
 
+// Telegram Mini App (WebApp SDK): нативные кнопки, тема, автологин, хаптики и безопасные зоны
+const tgMiniApp = (() => {
+  let tg = null;
+  let active = false;
+  let mainBtnHandler = null;
+  let themeApplyCallback = null;
+
+  const isVisible = (id) => {
+    const el = $(id);
+    if (!el || el.classList.contains('hidden')) return false;
+    return !el.classList.contains('modal-overlay') || el.classList.contains('is-open');
+  };
+
+  const haptic = (type = 'impact', style = 'light') => {
+    if (!active || !tg?.HapticFeedback) return;
+    try {
+      if (type === 'selection') tg.HapticFeedback.selectionChanged();
+      else if (type === 'notification') tg.HapticFeedback.notificationOccurred(style || 'success');
+      else tg.HapticFeedback.impactOccurred(style || 'light');
+    } catch { /* ignore */ }
+  };
+
+  const syncChrome = (theme) => {
+    if (!active || !tg) return;
+    const isLight = theme === 'light';
+    const bg = isLight ? '#f5f4f0' : '#100e0b';
+    try {
+      tg.setHeaderColor?.(bg);
+      tg.setBackgroundColor?.(bg);
+      tg.setBottomBarColor?.(bg);
+    } catch { /* ignore */ }
+    syncButtons();
+  };
+
+  const handleBack = () => {
+    haptic('impact', 'light');
+    if (isVisible('photo-lightbox')) return closePhotoLightbox();
+    if (isVisible('checkout-modal')) return closeCheckoutModal();
+    if (isVisible('cart-drawer')) return closeCartDrawer();
+    if (isVisible('product-modal')) return closeProductModal();
+    if (isVisible('find-modal')) return closeFindModal();
+    if (isVisible('chat-modal')) return closeChatModal();
+    if (isVisible('auth-modal')) { setModalOpen('auth-modal', false); return; }
+    if (activePageTab !== 'catalog') switchPageTab('catalog');
+  };
+
+  const syncButtons = () => {
+    if (!active || !tg) return;
+    const anyModalOpen = ['photo-lightbox', 'checkout-modal', 'cart-drawer', 'product-modal', 'find-modal', 'chat-modal', 'auth-modal'].some(isVisible);
+
+    // Нативная кнопка «Назад» в шапке Telegram
+    try {
+      if (anyModalOpen || (!DESKTOP_SITE_MQ.matches && activePageTab !== 'catalog')) tg.BackButton?.show();
+      else tg.BackButton?.hide();
+    } catch { /* ignore */ }
+
+    // Нативная главная кнопка (MainButton) для быстрого перехода в корзину / оформление
+    try {
+      const mb = tg.MainButton;
+      if (!mb) return;
+      const qty = state.cart.reduce((s, i) => s + i.qty, 0);
+      const total = cartSubtotal();
+      const cartOpen = isVisible('cart-drawer');
+      const otherBlockingOpen = ['checkout-modal', 'product-modal', 'find-modal', 'chat-modal', 'auth-modal', 'photo-lightbox'].some(isVisible);
+      const isLight = document.documentElement.dataset.theme === 'light';
+
+      if (qty > 0 && !otherBlockingOpen) {
+        const text = cartOpen
+          ? `Оформить заказ • ${formatPrice(total)}`
+          : `Корзина (${qty}) • ${formatPrice(total)}`;
+        mb.setParams({
+          text,
+          color: isLight ? '#111318' : '#f1f5f9',
+          text_color: isLight ? '#ffffff' : '#0e1014',
+          is_active: true,
+          is_visible: true,
+        });
+        mainBtnHandler = cartOpen
+          ? () => { haptic('impact', 'medium'); closeCartDrawer(); openCheckoutModal(); }
+          : () => { haptic('impact', 'light'); openCartDrawer(); };
+      } else {
+        mb.hide();
+        mainBtnHandler = null;
+      }
+    } catch { /* ignore */ }
+  };
+
+  const applyTelegramUser = () => {
+    const u = tg?.initDataUnsafe?.user;
+    if (!u) return;
+    const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ').trim();
+    const username = u.username ? String(u.username).replace(/^@/, '') : '';
+    const displayName = fullName || (username ? `@${username}` : 'Клиент Telegram');
+
+    if (!state.user) {
+      state.user = {
+        name: displayName,
+        email: username ? `@${username}` : '',
+        phone: '',
+        telegramId: u.id,
+        telegramUsername: username,
+        provider: 'telegram',
+      };
+      saveStored(STORAGE_KEYS.user, state.user);
+    }
+
+    if (!state.checkoutForm.name && fullName) state.checkoutForm.name = fullName;
+    const findNameEl = $('find-name');
+    if (findNameEl && !findNameEl.value) findNameEl.value = fullName || (username ? `@${username}` : '');
+    const findContactEl = $('find-contact');
+    if (findContactEl && !findContactEl.value && username) findContactEl.value = `@${username}`;
+    const reviewAuthorEl = $('str-author');
+    if (reviewAuthorEl && !reviewAuthorEl.value && fullName) reviewAuthorEl.value = fullName;
+  };
+
+  const init = (onThemeChange) => {
+    themeApplyCallback = onThemeChange;
+    tg = window.Telegram?.WebApp || null;
+    active = Boolean(tg && (tg.initData || tg.initDataUnsafe?.user || (tg.platform && tg.platform !== 'unknown')));
+    if (!active) return;
+
+    document.documentElement.dataset.tgMiniapp = 'true';
+    try {
+      tg.ready();
+      tg.expand();
+      tg.disableVerticalSwipes?.();
+    } catch { /* ignore */ }
+
+    applyTelegramUser();
+
+    try {
+      tg.BackButton?.onClick(handleBack);
+      tg.MainButton?.onClick(() => mainBtnHandler?.());
+      tg.onEvent?.('themeChanged', () => {
+        try {
+          if (!localStorage.getItem('dayz_theme') && themeApplyCallback) {
+            themeApplyCallback(tg.colorScheme === 'light' ? 'light' : 'dark', { animate: true, persist: false });
+          }
+        } catch { /* ignore */ }
+      });
+    } catch { /* ignore */ }
+
+    // Открываем t.me ссылки нативно внутри Telegram
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('a[href^="https://t.me/"]');
+      if (!link || !tg?.openTelegramLink) return;
+      e.preventDefault();
+      try { tg.openTelegramLink(link.href); } catch { window.open(link.href, '_blank', 'noopener'); }
+    });
+
+    syncChrome(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  };
+
+  return { init, syncChrome, syncButtons, haptic, isActive: () => active };
+})();
+
+// Переключатель светлой / тёмной темы с сохранением в localStorage и синхронизацией вкладок
+function initThemeToggle() {
+  const THEME_KEY = 'dayz_theme';
+  const root = document.documentElement;
+  const toggleBtn = $('theme-toggle-btn');
+  const mobileBtn = $('mobile-theme-btn');
+  const mobileLabel = $('mobile-theme-label');
+  const mobilePill = $('mobile-theme-pill');
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  let transitionTimer = null;
+
+  const getCurrentTheme = () => (root.dataset.theme === 'light' ? 'light' : 'dark');
+
+  const syncUI = (theme) => {
+    const isLight = theme === 'light';
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-pressed', String(isLight));
+      toggleBtn.setAttribute('aria-label', isLight ? 'Включить тёмную тему' : 'Включить светлую тему');
+      toggleBtn.setAttribute('title', isLight ? 'Тёмная тема' : 'Светлая тема');
+    }
+    if (mobileLabel) mobileLabel.textContent = isLight ? 'Тёмная тема' : 'Светлая тема';
+    if (mobilePill) mobilePill.textContent = isLight ? 'Светлая' : 'Тёмная';
+    if (themeColorMeta) themeColorMeta.setAttribute('content', isLight ? '#f5f4f0' : '#100e0b');
+    tgMiniApp.syncChrome(theme);
+  };
+
+  const applyTheme = (theme, { animate = true, persist = true } = {}) => {
+    const isLight = theme === 'light';
+    if (animate) {
+      root.classList.add('theme-transitioning');
+      clearTimeout(transitionTimer);
+      transitionTimer = setTimeout(() => root.classList.remove('theme-transitioning'), 320);
+    }
+    if (isLight) root.dataset.theme = 'light';
+    else delete root.dataset.theme;
+    syncUI(theme);
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
+    }
+  };
+
+  const handleToggle = () => {
+    tgMiniApp.haptic('selection');
+    const next = getCurrentTheme() === 'light' ? 'dark' : 'light';
+    applyTheme(next, { animate: true, persist: true });
+  };
+
+  syncUI(getCurrentTheme());
+  toggleBtn?.addEventListener('click', handleToggle);
+  mobileBtn?.addEventListener('click', () => {
+    handleToggle();
+    closeMobileMenu();
+  });
+  window.addEventListener('storage', (e) => {
+    if (e.key !== THEME_KEY) return;
+    applyTheme(e.newValue === 'light' ? 'light' : 'dark', { animate: false, persist: false });
+  });
+  return applyTheme;
+}
+
 // Инициализация всех модулей при загрузке страницы
-bindDynamicRipple(); initCustomSelects(); initSmartHeader(); initOffscreenAnimations(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initOfflineOverlay(); initAuthModal(); switchPageTab('catalog', null, false); loadProductsFromSupabase(); loadReviewsFromSupabase(); checkChatUnreadBackground(); setInterval(checkChatUnreadBackground, 20000);
+const applySiteTheme = initThemeToggle(); tgMiniApp.init(applySiteTheme); bindDynamicRipple(); initCustomSelects(); initSmartHeader(); initOffscreenAnimations(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initOfflineOverlay(); initAuthModal(); switchPageTab('catalog', null, false); loadProductsFromSupabase(); loadReviewsFromSupabase(); checkChatUnreadBackground(); setInterval(checkChatUnreadBackground, 20000);
