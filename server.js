@@ -36,6 +36,8 @@ const BLOCKED_FILES = new Set([
   '/.netlifyignore',
   '/local.db',
   '/netlify.toml',
+  '/vercel.json',
+  '/render.yaml',
   '/package.json',
   '/package-lock.json',
   '/readme.md',
