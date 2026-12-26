@@ -191,39 +191,33 @@ html[data-theme="light"] .theme-toggle-btn .theme-icon-moon{opacity:1;transform:
 
 /* Плавный переход только в момент переключения темы */
 html.theme-transitioning,
-html.theme-transitioning body,
-html.theme-transitioning header,
-html.theme-transitioning nav,
-html.theme-transitioning footer,
-html.theme-transitioning .review-glass-card,
-html.theme-transitioning .review-bento-panel,
-html.theme-transitioning .cat-tab-pill,
-html.theme-transitioning .hero-cta-btn,
-html.theme-transitioning .cart-btn-live{transition:background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease!important}
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after{transition:background-color .48s cubic-bezier(.22,1,.36,1),color .42s ease,border-color .42s ease,box-shadow .42s ease,fill .36s ease,stroke .36s ease!important}
 
 /* ==========================================================================
-   Светлая тема (Alabaster / Pearl Flow)
+   Светлая тема (Soft Warm Stone — мягкая для глаз, без резкого белого)
    ========================================================================== */
-html[data-theme="light"] body{background-color:#f5f4f0;color:#0f172a}
-html[data-theme="light"] ::selection{background-color:#0f172a;color:#ffffff}
-html[data-theme="light"] select option{background-color:#ffffff;color:#0f172a}
+html[data-theme="light"] body{background-color:#ebe8e1;color:#1e232b}
+html[data-theme="light"] ::selection{background-color:#1e232b;color:#f4f1ea}
+html[data-theme="light"] select option{background-color:#f4f1ea;color:#1e232b}
 
 /* Скелетон в светлой теме */
-html[data-theme="light"] .site-skeleton{background:#f5f4f0}
-html[data-theme="light"] .sk-box{background:linear-gradient(100deg,rgba(15,23,42,.05) 25%,rgba(15,23,42,.11) 50%,rgba(15,23,42,.05) 75%);background-size:240% 100%}
+html[data-theme="light"] .site-skeleton{background:#ebe8e1}
+html[data-theme="light"] .sk-box{background:linear-gradient(100deg,rgba(30,35,43,.05) 25%,rgba(30,35,43,.11) 50%,rgba(30,35,43,.05) 75%);background-size:240% 100%}
 
-/* Фоновое свечение (Pearl Flow) */
-html[data-theme="light"] .aura-layer-1{background:radial-gradient(ellipse 62% 52% at 35% 48%,rgba(148,163,184,.22) 0%,rgba(148,163,184,.06) 44%,transparent 72%),radial-gradient(ellipse 48% 56% at 70% 36%,rgba(203,213,225,.32) 0%,rgba(203,213,225,.08) 42%,transparent 70%),radial-gradient(ellipse 40% 44% at 28% 76%,rgba(214,211,202,.32) 0%,transparent 65%),radial-gradient(ellipse 34% 36% at 78% 78%,rgba(148,163,184,.16) 0%,transparent 60%)}
+/* Фоновое свечение (мягкий тёплый камень) */
+html[data-theme="light"] .aura-layer-1{background:radial-gradient(ellipse 62% 52% at 35% 48%,rgba(148,140,126,.18) 0%,rgba(148,140,126,.05) 44%,transparent 72%),radial-gradient(ellipse 48% 56% at 70% 36%,rgba(186,180,168,.24) 0%,rgba(186,180,168,.06) 42%,transparent 70%),radial-gradient(ellipse 40% 44% at 28% 76%,rgba(196,188,174,.26) 0%,transparent 65%),radial-gradient(ellipse 34% 36% at 78% 78%,rgba(148,140,126,.14) 0%,transparent 60%)}
 
 /* Hero-баннер в светлой теме */
-html[data-theme="light"] .hero-poster::before{background:radial-gradient(ellipse at center,rgba(15,23,42,.06) 0%,rgba(100,116,139,.03) 45%,transparent 72%)}
-html[data-theme="light"] .hero-poster-title{background:linear-gradient(90deg,#94a3b8 0%,#475569 20%,#0f172a 40%,#334155 55%,#64748b 75%,#0f172a 90%,#94a3b8 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
-html[data-theme="light"] .hero-cta-btn{background:linear-gradient(180deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.76) 100%);color:#0f172a;box-shadow:inset 0 1px 0 #ffffff,inset 0 0 0 1px rgba(15,23,42,.1),0 18px 38px -12px rgba(15,23,42,.18)}
-html[data-theme="light"] .hero-cta-disc{background:linear-gradient(180deg,#1f242e 0%,#0b0d12 100%);color:#ffffff;box-shadow:0 6px 14px -4px rgba(15,23,42,.35)}
+html[data-theme="light"] .hero-poster::before{background:radial-gradient(ellipse at center,rgba(30,35,43,.06) 0%,rgba(100,116,139,.03) 45%,transparent 72%)}
+html[data-theme="light"] .hero-poster-title{background:linear-gradient(90deg,#8b867d 0%,#4b525c 20%,#1e232b 40%,#38404c 55%,#6b6860 75%,#1e232b 90%,#8b867d 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+html[data-theme="light"] .hero-cta-btn{background:linear-gradient(180deg,rgba(244,241,234,.92) 0%,rgba(235,231,222,.82) 100%);color:#1e232b;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 0 0 1px rgba(30,35,43,.1),0 18px 38px -12px rgba(30,35,43,.16)}
+html[data-theme="light"] .hero-cta-disc{background:linear-gradient(180deg,#252a34 0%,#12151b 100%);color:#f4f1ea;box-shadow:0 6px 14px -4px rgba(30,35,43,.32)}
 @media (hover:hover){
-  html[data-theme="light"] .hero-cta-btn:hover{background:linear-gradient(180deg,#ffffff 0%,rgba(255,255,255,.92) 100%);color:#0b0d12;box-shadow:inset 0 1px 0 #ffffff,inset 0 0 0 1px rgba(15,23,42,.18),0 22px 44px -12px rgba(15,23,42,.24)}
-  html[data-theme="light"] .hero-cta-btn:hover .hero-cta-disc{box-shadow:0 8px 18px -4px rgba(15,23,42,.48)}
-  html[data-theme="light"] .btn-dynamic:hover{box-shadow:0 10px 22px -10px rgba(15,23,42,.24)}
+  html[data-theme="light"] .hero-cta-btn:hover{background:linear-gradient(180deg,#f6f3ec 0%,rgba(242,238,230,.95) 100%);color:#12151b;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 0 0 1px rgba(30,35,43,.16),0 22px 44px -12px rgba(30,35,43,.22)}
+  html[data-theme="light"] .hero-cta-btn:hover .hero-cta-disc{box-shadow:0 8px 18px -4px rgba(30,35,43,.42)}
+  html[data-theme="light"] .btn-dynamic:hover{box-shadow:0 10px 22px -10px rgba(30,35,43,.2)}
 }
 
 /* Кнопка корзины в светлой теме */
@@ -246,16 +240,16 @@ html[data-theme="light"] .cat-tab-pill[aria-selected="true"]:hover,
 html[data-theme="light"] .cat-tab-pill[aria-selected="true"]:active{background:#111318;color:#ffffff}
 
 /* Нижняя навигация и темы чата */
-html[data-theme="light"] #miniapp-bottom-nav{background-color:rgba(255,255,255,.92)!important;border-color:rgba(15,23,42,.1)!important;box-shadow:0 12px 28px -10px rgba(15,23,42,.18),inset 0 1px 0 #ffffff!important}
-html[data-theme="light"] .bottom-nav-indicator{background:rgba(15,23,42,.085);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px -3px rgba(15,23,42,.12)}
-html[data-theme="light"] .bottom-nav-item{color:#64748b}
-html[data-theme="light"] .bottom-nav-item.is-active{color:#0f172a}
-html[data-theme="light"] .chat-topic-btn.is-active{background:rgba(15,23,42,.1);border-color:rgba(15,23,42,.32);color:#0f172a}
+html[data-theme="light"] #miniapp-bottom-nav{background-color:rgba(244,241,234,.92)!important;border-color:rgba(30,35,43,.1)!important;box-shadow:0 12px 28px -10px rgba(30,35,43,.16),inset 0 1px 0 rgba(255,255,255,.7)!important}
+html[data-theme="light"] .bottom-nav-indicator{background:rgba(30,35,43,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 8px -3px rgba(30,35,43,.1)}
+html[data-theme="light"] .bottom-nav-item{color:#68707c}
+html[data-theme="light"] .bottom-nav-item.is-active{color:#1e232b}
+html[data-theme="light"] .chat-topic-btn.is-active{background:rgba(30,35,43,.1);border-color:rgba(30,35,43,.3);color:#1e232b}
 
 /* Стеклянные Bento-карточки преимуществ и отзывов */
-html[data-theme="light"] .review-bento-panel{background:linear-gradient(180deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.78) 100%);box-shadow:inset 0 1px 0 #ffffff,0 18px 40px -20px rgba(15,23,42,.14),0 0 0 1px rgba(15,23,42,.08)}
-html[data-theme="light"] .review-glass-card{background:linear-gradient(165deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.8) 100%);box-shadow:inset 0 1px 0 #ffffff,0 14px 30px -16px rgba(15,23,42,.12),0 0 0 1px rgba(15,23,42,.07)}
-@media (hover:hover){html[data-theme="light"] .review-glass-card:hover{background:linear-gradient(165deg,#ffffff 0%,rgba(255,255,255,.92) 100%);box-shadow:inset 0 1px 0 #ffffff,0 18px 38px -14px rgba(15,23,42,.18),0 0 0 1px rgba(15,23,42,.12)}}
+html[data-theme="light"] .review-bento-panel{background:linear-gradient(180deg,rgba(244,241,234,.94) 0%,rgba(236,232,224,.85) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 18px 40px -20px rgba(30,35,43,.12),0 0 0 1px rgba(30,35,43,.08)}
+html[data-theme="light"] .review-glass-card{background:linear-gradient(165deg,rgba(246,243,237,.95) 0%,rgba(238,234,226,.85) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 14px 30px -16px rgba(30,35,43,.1),0 0 0 1px rgba(30,35,43,.07)}
+@media (hover:hover){html[data-theme="light"] .review-glass-card:hover{background:linear-gradient(165deg,#f8f5ef 0%,rgba(242,238,231,.94) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 18px 38px -14px rgba(30,35,43,.15),0 0 0 1px rgba(30,35,43,.11)}}
 html[data-theme="light"] .review-star-btn{color:rgba(15,23,42,.18)}
 html[data-theme="light"] .review-star-btn.is-active{color:#0f172a;filter:drop-shadow(0 0 6px rgba(15,23,42,.18))}
 html[data-theme="light"] .review-quick-tag{background:rgba(15,23,42,.05);color:#475569;box-shadow:inset 0 0 0 1px rgba(15,23,42,.09)}
@@ -271,7 +265,7 @@ html[data-theme="light"] .cart-notch{box-shadow:0 16px 36px -10px rgba(15,23,42,
 @keyframes pricePulseLight{0%{transform:scale(1)}40%{transform:scale(1.08);color:#0f172a}100%{transform:scale(1)}}
 html[data-theme="light"] .price-pulse{animation-name:pricePulseLight}
 
-/* Тёмные фоны -> светлые поверхности */
+/* Тёмные фоны -> мягкие тёплые светлые поверхности */
 html[data-theme="light"] .bg-\[\#100e0b\],
 html[data-theme="light"] .bg-\[\#100e0b\]\/50,
 html[data-theme="light"] .bg-\[\#100e0b\]\/60,
@@ -279,7 +273,7 @@ html[data-theme="light"] .bg-\[\#100e0b\]\/70,
 html[data-theme="light"] .bg-\[\#100e0b\]\/80,
 html[data-theme="light"] .bg-\[\#100e0b\]\/90,
 html[data-theme="light"] .bg-\[\#100e0b\]\/92,
-html[data-theme="light"] .bg-\[\#100e0b\]\/95{background-color:rgba(248,247,244,.88)!important}
+html[data-theme="light"] .bg-\[\#100e0b\]\/95{background-color:rgba(235,232,225,.9)!important}
 html[data-theme="light"] .bg-\[\#141416\],
 html[data-theme="light"] .bg-\[\#14171f\]\/98,
 html[data-theme="light"] .bg-\[\#151820\]\/65,
@@ -289,7 +283,7 @@ html[data-theme="light"] .bg-\[\#171411\],
 html[data-theme="light"] .bg-\[\#171411\]\/85,
 html[data-theme="light"] .bg-\[\#171411\]\/90,
 html[data-theme="light"] .bg-\[\#171411\]\/95,
-html[data-theme="light"] .bg-\[\#11141c\]{background-color:rgba(255,255,255,.95)!important}
+html[data-theme="light"] .bg-\[\#11141c\]{background-color:rgba(244,241,234,.96)!important}
 html[data-theme="light"] .bg-\[\#0e1015\]\/85,
 html[data-theme="light"] .bg-\[\#10131a\],
 html[data-theme="light"] .bg-\[\#12151d\],
@@ -301,7 +295,7 @@ html[data-theme="light"] .bg-\[\#12100d\]\/80,
 html[data-theme="light"] .bg-\[\#12100d\]\/85,
 html[data-theme="light"] .bg-\[\#12100d\]\/90,
 html[data-theme="light"] .bg-\[\#14120f\]\/90,
-html[data-theme="light"] .bg-\[\#161a22\]\/60{background-color:#f4f3ef!important}
+html[data-theme="light"] .bg-\[\#161a22\]\/60{background-color:#eae6de!important}
 html[data-theme="light"] .bg-\[\#191d27\],
 html[data-theme="light"] .bg-\[\#1a1d22\],
 html[data-theme="light"] .bg-\[\#1c202c\],
@@ -311,10 +305,10 @@ html[data-theme="light"] .bg-\[\#1d1a16\]\/80,
 html[data-theme="light"] .bg-\[\#1e1e22\],
 html[data-theme="light"] .bg-\[\#252528\],
 html[data-theme="light"] .bg-\[\#1b1814\],
-html[data-theme="light"] .bg-\[\#1f1c18\]{background-color:#efeee9!important}
-html[data-theme="light"] .bg-\[\#2a2a2e\]{background-color:#e9e7e0!important}
-html[data-theme="light"] .bg-\[\#2f2f35\]{background-color:#ffffff!important;box-shadow:0 1px 3px rgba(15,23,42,.1)}
-html[data-theme="light"] .bg-\[\#0b0c0e\]{background-color:#f5f4f0!important}
+html[data-theme="light"] .bg-\[\#1f1c18\]{background-color:#e2ddd3!important}
+html[data-theme="light"] .bg-\[\#2a2a2e\]{background-color:#dad4c8!important}
+html[data-theme="light"] .bg-\[\#2f2f35\]{background-color:#f4f1ea!important;box-shadow:0 1px 3px rgba(30,35,43,.1)}
+html[data-theme="light"] .bg-\[\#0b0c0e\]{background-color:#ebe8e1!important}
 html[data-theme="light"] .bg-slate-700\/80{background-color:#0f172a!important;color:#ffffff!important}
 html[data-theme="light"] .bg-slate-200{background-color:#0f172a!important}
 

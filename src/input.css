@@ -22,19 +22,19 @@
 
 html[data-theme="light"] {
   color-scheme: light;
-  --bg-rgb: 245 244 240;
-  --fg-rgb: 15 23 42;
-  --card-rgb: 255 255 255;
-  --subtle-rgb: 100 116 139;
-  --ring-rgb: 100 116 139;
-  --primary-rgb: 17 19 24;
-  --primary-fg-rgb: 255 255 255;
-  --primary-hover-rgb: 38 43 54;
-  --secondary-fg-rgb: 51 65 85;
-  --muted-rgb: 235 233 227;
-  --muted-fg-rgb: 100 116 139;
-  --accent-rgb: 226 232 240;
-  --accent-fg-rgb: 15 23 42;
-  --border-color: rgba(15, 23, 42, 0.11);
-  --border-strong-color: rgba(15, 23, 42, 0.24);
+  --bg-rgb: 235 232 225;
+  --fg-rgb: 30 35 43;
+  --card-rgb: 244 241 234;
+  --subtle-rgb: 104 112 124;
+  --ring-rgb: 104 112 124;
+  --primary-rgb: 28 32 38;
+  --primary-fg-rgb: 244 241 234;
+  --primary-hover-rgb: 46 52 62;
+  --secondary-fg-rgb: 67 75 87;
+  --muted-rgb: 226 221 211;
+  --muted-fg-rgb: 104 112 124;
+  --accent-rgb: 218 213 203;
+  --accent-fg-rgb: 30 35 43;
+  --border-color: rgba(30, 35, 43, 0.11);
+  --border-strong-color: rgba(30, 35, 43, 0.22);
 }

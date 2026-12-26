@@ -20,7 +20,7 @@ function initThemeToggle() {
     }
     if (mobileLabel) mobileLabel.textContent = isLight ? 'Тёмная тема' : 'Светлая тема';
     if (mobilePill) mobilePill.textContent = isLight ? 'Светлая' : 'Тёмная';
-    if (themeColorMeta) themeColorMeta.setAttribute('content', isLight ? '#f5f4f0' : '#100e0b');
+    if (themeColorMeta) themeColorMeta.setAttribute('content', isLight ? '#ebe8e1' : '#100e0b');
     if (typeof tgMiniApp !== 'undefined') tgMiniApp.syncChrome(theme);
   };
 
@@ -29,7 +29,7 @@ function initThemeToggle() {
     if (animate) {
       root.classList.add('theme-transitioning');
       clearTimeout(transitionTimer);
-      transitionTimer = setTimeout(() => root.classList.remove('theme-transitioning'), 320);
+      transitionTimer = setTimeout(() => root.classList.remove('theme-transitioning'), 520);
     }
     if (isLight) root.dataset.theme = 'light';
     else delete root.dataset.theme;

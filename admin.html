@@ -2313,6 +2313,145 @@
       }
     });
 
+    function initAdminCustomSelects() {
+      const valueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+      const allMenus = [];
+      const closeAll = (except = null) => {
+        allMenus.forEach(({ menu, btn, arrow }) => {
+          if (menu === except) return;
+          menu.classList.add('hidden');
+          btn.setAttribute('aria-expanded', 'false');
+          arrow.classList.remove('rotate-180');
+        });
+      };
+
+      const upgradeSelect = (sel) => {
+        if (!sel || sel.dataset.ddSelectReady || !sel.parentElement) return;
+        sel.dataset.ddSelectReady = '1';
+
+        const isFull = sel.classList.contains('w-full');
+        const hasMt1 = sel.classList.contains('mt-1');
+        const isSmall = sel.classList.contains('text-[11px]') || sel.classList.contains('py-1');
+        const wrap = document.createElement('div');
+        wrap.className = `relative ${isFull ? 'w-full' : 'inline-block'} ${hasMt1 ? 'mt-1' : ''}`.trim();
+        sel.parentElement.insertBefore(wrap, sel);
+        wrap.appendChild(sel);
+        sel.classList.add('sr-only');
+        sel.tabIndex = -1;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-haspopup', 'listbox');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.className = `flex ${isFull ? 'w-full' : 'w-auto min-w-[130px]'} items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#12100d]/90 ${isSmall ? 'px-2.5 py-1.5 text-[11px]' : 'px-3 py-2 text-xs'} font-semibold text-slate-100 transition-colors hover:bg-[#1f1c18] hover:text-white focus:border-white/25 focus:outline-none`;
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'truncate';
+
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        const arrow = document.createElementNS(SVG_NS, 'svg');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.setAttribute('fill', 'none');
+        arrow.setAttribute('viewBox', '0 0 24 24');
+        arrow.setAttribute('stroke', 'currentColor');
+        arrow.setAttribute('stroke-width', '2.2');
+        arrow.setAttribute('class', 'h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200');
+        const arrowPath = document.createElementNS(SVG_NS, 'path');
+        arrowPath.setAttribute('stroke-linecap', 'round');
+        arrowPath.setAttribute('stroke-linejoin', 'round');
+        arrowPath.setAttribute('d', 'M19 9l-7 7-7-7');
+        arrow.appendChild(arrowPath);
+        btn.append(labelSpan, arrow);
+
+        const menu = document.createElement('div');
+        menu.setAttribute('role', 'listbox');
+        menu.className = 'hidden fixed z-[80] max-h-64 min-w-[180px] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#171411]/95 p-1.5 shadow-2xl backdrop-blur-xl';
+
+        wrap.append(btn);
+        document.body.appendChild(menu);
+        allMenus.push({ menu, btn, arrow, sel });
+
+        const sync = () => {
+          const opts = Array.from(sel.options);
+          const selectedOpt = opts.find((o) => o.value === sel.value) || opts[0];
+          labelSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
+          btn.disabled = sel.disabled;
+          btn.classList.toggle('opacity-50', sel.disabled);
+          menu.innerHTML = opts.map((o) => {
+            const active = o.value === sel.value;
+            return `<button type="button" role="option" aria-selected="${active}" data-opt-val="${esc(o.value)}" class="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${active ? 'bg-white/[0.14] text-white' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'}"><span class="truncate">${esc(o.textContent)}</span>${active ? '<span class="h-1.5 w-1.5 shrink-0 rounded-full bg-white"></span>' : ''}</button>`;
+          }).join('');
+        };
+
+        if (valueDesc && valueDesc.get && valueDesc.set) {
+          Object.defineProperty(sel, 'value', {
+            configurable: true,
+            get() { return valueDesc.get.call(this); },
+            set(v) {
+              valueDesc.set.call(this, v);
+              sync();
+            },
+          });
+        }
+
+        sel.addEventListener('change', sync);
+        sel.form?.addEventListener('reset', () => requestAnimationFrame(sync));
+        sync();
+
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (sel.disabled) return;
+          const willOpen = menu.classList.contains('hidden');
+          closeAll(willOpen ? menu : null);
+          if (willOpen) {
+            const rect = btn.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom - 12;
+            const openUp = spaceBelow < 180 && rect.top > spaceBelow;
+            menu.style.minWidth = `${Math.max(180, rect.width)}px`;
+            menu.style.maxWidth = 'calc(100vw - 24px)';
+            menu.style.left = `${Math.min(Math.max(12, rect.left), window.innerWidth - Math.max(180, rect.width) - 12)}px`;
+            if (openUp) {
+              menu.style.top = 'auto';
+              menu.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+            } else {
+              menu.style.bottom = 'auto';
+              menu.style.top = `${rect.bottom + 6}px`;
+            }
+          }
+          menu.classList.toggle('hidden', !willOpen);
+          btn.setAttribute('aria-expanded', String(willOpen));
+          arrow.classList.toggle('rotate-180', willOpen);
+        });
+
+        menu.addEventListener('click', (e) => {
+          const optBtn = e.target.closest('[data-opt-val]');
+          if (!optBtn) return;
+          if (valueDesc?.set) valueDesc.set.call(sel, optBtn.dataset.optVal);
+          else sel.value = optBtn.dataset.optVal;
+          sync();
+          closeAll();
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      };
+
+      document.querySelectorAll('select').forEach(upgradeSelect);
+      const obs = new MutationObserver(() => {
+        document.querySelectorAll('select:not([data-dd-select-ready])').forEach(upgradeSelect);
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+
+      document.addEventListener('click', (e) => {
+        if (!allMenus.some(({ menu, btn }) => menu.contains(e.target) || btn.contains(e.target))) closeAll();
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
+      window.addEventListener('resize', () => closeAll(), { passive: true });
+      window.addEventListener('scroll', (e) => {
+        if (allMenus.some(({ menu }) => !menu.classList.contains('hidden') && (e.target === menu || menu.contains(e.target)))) return;
+        closeAll();
+      }, { passive: true, capture: true });
+    }
+
+    initAdminCustomSelects();
     syncCategoryFields('sneakers');
     renderSizeCheckboxes('sneakers');
     initSupabaseClient();

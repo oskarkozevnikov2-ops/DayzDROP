@@ -24,7 +24,7 @@ const tgMiniApp = (() => {
   const syncChrome = (theme) => {
     if (!active || !tg) return;
     const isLight = theme === 'light';
-    const bg = isLight ? '#f5f4f0' : '#100e0b';
+    const bg = isLight ? '#ebe8e1' : '#100e0b';
     try {
       tg.setHeaderColor?.(bg);
       tg.setBackgroundColor?.(bg);
