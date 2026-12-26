@@ -1,12 +1,16 @@
 /* Базовые настройки страницы и блокировка прокрутки при открытых окнах */
 html{overflow-x:clip;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{background-color:#100e0b;color:#f1f5f9;font-family:'Manrope','Inter',system-ui,sans-serif;overflow-x:clip;padding-bottom:124px}
+body{background-color:#100e0b;color:#f1f5f9;font-family:'Manrope','Inter',system-ui,sans-serif;overflow-x:clip;padding-bottom:76px}
 @media (min-width:768px){body{padding-bottom:0}}
 .chat-topic-btn.is-active{background:rgba(248,250,252,.16);border-color:rgba(248,250,252,.45);color:#fff}
-.bottom-nav-item{color:#94a3b8;transition:background-color .2s ease,color .2s ease}
-.bottom-nav-item .bottom-nav-label{display:none}
-.bottom-nav-item.is-active{background:rgba(255,255,255,.09);color:#f8fafc}
+#miniapp-bottom-nav{touch-action:none;-webkit-user-select:none;user-select:none}
+.bottom-nav-indicator{background:rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px -4px rgba(0,0,0,.45);transform:translate3d(0,0,0);transition:transform .32s cubic-bezier(.22,1.15,.36,1),background-color .2s ease;will-change:transform}
+.bottom-nav-indicator.is-dragging{transition:none}
+.bottom-nav-item{color:#94a3b8;transition:color .2s ease,transform .18s ease;-webkit-tap-highlight-color:transparent}
+.bottom-nav-item:active{transform:scale(.94)}
+.bottom-nav-item .bottom-nav-label{display:none;letter-spacing:.01em}
+.bottom-nav-item.is-active{color:#f8fafc}
 .bottom-nav-item.is-active .bottom-nav-label{display:inline}
 html.scroll-locked,body.scroll-locked{overflow:hidden!important;overscroll-behavior:none!important}
 body.scroll-locked{position:fixed;left:0;right:0;width:100%}
@@ -242,8 +246,10 @@ html[data-theme="light"] .cat-tab-pill[aria-selected="true"]:hover,
 html[data-theme="light"] .cat-tab-pill[aria-selected="true"]:active{background:#111318;color:#ffffff}
 
 /* Нижняя навигация и темы чата */
+html[data-theme="light"] #miniapp-bottom-nav{background-color:rgba(255,255,255,.92)!important;border-color:rgba(15,23,42,.1)!important;box-shadow:0 12px 28px -10px rgba(15,23,42,.18),inset 0 1px 0 #ffffff!important}
+html[data-theme="light"] .bottom-nav-indicator{background:rgba(15,23,42,.085);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px -3px rgba(15,23,42,.12)}
 html[data-theme="light"] .bottom-nav-item{color:#64748b}
-html[data-theme="light"] .bottom-nav-item.is-active{background:rgba(15,23,42,.08);color:#0f172a}
+html[data-theme="light"] .bottom-nav-item.is-active{color:#0f172a}
 html[data-theme="light"] .chat-topic-btn.is-active{background:rgba(15,23,42,.1);border-color:rgba(15,23,42,.32);color:#0f172a}
 
 /* Стеклянные Bento-карточки преимуществ и отзывов */
@@ -294,6 +300,7 @@ html[data-theme="light"] .bg-\[\#12100d\]\/75,
 html[data-theme="light"] .bg-\[\#12100d\]\/80,
 html[data-theme="light"] .bg-\[\#12100d\]\/85,
 html[data-theme="light"] .bg-\[\#12100d\]\/90,
+html[data-theme="light"] .bg-\[\#14120f\]\/90,
 html[data-theme="light"] .bg-\[\#161a22\]\/60{background-color:#f4f3ef!important}
 html[data-theme="light"] .bg-\[\#191d27\],
 html[data-theme="light"] .bg-\[\#1a1d22\],
@@ -447,9 +454,9 @@ html[data-theme="light"] .focus\:ring-slate-300\/40:focus{--tw-ring-color:rgba(1
 html[data-tg-miniapp="true"],
 html[data-tg-miniapp="true"] body{min-height:var(--tg-viewport-stable-height,100dvh);overscroll-behavior-y:none}
 html[data-tg-miniapp="true"] .site-header{padding-top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))}
-html[data-tg-miniapp="true"] #miniapp-bottom-nav{bottom:max(12px,calc(var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 10px))}
-html[data-tg-miniapp="true"] #chat-modal{padding-bottom:max(12px,calc(var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 10px))}
-html[data-tg-miniapp="true"] body{padding-bottom:calc(88px + var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
+html[data-tg-miniapp="true"] #miniapp-bottom-nav{bottom:max(10px,calc(var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 8px))}
+html[data-tg-miniapp="true"] #chat-modal{padding-bottom:max(10px,calc(var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 8px))}
+html[data-tg-miniapp="true"] body{padding-bottom:calc(76px + var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
 @media (min-width:768px){html[data-tg-miniapp="true"] body{padding-bottom:0}}
 
 @media (prefers-reduced-motion:reduce){

@@ -128,7 +128,7 @@ function renderOfferCardHtml(offer, requestCode = '') {
     : String(offer.sizes || '').split(/[/,]+/).map((s) => s.trim()).filter(Boolean);
   const sizesDisplay = sizesArr.length ? sizesArr.join(' / ') : 'Уточнить';
   const offerEncoded = escapeHtml(JSON.stringify({ ...offer, requestCode }));
-  return `<div class="mt-2 overflow-hidden rounded-2xl border border-white/15 bg-[#11141c] text-left shadow-xl">
+  return `<div class="mt-2 overflow-hidden rounded-2xl border border-white/15 bg-[#12100d] text-left shadow-xl">
     ${offer.image_url ? `<button type="button" data-lightbox-src="${escapeHtml(offer.image_url)}" class="block w-full bg-black/40"><img src="${escapeHtml(offer.image_url)}" alt="${escapeHtml(offer.title || 'Товар')}" class="max-h-56 w-full object-cover" /></button>` : ''}
     <div class="space-y-1.5 p-3.5 text-xs">
       ${requestCode ? `<p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Найден вариант • #${escapeHtml(requestCode)}</p>` : ''}
@@ -376,7 +376,7 @@ function renderChatMessages(forceRender = false) {
     const imgHtml = m.image_url ? `<button type="button" data-lightbox-src="${escapeHtml(m.image_url)}" class="mt-1.5 block overflow-hidden rounded-xl"><img src="${escapeHtml(m.image_url)}" alt="Фото" class="max-h-52 w-full rounded-xl object-cover" /></button>` : '';
     return `<div class="flex flex-col ${isClient ? 'items-end' : 'items-start'}">
       ${!isClient ? `<span class="mb-1 ml-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">DAYZDROP</span>` : ''}
-      <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px] ${isClient ? 'rounded-br-sm bg-primary text-primary-foreground font-medium' : 'rounded-bl-sm border border-white/10 bg-[#1c202c] text-slate-100'}">
+      <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px] ${isClient ? 'rounded-br-sm bg-primary text-primary-foreground font-medium' : 'rounded-bl-sm border border-white/10 bg-[#1d1a16] text-slate-100'}">
         ${m.body ? `<p class="whitespace-pre-wrap break-words">${escapeHtml(m.body)}</p>` : ''}
         ${imgHtml}
         ${offerHtml}
@@ -762,10 +762,20 @@ const TAB_SCROLL_TARGETS = {
   reviews: 'store-reviews',
 };
 
+const BOTTOM_NAV_TABS = ['catalog', 'find', 'reviews', 'chat'];
+let currentBottomTab = 'catalog';
+
 function setActiveBottomTab(tab) {
+  const idx = BOTTOM_NAV_TABS.indexOf(tab);
+  const safeIdx = idx >= 0 ? idx : 0;
+  currentBottomTab = BOTTOM_NAV_TABS[safeIdx];
   document.querySelectorAll('[data-bottom-tab]').forEach((el) => {
-    el.classList.toggle('is-active', el.dataset.bottomTab === tab);
+    el.classList.toggle('is-active', el.dataset.bottomTab === currentBottomTab);
   });
+  const indicator = $('bottom-nav-indicator');
+  if (indicator && !indicator.classList.contains('is-dragging')) {
+    indicator.style.transform = `translate3d(${safeIdx * 100}%, 0, 0)`;
+  }
   document.querySelectorAll('.site-nav-tab').forEach((el) => {
     const isAct = el.dataset.pageTab === tab;
     el.classList.toggle('text-foreground', isAct);
@@ -846,10 +856,117 @@ document.addEventListener('click', (e) => {
   switchPageTab(tabEl.dataset.pageTab, tabEl.dataset.scrollTarget || null);
 });
 
-// Переключение между вкладками (Каталог ↔ По фото ↔ Отзывы ↔ Чат) свайпом влево/вправо (только на телефонах)
+// Переключение между вкладками (Каталог ↔ По фото ↔ Отзывы ↔ Чат) свайпом:
+// 1) Свайп/перетаскивание прямо по самой нижней панели с живым движением пилюли
+// 2) Свайп влево/вправо по экрану (только на телефонах)
 (() => {
-  const SWIPE_TABS = ['catalog', 'find', 'reviews', 'chat'];
-  const IGNORE_SEL = '#spin-shutter-stage, #category-tabs, #chat-topic-bar, .modal-gallery-track, [role="listbox"], input, textarea, select';
+  const SWIPE_TABS = BOTTOM_NAV_TABS;
+  const activateTab = (targetTab) => {
+    if (!SWIPE_TABS.includes(targetTab)) return;
+    if (targetTab === 'chat') openChatModal();
+    else switchPageTab(targetTab);
+  };
+
+  // 1) Живой свайп / скраб прямо по нижней панели навигации
+  const track = $('bottom-nav-track');
+  const indicator = $('bottom-nav-indicator');
+  if (track && indicator) {
+    let dragging = false;
+    let moved = false;
+    let activePointerId = null;
+    let startX = 0;
+    let startT = 0;
+    let startIdx = 0;
+    let hoveredIdx = 0;
+    let trackRect = null;
+    let suppressClickUntil = 0;
+
+    const previewTabAt = (idx) => {
+      const clamped = Math.max(0, Math.min(SWIPE_TABS.length - 1, idx));
+      if (clamped !== hoveredIdx) {
+        hoveredIdx = clamped;
+        tgMiniApp.haptic('selection');
+      }
+      const tabName = SWIPE_TABS[clamped];
+      track.querySelectorAll('[data-bottom-tab]').forEach((el) => {
+        el.classList.toggle('is-active', el.dataset.bottomTab === tabName);
+      });
+    };
+
+    const getPosFromClientX = (clientX) => {
+      const slotW = trackRect.width / SWIPE_TABS.length;
+      return Math.max(0, Math.min(SWIPE_TABS.length - 1, ((clientX - trackRect.left) / slotW) - 0.5));
+    };
+
+    track.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      activePointerId = e.pointerId;
+      startX = e.clientX;
+      startT = Date.now();
+      startIdx = Math.max(0, SWIPE_TABS.indexOf(currentBottomTab));
+      hoveredIdx = startIdx;
+      trackRect = track.getBoundingClientRect();
+    });
+
+    track.addEventListener('pointermove', (e) => {
+      if (!dragging || e.pointerId !== activePointerId || !trackRect || !trackRect.width) return;
+      const dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) >= 8) {
+        moved = true;
+        try { track.setPointerCapture(e.pointerId); } catch {}
+        indicator.classList.add('is-dragging');
+      }
+      if (!moved) return;
+      const pos = getPosFromClientX(e.clientX);
+      indicator.style.transform = `translate3d(${(pos * 100).toFixed(2)}%, 0, 0)`;
+      previewTabAt(Math.round(pos));
+    });
+
+    const finishDrag = (e, cancelled = false) => {
+      if (!dragging || (e && e.pointerId !== activePointerId)) return;
+      const wasMoved = moved;
+      const dx = e ? (e.clientX - startX) : 0;
+      const dt = Date.now() - startT;
+      dragging = false;
+      moved = false;
+      activePointerId = null;
+      indicator.classList.remove('is-dragging');
+
+      if (!wasMoved) return;
+      suppressClickUntil = Date.now() + 320;
+
+      if (cancelled) {
+        setActiveBottomTab(currentBottomTab);
+        return;
+      }
+
+      let targetIdx = hoveredIdx;
+      if (targetIdx === startIdx && dt < 280 && Math.abs(dx) >= 22) {
+        targetIdx = Math.max(0, Math.min(SWIPE_TABS.length - 1, startIdx + (dx > 0 ? 1 : -1)));
+      }
+      const targetTab = SWIPE_TABS[targetIdx];
+      indicator.style.transform = `translate3d(${targetIdx * 100}%, 0, 0)`;
+      if (targetTab !== currentBottomTab) {
+        activateTab(targetTab);
+      } else {
+        setActiveBottomTab(targetTab);
+      }
+    };
+
+    track.addEventListener('pointerup', (e) => finishDrag(e, false));
+    track.addEventListener('pointercancel', (e) => finishDrag(e, true));
+    track.addEventListener('click', (e) => {
+      if (Date.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+  }
+
+  // 2) Свайп влево/вправо по контенту страницы
+  const IGNORE_SEL = '#miniapp-bottom-nav, #spin-shutter-stage, #category-tabs, #chat-topic-bar, .modal-gallery-track, [role="listbox"], input, textarea, select';
   let startX = 0, startY = 0, startT = 0, tracking = false;
 
   document.addEventListener('touchstart', (e) => {
@@ -872,11 +989,12 @@ document.addEventListener('click', (e) => {
     const dx = t.clientX - startX;
     const dy = t.clientY - startY;
     const dt = Date.now() - startT;
-    if (dt > 650 || Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    if (dt > 800 || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
 
     const chatOpen = $('chat-modal') && !$('chat-modal').classList.contains('hidden');
     if (chatOpen) {
       if (dx > 0) {
+        tgMiniApp.haptic('selection');
         closeChatModal();
         switchPageTab('reviews');
       }
@@ -887,9 +1005,8 @@ document.addEventListener('click', (e) => {
     if (curIdx === -1) return;
     const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
     if (nextIdx < 0 || nextIdx >= SWIPE_TABS.length) return;
-    const targetTab = SWIPE_TABS[nextIdx];
-    if (targetTab === 'chat') openChatModal();
-    else switchPageTab(targetTab);
+    tgMiniApp.haptic('selection');
+    activateTab(SWIPE_TABS[nextIdx]);
   }, { passive: true });
 })();
 
