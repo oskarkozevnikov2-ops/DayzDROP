@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/lib/(.*)", "destination": "/404" },
+    { "source": "/netlify/(.*)", "destination": "/404" },
+    { "source": "/src/(.*)", "destination": "/404" },
+    { "source": "/server.js", "destination": "/404" },
+    { "source": "/package.json", "destination": "/404" },
+    { "source": "/package-lock.json", "destination": "/404" },
+    { "source": "/tailwind.config.js", "destination": "/404" },
+    { "source": "/netlify.toml", "destination": "/404" },
+    { "source": "/vercel.json", "destination": "/404" },
+    { "source": "/turso-schema.sql", "destination": "/404" },
+    { "source": "/supabase-schema.sql", "destination": "/404" },
+    { "source": "/README.md", "destination": "/404" }
+  ]
+}

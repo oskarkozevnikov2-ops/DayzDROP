@@ -3,6 +3,7 @@ const {
   listCustomerOrders,
   listAllOrders,
   updateOrderStatus,
+  deleteOrder,
   OrderValidationError,
 } = require('../../lib/orders');
 const { verifyAdminAuthHeader } = require('../../lib/admin-auth');
@@ -51,6 +52,22 @@ exports.handler = async (event) => {
       }
       const order = await updateOrderStatus(body.orderId, body.orderStatus);
       return { statusCode: 200, headers, body: JSON.stringify({ ok: true, order }) };
+    }
+
+    if (method === 'DELETE') {
+      const adminUser = await verifyAdminAuthHeader(authHeader);
+      if (!adminUser) {
+        return { statusCode: 401, headers, body: JSON.stringify({ error: 'Требуется авторизация администратора' }) };
+      }
+      let orderId = String(event.queryStringParameters?.orderId || '').trim();
+      if (!orderId && event.body) {
+        try {
+          const parsed = JSON.parse(event.body);
+          orderId = String(parsed?.orderId || '').trim();
+        } catch { /* ignore */ }
+      }
+      const result = await deleteOrder(orderId);
+      return { statusCode: 200, headers, body: JSON.stringify(result) };
     }
 
     return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method Not Allowed' }) };

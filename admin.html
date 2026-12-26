@@ -22,6 +22,25 @@
     <span id="admin-toast-msg"></span>
   </div>
 
+  <!-- Модальное окно подтверждения действия (в стиле сайта) -->
+  <div id="admin-confirm-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="admin-confirm-title">
+    <div class="w-full max-w-sm rounded-2xl border border-white/15 bg-[#171411]/95 p-5 shadow-2xl backdrop-blur-2xl sm:p-6">
+      <div class="flex items-start gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="admin-confirm-title" class="font-display text-base font-black text-white">Подтвердите действие</h3>
+          <p id="admin-confirm-msg" class="mt-1 text-xs leading-relaxed text-slate-300"></p>
+        </div>
+      </div>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="admin-confirm-cancel" type="button" class="btn-dynamic rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.12]">Отмена</button>
+        <button id="admin-confirm-ok" type="button" class="btn-dynamic rounded-xl border border-rose-500/40 bg-rose-500/20 px-4 py-2 text-xs font-extrabold text-rose-200 hover:bg-rose-500/30">Удалить</button>
+      </div>
+    </div>
+  </div>
+
   <div class="aura-bg">
     <div class="aura-layer-1" aria-hidden="true"></div>
 
@@ -713,6 +732,38 @@
       showToast.t = setTimeout(() => box.classList.add('hidden'), 3000);
     }
 
+    function adminConfirm(message, okText = 'Удалить') {
+      return new Promise((resolve) => {
+        const modal = $('admin-confirm-modal');
+        const msgEl = $('admin-confirm-msg');
+        const okBtn = $('admin-confirm-ok');
+        const cancelBtn = $('admin-confirm-cancel');
+        if (!modal || !msgEl || !okBtn || !cancelBtn) return resolve(window.confirm(message));
+        msgEl.textContent = message;
+        okBtn.textContent = okText;
+        modal.classList.remove('hidden');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          modal.removeEventListener('click', onBackdrop);
+          document.removeEventListener('keydown', onKey);
+          resolve(result);
+        };
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+        const onBackdrop = (e) => { if (e.target === modal) cleanup(false); };
+        const onKey = (e) => { if (e.key === 'Escape') cleanup(false); };
+
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+        modal.addEventListener('click', onBackdrop);
+        document.addEventListener('keydown', onKey);
+        okBtn.focus();
+      });
+    }
+
     // Чтение конфигурации из supabase-config.js или localStorage
     function getConfig() {
       let local = {};
@@ -1025,7 +1076,7 @@
       }
       const delBtn = e.target.closest('[data-del-id]');
       if (delBtn) {
-        if (!confirm('Удалить этот товар из базы?')) return;
+        if (!(await adminConfirm('Удалить этот товар из базы?'))) return;
         const delId = delBtn.dataset.delId;
         const { error } = await sb.from('products').delete().eq('id', delId);
         if (error) return showToast('Ошибка удаления: ' + error.message);
@@ -1052,7 +1103,10 @@
           ? 'admin-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground transition-colors'
           : 'admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white';
       });
-      if (tab === 'orders') fetchAdminOrders();
+      if (tab === 'orders') {
+        if (adminOrders.length) renderAdminOrders();
+        fetchAdminOrders(false);
+      }
       if (tab === 'reviews') fetchAdminReviews();
       if (tab === 'find') fetchAdminFindRequests();
       if (tab === 'chat') fetchAdminChatThreads();
@@ -1508,7 +1562,7 @@
 
     $('admin-reviews-list').addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-del-review]');
-      if (!btn || !confirm('Удалить этот отзыв?')) return;
+      if (!btn || !(await adminConfirm('Удалить этот отзыв?'))) return;
       const { error } = await sb.from('reviews').delete().eq('id', btn.dataset.delReview);
       if (error) return showToast('Ошибка: ' + error.message);
       showToast('Отзыв удалён');
@@ -1825,7 +1879,7 @@
 
     async function deleteAdminChatThread(threadId) {
       if (!sb || !threadId) return;
-      if (!confirm('Удалить этот диалог и все его сообщения?')) return;
+      if (!(await adminConfirm('Удалить этот диалог и все его сообщения?'))) return;
       try {
         await sb.from('chat_messages').delete().eq('thread_id', threadId);
         const { error } = await sb.from('chat_threads').delete().eq('id', threadId);
@@ -2033,14 +2087,29 @@
     }
 
     async function fetchAdminOrders(silent = false) {
-      const token = await getAdminAccessToken();
+      let token = await getAdminAccessToken();
       if (!token) return;
       try {
-        const res = await fetch('/api/orders', {
+        let res = await fetch('/api/orders', {
           headers: { Authorization: `Bearer ${token}` },
         });
+        if (res.status === 401 && sb) {
+          const { data: ref } = await sb.auth.refreshSession().catch(() => ({ data: null }));
+          const freshToken = ref?.session?.access_token || '';
+          if (freshToken && freshToken !== token) {
+            token = freshToken;
+            res = await fetch('/api/orders', {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+          }
+        }
         if (!res.ok) {
-          if (!silent && $('admin-orders-count')) $('admin-orders-count').textContent = 'Не удалось загрузить заказы';
+          const errData = await res.json().catch(() => ({}));
+          const errMsg = errData.error || `HTTP ${res.status}`;
+          if (!silent) {
+            if ($('admin-orders-count')) $('admin-orders-count').textContent = `Ошибка загрузки заказов (${errMsg})`;
+            if ($('admin-orders-list')) $('admin-orders-list').innerHTML = `<div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-xs text-rose-200">Не удалось загрузить заказы: ${esc(errMsg)}. Нажмите «Выйти» и войдите заново.</div>`;
+          }
           return;
         }
         const data = await res.json();
@@ -2104,7 +2173,9 @@
         const payLabel = ORDER_PAY_LABELS[o.paymentMethod] || o.paymentMethod;
         const tgClean = String(o.telegramUsername || '').replace(/^@/, '');
         const itemsHtml = (Array.isArray(o.items) ? o.items : []).map((it) => {
-          const name = [it.brand, it.title].filter(Boolean).join(' • ') || 'Товар';
+          const b = String(it.brand || '').trim();
+          const t = String(it.title || '').trim();
+          const name = !b ? (t || 'Товар') : (!t ? b : (t.toLowerCase().includes(b.toLowerCase()) ? t : `${b} • ${t}`));
           const meta = [it.color ? `Цвет: ${esc(it.color)}` : '', it.size ? `Размер: ${esc(it.size)}` : ''].filter(Boolean).join(' • ');
           return `<div class="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-[#100e0b]/70 px-3 py-2 text-xs">
             <div class="min-w-0">
@@ -2125,13 +2196,16 @@
               <span class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${st.cls}">${st.label}</span>
               <span class="text-[11px] text-slate-500">${esc(dateStr)}</span>
             </div>
-            ${o.isDemo ? '' : `<select data-order-status-id="${esc(o.id)}" aria-label="Изменить статус заказа" class="rounded-lg border border-white/15 bg-[#171411] px-2.5 py-1.5 text-xs font-bold text-slate-100 focus:border-white/35 focus:outline-none">
-              <option value="new" ${o.orderStatus === 'new' ? 'selected' : ''}>🆕 Новый</option>
-              <option value="processing" ${o.orderStatus === 'processing' ? 'selected' : ''}>📦 В обработке</option>
-              <option value="shipped" ${o.orderStatus === 'shipped' ? 'selected' : ''}>🚚 У курьера</option>
-              <option value="delivered" ${o.orderStatus === 'delivered' ? 'selected' : ''}>✅ Доставлен</option>
-              <option value="cancelled" ${o.orderStatus === 'cancelled' ? 'selected' : ''}>❌ Отменён</option>
-            </select>`}
+            ${o.isDemo ? '' : `<div class="flex items-center gap-2">
+              <select data-order-status-id="${esc(o.id)}" aria-label="Изменить статус заказа" class="rounded-lg border border-white/15 bg-[#171411] px-2.5 py-1.5 text-xs font-bold text-slate-100 focus:border-white/35 focus:outline-none">
+                <option value="new" ${o.orderStatus === 'new' ? 'selected' : ''}>🆕 Новый</option>
+                <option value="processing" ${o.orderStatus === 'processing' ? 'selected' : ''}>📦 В обработке</option>
+                <option value="shipped" ${o.orderStatus === 'shipped' ? 'selected' : ''}>🚚 У курьера</option>
+                <option value="delivered" ${o.orderStatus === 'delivered' ? 'selected' : ''}>✅ Доставлен</option>
+                <option value="cancelled" ${o.orderStatus === 'cancelled' ? 'selected' : ''}>❌ Отменён</option>
+              </select>
+              <button type="button" data-del-order-id="${esc(o.id)}" title="Удалить заказ" aria-label="Удалить заказ" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-bold text-rose-200 transition-colors hover:bg-rose-500/20">Удалить</button>
+            </div>`}
           </div>
 
           <div class="grid grid-cols-1 gap-2 text-xs text-slate-300 sm:grid-cols-2">
@@ -2160,6 +2234,47 @@
     $('refresh-orders-btn')?.addEventListener('click', () => fetchAdminOrders(false));
     $('admin-orders-search')?.addEventListener('input', renderAdminOrders);
     $('admin-orders-status-filter')?.addEventListener('change', renderAdminOrders);
+    $('admin-orders-list')?.addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('[data-del-order-id]');
+      if (!delBtn) return;
+      const orderId = delBtn.dataset.delOrderId;
+      if (!(await adminConfirm(`Удалить заказ ${orderId} из базы?`))) return;
+      let token = await getAdminAccessToken();
+      if (!token) return showToast('Сессия истекла, войдите заново');
+      delBtn.disabled = true;
+      try {
+        let res = await fetch(`/api/orders?orderId=${encodeURIComponent(orderId)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401 && sb) {
+          const { data: ref } = await sb.auth.refreshSession().catch(() => ({ data: null }));
+          const freshToken = ref?.session?.access_token || '';
+          if (freshToken && freshToken !== token) {
+            token = freshToken;
+            res = await fetch(`/api/orders?orderId=${encodeURIComponent(orderId)}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${token}` },
+            });
+          }
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Не удалось удалить заказ');
+        adminOrders = adminOrders.filter((o) => o.id !== orderId);
+        adminOrdersSig = '';
+        renderAdminOrders();
+        const newCount = adminOrders.filter((o) => o.orderStatus === 'new').length;
+        const badge = $('admin-orders-badge');
+        if (badge) {
+          badge.textContent = String(newCount);
+          badge.classList.toggle('hidden', newCount === 0);
+        }
+        showToast(`Заказ ${orderId} удалён`);
+      } catch (err) {
+        delBtn.disabled = false;
+        showToast(err.message || 'Ошибка удаления заказа');
+      }
+    });
     $('admin-orders-list')?.addEventListener('change', async (e) => {
       const sel = e.target.closest('[data-order-status-id]');
       if (!sel) return;

@@ -292,6 +292,7 @@ html[data-theme="light"] .bg-\[\#12100d\]\/60,
 html[data-theme="light"] .bg-\[\#12100d\]\/70,
 html[data-theme="light"] .bg-\[\#12100d\]\/75,
 html[data-theme="light"] .bg-\[\#12100d\]\/80,
+html[data-theme="light"] .bg-\[\#12100d\]\/85,
 html[data-theme="light"] .bg-\[\#12100d\]\/90,
 html[data-theme="light"] .bg-\[\#161a22\]\/60{background-color:#f4f3ef!important}
 html[data-theme="light"] .bg-\[\#191d27\],
@@ -348,6 +349,16 @@ html[data-theme="light"] #offline-retry-btn{background-color:#111318!important;c
 html[data-theme="light"] #offline-retry-btn:hover{background-color:#262b36!important}
 html[data-theme="light"] [role="listbox"] .bg-white{background-color:#0f172a!important}
 html[data-theme="light"] #chat-modal .bg-\[\#1b202b\]{background-color:#111318!important;color:#ffffff!important}
+html[data-theme="light"] #images-preview-grid .bg-black\/75,
+html[data-theme="light"] #images-preview-grid .bg-black\/80{background-color:rgba(15,23,42,.82)!important;color:#ffffff!important}
+html[data-theme="light"] #images-preview-grid .bg-black\/75.text-slate-300{color:#f8fafc!important}
+html[data-theme="light"] #admin-workspace > div > div,
+html[data-theme="light"] #admin-orders-section > div,
+html[data-theme="light"] #admin-reviews-section > div > div,
+html[data-theme="light"] #admin-find-section > div,
+html[data-theme="light"] #admin-chat-section > div,
+html[data-theme="light"] #admin-tabs-bar,
+html[data-theme="light"] #admin-login-section > div{box-shadow:0 12px 32px -18px rgba(15,23,42,.16),0 0 0 1px rgba(15,23,42,.08)!important}
 
 /* Текст в светлой теме (исключая фото-бейджи, тёмную чёлку и лайтбокс) */
 html[data-theme="light"] .text-white:not(#cart-notch *):not(#photo-lightbox *):not(#close-modal-btn):not(.bg-\[\#1b202b\]),

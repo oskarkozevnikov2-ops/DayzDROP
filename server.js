@@ -8,6 +8,7 @@ const {
   listCustomerOrders,
   listAllOrders,
   updateOrderStatus,
+  deleteOrder,
   OrderValidationError,
 } = require('./lib/orders');
 const { verifyAdminAuthHeader } = require('./lib/admin-auth');
@@ -113,6 +114,23 @@ app.patch('/api/orders', async (req, res) => {
       return res.status(err.statusCode || 400).json({ error: err.message });
     }
     res.status(500).json({ error: 'Ошибка обновления статуса: ' + err.message });
+  }
+});
+
+app.delete('/api/orders', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) {
+      return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    }
+    const orderId = String(req.query.orderId || req.body?.orderId || '').trim();
+    const result = await deleteOrder(orderId);
+    res.json(result);
+  } catch (err) {
+    if (err instanceof OrderValidationError) {
+      return res.status(err.statusCode || 400).json({ error: err.message });
+    }
+    res.status(500).json({ error: 'Ошибка удаления заказа: ' + err.message });
   }
 });
 
