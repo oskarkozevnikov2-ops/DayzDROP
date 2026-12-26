@@ -28,15 +28,12 @@ app.use((err, _req, res, next) => {
 });
 
 // Блокируем прямой доступ к серверным и секретным файлам при раздаче статики
-const BLOCKED_PREFIXES = ['/lib/', '/netlify/', '/.netlify/', '/node_modules/', '/src/', '/.git/'];
+const BLOCKED_PREFIXES = ['/lib/', '/node_modules/', '/src/', '/.git/'];
 const BLOCKED_FILES = new Set([
   '/.env',
   '/.env.example',
   '/.gitignore',
-  '/.netlifyignore',
   '/local.db',
-  '/netlify.toml',
-  '/vercel.json',
   '/render.yaml',
   '/package.json',
   '/package-lock.json',
