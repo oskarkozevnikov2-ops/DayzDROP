@@ -3,7 +3,15 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const { getDb, ensureSchema } = require('./lib/db');
-const { createOrder, OrderValidationError } = require('./lib/orders');
+const {
+  createOrder,
+  listCustomerOrders,
+  listAllOrders,
+  updateOrderStatus,
+  OrderValidationError,
+} = require('./lib/orders');
+const { verifyAdminAuthHeader } = require('./lib/admin-auth');
+const { notifyFindRequest, notifyChatMessage } = require('./lib/telegram');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -61,16 +69,69 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-// Оформление заказа и фиксация оплаты в Turso
+// Оформление, список и обновление статусов заказов в Turso / SQLite
+app.get('/api/orders', async (req, res) => {
+  try {
+    const clientId = String(req.query.clientId || '').trim();
+    if (clientId) {
+      const orders = await listCustomerOrders(clientId);
+      return res.json({ ok: true, orders });
+    }
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) {
+      return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    }
+    const orders = await listAllOrders();
+    res.json({ ok: true, orders });
+  } catch (err) {
+    res.status(500).json({ error: 'Ошибка загрузки заказов: ' + err.message });
+  }
+});
+
 app.post('/api/orders', async (req, res) => {
   try {
     const result = await createOrder(req.body);
     res.status(201).json(result);
   } catch (err) {
     if (err instanceof OrderValidationError) {
-      return res.status(400).json({ error: err.message });
+      return res.status(err.statusCode || 400).json({ error: err.message });
     }
     res.status(500).json({ error: 'Ошибка сохранения заказа: ' + err.message });
+  }
+});
+
+app.patch('/api/orders', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) {
+      return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    }
+    const order = await updateOrderStatus(req.body?.orderId, req.body?.orderStatus);
+    res.json({ ok: true, order });
+  } catch (err) {
+    if (err instanceof OrderValidationError) {
+      return res.status(err.statusCode || 400).json({ error: err.message });
+    }
+    res.status(500).json({ error: 'Ошибка обновления статуса: ' + err.message });
+  }
+});
+
+// Уведомления в Telegram о сообщениях в чат и запросах поиска по фото
+app.post('/api/notify', async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const type = String(body.type || '').trim();
+    if (type === 'find') {
+      const out = await notifyFindRequest(body);
+      return res.json({ ok: true, ...out });
+    }
+    if (type === 'chat') {
+      const out = await notifyChatMessage(body);
+      return res.json({ ok: true, ...out });
+    }
+    res.status(400).json({ error: 'Unknown notification type' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 

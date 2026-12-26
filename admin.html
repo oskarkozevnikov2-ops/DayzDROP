@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Dayz Drop — Админ-панель</title>
   <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://ybrwrqauestyfjigjngy.supabase.co" crossorigin />
@@ -29,7 +30,9 @@
       <header class="sticky top-0 z-40 border-b border-slate-400/15 bg-[#100e0b]/80 backdrop-blur-xl">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
           <div class="flex items-center gap-3">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#171411] font-display text-sm font-black tracking-tight text-white">DD</div>
+            <div class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#ededed]">
+              <img src="assets/logo.jpg" alt="Dayz Drop" width="40" height="40" decoding="async" class="h-full w-full object-cover" />
+            </div>
             <div class="leading-none">
               <span class="block text-base font-black tracking-tight text-primary sm:text-lg">DAYZ DROP</span>
               <span class="block text-[10px] font-semibold uppercase tracking-widest text-subtle">Admin Panel</span>
@@ -95,6 +98,7 @@
         <!-- Навигация по разделам админ-панели -->
         <nav id="admin-tabs-bar" class="hidden mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#171411]/85 p-2 backdrop-blur-xl">
           <button type="button" data-admin-tab="products" class="admin-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground transition-colors">Товары</button>
+          <button type="button" data-admin-tab="orders" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Заказы <span id="admin-orders-badge" class="ml-1 hidden rounded-full bg-sky-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
           <button type="button" data-admin-tab="reviews" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Отзывы <span id="admin-reviews-count-badge" class="ml-1 hidden rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">0</span></button>
           <button type="button" data-admin-tab="find" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Поиск по фото <span id="admin-find-badge" class="ml-1 hidden rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
           <button type="button" data-admin-tab="chat" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Чат <span id="admin-chat-badge" class="ml-1 hidden rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
@@ -309,6 +313,48 @@
 
               <div id="admin-products-list" class="mt-4 space-y-3"></div>
             </div>
+          </div>
+        </section>
+
+        <!-- Раздел: 🛍 Заказы покупателей -->
+        <section id="admin-orders-section" class="hidden space-y-4">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="rounded-2xl border border-slate-400/15 bg-[#171411]/85 p-4 backdrop-blur-xl">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Всего заказов</span>
+              <p id="admin-orders-stat-total" class="mt-1 font-display text-2xl font-black text-white">0</p>
+            </div>
+            <div class="rounded-2xl border border-slate-400/15 bg-[#171411]/85 p-4 backdrop-blur-xl">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Новые (ждут сборки)</span>
+              <p id="admin-orders-stat-new" class="mt-1 font-display text-2xl font-black text-sky-300">0</p>
+            </div>
+            <div class="rounded-2xl border border-slate-400/15 bg-[#171411]/85 p-4 backdrop-blur-xl">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Сумма активных заказов</span>
+              <p id="admin-orders-stat-revenue" class="mt-1 font-display text-2xl font-black text-emerald-300">0 сум</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-400/15 bg-[#171411]/85 p-5 backdrop-blur-xl sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="font-display text-lg font-black uppercase tracking-tight text-white">Входящие заказы</h2>
+                <p id="admin-orders-count" class="text-xs text-slate-400">Загрузка заказов...</p>
+              </div>
+              <button id="refresh-orders-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Обновить</button>
+            </div>
+
+            <div class="mt-4 flex flex-col gap-2.5 sm:flex-row">
+              <input id="admin-orders-search" type="text" placeholder="Поиск по #DD, имени, телефону или адресу..." class="min-w-0 flex-1 rounded-xl border border-slate-400/20 bg-[#12100d]/90 px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+              <select id="admin-orders-status-filter" class="rounded-xl border border-slate-400/20 bg-[#12100d]/90 px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none">
+                <option value="all">Все статусы</option>
+                <option value="new">🆕 Новые</option>
+                <option value="processing">📦 В обработке</option>
+                <option value="shipped">🚚 Переданы курьеру</option>
+                <option value="delivered">✅ Доставлены</option>
+                <option value="cancelled">❌ Отменены</option>
+              </select>
+            </div>
+
+            <div id="admin-orders-list" class="mt-4 space-y-3.5"></div>
           </div>
         </section>
 
@@ -996,6 +1042,7 @@
     function switchAdminTab(tab) {
       activeAdminTab = tab;
       $('admin-workspace').classList.toggle('hidden', tab !== 'products');
+      $('admin-orders-section')?.classList.toggle('hidden', tab !== 'orders');
       $('admin-reviews-section').classList.toggle('hidden', tab !== 'reviews');
       $('admin-find-section').classList.toggle('hidden', tab !== 'find');
       $('admin-chat-section').classList.toggle('hidden', tab !== 'chat');
@@ -1005,6 +1052,7 @@
           ? 'admin-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground transition-colors'
           : 'admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white';
       });
+      if (tab === 'orders') fetchAdminOrders();
       if (tab === 'reviews') fetchAdminReviews();
       if (tab === 'find') fetchAdminFindRequests();
       if (tab === 'chat') fetchAdminChatThreads();
@@ -1019,6 +1067,7 @@
         $('admin-login-section').classList.remove('hidden');
         $('admin-tabs-bar').classList.add('hidden');
         $('admin-workspace').classList.add('hidden');
+        $('admin-orders-section')?.classList.add('hidden');
         $('admin-reviews-section').classList.add('hidden');
         $('admin-find-section').classList.add('hidden');
         $('admin-chat-section').classList.add('hidden');
@@ -1035,17 +1084,20 @@
         switchAdminTab(activeAdminTab || 'products');
         await Promise.all([detectSchema(), loadAllStorageFiles()]);
         fetchProducts();
+        fetchAdminOrders();
         fetchAdminReviews();
         fetchAdminFindRequests();
         fetchAdminChatThreads();
         clearInterval(adminPollTimer);
         adminPollTimer = setInterval(() => {
+          fetchAdminOrders(true);
           fetchAdminFindRequests(true);
           fetchAdminChatThreads(true);
           if (activeAdminTab === 'chat' && selectedThreadId) fetchAdminChatMessages(selectedThreadId, false);
         }, 5000);
       } else {
         $('admin-workspace').classList.add('hidden');
+        $('admin-orders-section')?.classList.add('hidden');
         $('admin-reviews-section').classList.add('hidden');
         $('admin-find-section').classList.add('hidden');
         $('admin-chat-section').classList.add('hidden');
@@ -1694,17 +1746,22 @@
       }
       box.innerHTML = adminChatThreads.map((t) => {
         const active = t.id === selectedThreadId;
-        return `<button type="button" data-thread-id="${esc(t.id)}" class="w-full rounded-xl border p-3 text-left transition-colors ${active ? 'border-primary/70 bg-white/[0.08]' : 'border-white/10 bg-[#12100d]/70 hover:bg-white/[0.04]'}">
+        return `<div data-thread-id="${esc(t.id)}" role="button" tabindex="0" class="group relative w-full cursor-pointer rounded-xl border p-3 text-left transition-colors ${active ? 'border-primary/70 bg-white/[0.08]' : 'border-white/10 bg-[#12100d]/70 hover:bg-white/[0.04]'}">
           <div class="flex items-center justify-between gap-2">
             <span class="truncate text-xs font-extrabold text-white">${esc(t.client_name || 'Клиент')}</span>
-            ${t.unread_admin > 0 ? `<span class="rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">${t.unread_admin}</span>` : ''}
+            <div class="flex shrink-0 items-center gap-1.5">
+              ${t.unread_admin > 0 ? `<span class="rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">${t.unread_admin}</span>` : ''}
+              <button type="button" data-del-thread-id="${esc(t.id)}" title="Удалить диалог" aria-label="Удалить диалог" class="flex h-6 w-6 items-center justify-center rounded-lg border border-rose-500/25 bg-rose-500/10 text-rose-300 transition-colors hover:bg-rose-500/25 hover:text-rose-200">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+              </button>
+            </div>
           </div>
           <div class="mt-0.5 flex items-center justify-between gap-1 text-[10px] text-slate-400">
             <span class="rounded bg-white/[0.06] px-1.5 py-0.5">${esc(t.topic || 'Общий')}</span>
             <span>${t.last_message_at ? new Date(t.last_message_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
           </div>
           <p class="mt-1.5 truncate text-[11px] text-slate-300">${esc(t.last_message || 'Нет сообщений')}</p>
-        </button>`;
+        </div>`;
       }).join('');
     }
 
@@ -1714,7 +1771,7 @@
       const thread = adminChatThreads.find((t) => t.id === threadId);
       $('admin-chat-reply-form').classList.remove('hidden');
       $('admin-chat-header').innerHTML = thread
-        ? `<div class="flex items-center justify-between"><div><span class="font-bold text-white">${esc(thread.client_name || 'Клиент')}</span> ${thread.client_contact ? `<span class="ml-1.5 text-slate-400">(${esc(thread.client_contact)})</span>` : ''}</div><span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-slate-200">${esc(thread.topic || 'Общий вопрос')}</span></div>`
+        ? `<div class="flex flex-wrap items-center justify-between gap-2"><div><span class="font-bold text-white">${esc(thread.client_name || 'Клиент')}</span> ${thread.client_contact ? `<span class="ml-1.5 text-slate-400">(${esc(thread.client_contact)})</span>` : ''}</div><div class="flex items-center gap-2"><span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-slate-200">${esc(thread.topic || 'Общий вопрос')}</span><button type="button" data-del-thread-id="${esc(thread.id)}" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[10px] font-bold text-rose-200 transition-colors hover:bg-rose-500/20">Удалить</button></div></div>`
         : 'Диалог';
       if (thread && thread.unread_admin > 0) {
         await sb.from('chat_threads').update({ unread_admin: 0 }).eq('id', threadId);
@@ -1766,9 +1823,49 @@
       if (wasAtBottom) box.scrollTop = box.scrollHeight;
     }
 
+    async function deleteAdminChatThread(threadId) {
+      if (!sb || !threadId) return;
+      if (!confirm('Удалить этот диалог и все его сообщения?')) return;
+      try {
+        await sb.from('chat_messages').delete().eq('thread_id', threadId);
+        const { error } = await sb.from('chat_threads').delete().eq('id', threadId);
+        if (error) throw error;
+        if (selectedThreadId === threadId) {
+          selectedThreadId = null;
+          adminChatMsgsSig = null;
+          $('admin-chat-reply-form').classList.add('hidden');
+          $('admin-chat-header').textContent = 'Выберите диалог слева';
+          $('admin-chat-messages').innerHTML = '';
+        }
+        adminChatThreadsSig = null;
+        await fetchAdminChatThreads();
+        showToast('Диалог удалён');
+      } catch (err) {
+        showToast('Ошибка удаления диалога: ' + (err?.message || 'неизвестная ошибка'));
+      }
+    }
+
     $('admin-chat-threads').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-del-thread-id]');
+      if (delBtn) {
+        e.stopPropagation();
+        deleteAdminChatThread(delBtn.dataset.delThreadId);
+        return;
+      }
       const btn = e.target.closest('[data-thread-id]');
       if (btn) selectAdminChatThread(btn.dataset.threadId);
+    });
+    $('admin-chat-threads').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const btn = e.target.closest('[data-thread-id]');
+      if (btn && !e.target.closest('[data-del-thread-id]')) {
+        e.preventDefault();
+        selectAdminChatThread(btn.dataset.threadId);
+      }
+    });
+    $('admin-chat-header').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-del-thread-id]');
+      if (delBtn) deleteAdminChatThread(delBtn.dataset.delThreadId);
     });
     $('refresh-chat-btn').addEventListener('click', () => {
       adminChatThreadsSig = null;
@@ -1868,6 +1965,238 @@
         if (e.key === THEME_KEY) apply(e.newValue === 'light' ? 'light' : 'dark', false);
       });
     })();
+
+    // =========================================================================
+    // 🛍 РАЗДЕЛ ЗАКАЗОВ (/api/orders)
+    // =========================================================================
+    const ORDER_STATUS_META = {
+      new: { label: '🆕 Новый', cls: 'border-sky-400/35 bg-sky-500/15 text-sky-300' },
+      processing: { label: '📦 В обработке', cls: 'border-amber-400/35 bg-amber-500/15 text-amber-300' },
+      shipped: { label: '🚚 У курьера', cls: 'border-purple-400/35 bg-purple-500/15 text-purple-300' },
+      delivered: { label: '✅ Доставлен', cls: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300' },
+      cancelled: { label: '❌ Отменён', cls: 'border-rose-400/35 bg-rose-500/15 text-rose-300' },
+    };
+    const ORDER_PAY_LABELS = {
+      card: 'Карта',
+      payme: 'Payme',
+      click: 'Click',
+      cash: 'При получении',
+    };
+    const DEMO_ADMIN_ORDERS = [
+      {
+        id: '#DD-48210',
+        isDemo: true,
+        customerName: 'Тимур Алимов',
+        customerPhone: '+998 90 345 12 89',
+        telegramUsername: 'timur_tash',
+        deliveryAddress: 'Ташкент, Мирабадский р-н, ул. Тараса Шевченко, 24',
+        orderStatus: 'new',
+        paymentMethod: 'cash',
+        paymentStatus: 'Оплата при получении',
+        promoCode: 'DAYZ10',
+        subtotal: 2490000,
+        discount: 249000,
+        total: 2241000,
+        createdAt: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
+        items: [
+          { brand: 'Nike', title: 'Air Jordan 4 Retro Black Cat', size: '42', color: 'Чёрный', qty: 1, price: 2490000 },
+        ],
+      },
+      {
+        id: '#DD-48195',
+        isDemo: true,
+        customerName: 'Алина Каримова',
+        customerPhone: '+998 93 511 08 44',
+        telegramUsername: 'alina_krm',
+        deliveryAddress: 'Ташкент, Юнусабад-11, дом 18, кв. 42',
+        orderStatus: 'shipped',
+        paymentMethod: 'payme',
+        paymentStatus: 'Оплачено успешно',
+        promoCode: '',
+        subtotal: 1890000,
+        discount: 0,
+        total: 1890000,
+        createdAt: new Date(Date.now() - 4 * 3600 * 1000).toISOString(),
+        items: [
+          { brand: 'New Balance', title: '9060 Castlerock', size: '38', color: 'Серый', qty: 1, price: 1890000 },
+        ],
+      },
+    ];
+
+    let adminOrders = [];
+    let adminOrdersSig = '';
+
+    async function getAdminAccessToken() {
+      if (!sb) return '';
+      const { data: { session } } = await sb.auth.getSession();
+      return session?.access_token || '';
+    }
+
+    async function fetchAdminOrders(silent = false) {
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      try {
+        const res = await fetch('/api/orders', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) {
+          if (!silent && $('admin-orders-count')) $('admin-orders-count').textContent = 'Не удалось загрузить заказы';
+          return;
+        }
+        const data = await res.json();
+        adminOrders = Array.isArray(data.orders) ? data.orders : [];
+        const newCount = adminOrders.filter((o) => o.orderStatus === 'new').length;
+        const badge = $('admin-orders-badge');
+        if (badge) {
+          badge.textContent = String(newCount);
+          badge.classList.toggle('hidden', newCount === 0);
+        }
+        const nextSig = JSON.stringify(adminOrders.map((o) => [o.id, o.orderStatus, o.total]));
+        if (!silent || nextSig !== adminOrdersSig) {
+          adminOrdersSig = nextSig;
+          renderAdminOrders();
+        }
+      } catch {
+        if (!silent && $('admin-orders-count')) $('admin-orders-count').textContent = 'Сервер заказов недоступен';
+      }
+    }
+
+    function renderAdminOrders() {
+      const listEl = $('admin-orders-list');
+      const countEl = $('admin-orders-count');
+      if (!listEl) return;
+
+      const realTotal = adminOrders.length;
+      const newCount = adminOrders.filter((o) => o.orderStatus === 'new').length;
+      const activeRevenue = adminOrders
+        .filter((o) => o.orderStatus !== 'cancelled')
+        .reduce((s, o) => s + (Number(o.total) || 0), 0);
+      if ($('admin-orders-stat-total')) $('admin-orders-stat-total').textContent = String(realTotal);
+      if ($('admin-orders-stat-new')) $('admin-orders-stat-new').textContent = String(newCount);
+      if ($('admin-orders-stat-revenue')) $('admin-orders-stat-revenue').textContent = fmtPrice(activeRevenue);
+
+      const sourceList = realTotal ? adminOrders : DEMO_ADMIN_ORDERS;
+      const q = ($('admin-orders-search')?.value || '').trim().toLowerCase();
+      const stFilter = $('admin-orders-status-filter')?.value || 'all';
+      const filtered = sourceList.filter((o) => {
+        if (stFilter !== 'all' && o.orderStatus !== stFilter) return false;
+        if (!q) return true;
+        const hay = `${o.id} ${o.customerName} ${o.customerPhone} ${o.telegramUsername || ''} ${o.deliveryAddress}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (countEl) {
+        countEl.textContent = realTotal
+          ? `Показано: ${filtered.length} из ${realTotal}`
+          : 'Реальных заказов пока нет — показан демо-пример карточек (скроется после первого заказа)';
+      }
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="rounded-xl border border-white/10 bg-[#12100d]/70 p-8 text-center text-xs text-slate-400">По выбранному фильтру заказов не найдено.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((o) => {
+        const st = ORDER_STATUS_META[o.orderStatus] || ORDER_STATUS_META.new;
+        const dateStr = o.createdAt
+          ? new Date(o.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+          : '';
+        const payLabel = ORDER_PAY_LABELS[o.paymentMethod] || o.paymentMethod;
+        const tgClean = String(o.telegramUsername || '').replace(/^@/, '');
+        const itemsHtml = (Array.isArray(o.items) ? o.items : []).map((it) => {
+          const name = [it.brand, it.title].filter(Boolean).join(' • ') || 'Товар';
+          const meta = [it.color ? `Цвет: ${esc(it.color)}` : '', it.size ? `Размер: ${esc(it.size)}` : ''].filter(Boolean).join(' • ');
+          return `<div class="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-[#100e0b]/70 px-3 py-2 text-xs">
+            <div class="min-w-0">
+              <p class="truncate font-bold text-slate-100">${esc(name)}</p>
+              ${meta ? `<p class="text-[11px] text-slate-400">${meta}</p>` : ''}
+            </div>
+            <div class="shrink-0 text-right">
+              <span class="font-bold text-slate-200">${Number(it.qty) || 1} × ${fmtPrice(it.price)}</span>
+            </div>
+          </div>`;
+        }).join('');
+
+        return `<article class="rounded-2xl border border-white/10 bg-[#12100d]/85 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-sm font-black text-white">${esc(o.id)}</span>
+              ${o.isDemo ? `<span class="rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase text-amber-300">Демо-пример</span>` : ''}
+              <span class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${st.cls}">${st.label}</span>
+              <span class="text-[11px] text-slate-500">${esc(dateStr)}</span>
+            </div>
+            ${o.isDemo ? '' : `<select data-order-status-id="${esc(o.id)}" aria-label="Изменить статус заказа" class="rounded-lg border border-white/15 bg-[#171411] px-2.5 py-1.5 text-xs font-bold text-slate-100 focus:border-white/35 focus:outline-none">
+              <option value="new" ${o.orderStatus === 'new' ? 'selected' : ''}>🆕 Новый</option>
+              <option value="processing" ${o.orderStatus === 'processing' ? 'selected' : ''}>📦 В обработке</option>
+              <option value="shipped" ${o.orderStatus === 'shipped' ? 'selected' : ''}>🚚 У курьера</option>
+              <option value="delivered" ${o.orderStatus === 'delivered' ? 'selected' : ''}>✅ Доставлен</option>
+              <option value="cancelled" ${o.orderStatus === 'cancelled' ? 'selected' : ''}>❌ Отменён</option>
+            </select>`}
+          </div>
+
+          <div class="grid grid-cols-1 gap-2 text-xs text-slate-300 sm:grid-cols-2">
+            <div class="space-y-1">
+              <p><span class="text-slate-500">Клиент:</span> <span class="font-bold text-slate-100">${esc(o.customerName)}</span></p>
+              <p><span class="text-slate-500">Телефон:</span> <a href="tel:${esc(o.customerPhone)}" class="font-semibold text-slate-100 underline decoration-white/25 underline-offset-2 hover:text-white">${esc(o.customerPhone)}</a></p>
+              ${tgClean ? `<p><span class="text-slate-500">Telegram:</span> <a href="https://t.me/${esc(tgClean)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-sky-300 hover:underline">@${esc(tgClean)}</a></p>` : ''}
+            </div>
+            <div class="space-y-1">
+              <p><span class="text-slate-500">Адрес:</span> <span class="text-slate-200">${esc(o.deliveryAddress)}</span></p>
+              <p><span class="text-slate-500">Оплата:</span> <span class="font-semibold text-slate-200">${esc(payLabel)} (${esc(o.paymentStatus)})</span></p>
+              ${o.promoCode ? `<p><span class="text-slate-500">Промокод:</span> <span class="font-mono font-bold text-emerald-300">${esc(o.promoCode)} (−${fmtPrice(o.discount)})</span></p>` : ''}
+            </div>
+          </div>
+
+          <div class="space-y-1.5">${itemsHtml}</div>
+
+          <div class="flex items-center justify-between border-t border-white/[0.06] pt-2.5 text-xs">
+            <span class="text-slate-400">Позиций: ${(o.items || []).reduce((s, i) => s + (Number(i.qty) || 1), 0)} шт.</span>
+            <span class="font-display text-base font-black text-white">${fmtPrice(o.total)}</span>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    $('refresh-orders-btn')?.addEventListener('click', () => fetchAdminOrders(false));
+    $('admin-orders-search')?.addEventListener('input', renderAdminOrders);
+    $('admin-orders-status-filter')?.addEventListener('change', renderAdminOrders);
+    $('admin-orders-list')?.addEventListener('change', async (e) => {
+      const sel = e.target.closest('[data-order-status-id]');
+      if (!sel) return;
+      const orderId = sel.dataset.orderStatusId;
+      const nextStatus = sel.value;
+      const token = await getAdminAccessToken();
+      if (!token) return showToast('Сессия истекла, войдите заново');
+      sel.disabled = true;
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ orderId, orderStatus: nextStatus }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Ошибка обновления');
+        const idx = adminOrders.findIndex((o) => o.id === orderId);
+        if (idx !== -1 && data.order) adminOrders[idx] = data.order;
+        adminOrdersSig = '';
+        renderAdminOrders();
+        const newCount = adminOrders.filter((o) => o.orderStatus === 'new').length;
+        const badge = $('admin-orders-badge');
+        if (badge) {
+          badge.textContent = String(newCount);
+          badge.classList.toggle('hidden', newCount === 0);
+        }
+        showToast(`Статус заказа ${orderId} обновлён`);
+      } catch (err) {
+        showToast(err.message || 'Не удалось обновить статус');
+        fetchAdminOrders(false);
+      } finally {
+        sel.disabled = false;
+      }
+    });
 
     syncCategoryFields('sneakers');
     renderSizeCheckboxes('sneakers');

@@ -14,9 +14,13 @@ CREATE TABLE IF NOT EXISTS orders (
   promo_code TEXT NOT NULL DEFAULT '',
   payment_method TEXT NOT NULL,
   payment_status TEXT NOT NULL,
+  order_status TEXT NOT NULL DEFAULT 'new',
+  client_id TEXT NOT NULL DEFAULT '',
+  telegram_username TEXT NOT NULL DEFAULT '',
   card_last4 TEXT NOT NULL DEFAULT '',
   wallet_phone TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_client_id ON orders (client_id);

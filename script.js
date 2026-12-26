@@ -1,4 +1,4 @@
-// Каталог товаров (загружается из Supabase)
+﻿// Каталог товаров (загружается из Supabase)
 let PRODUCTS = [];
 
 // Категории одежды, аксессуаров и подписи категорий для универсального каталога
@@ -274,7 +274,7 @@ const state = {
   user: (() => {
     try {
       const u = JSON.parse(localStorage.getItem(STORAGE_KEYS.user) || 'null');
-      return u && (typeof u.email === 'string' && u.email || typeof u.phone === 'string' && u.phone) ? u : null;
+      return u && (u.name || u.phone || u.email || u.telegramId) ? u : null;
     } catch { return null; }
   })(),
 };
@@ -305,6 +305,7 @@ const defaultSize = (sizes) => (sizes.includes('42') ? '42' : (sizes.includes('M
 const formatSizeLabel = (size, category) => (category === 'sneakers' && /^\d+$/.test(String(size)) ? `${size} EU` : String(size));
 const matchesCategoryTab = (p, tab) => {
   if (tab === 'all') return true;
+  if (tab === 'favorites') return typeof dayzFavorites !== 'undefined' && dayzFavorites.has(p.id);
   if (tab === 'sneakers') return p.category === 'sneakers';
   if (tab === 'clothes') return CLOTHES_CATEGORIES.has(p.category);
   if (tab === 'accessories') return ACCESSORY_CATEGORIES.has(p.category);
@@ -428,393 +429,6 @@ const syncBodyScrollLock = (forceLock = false) => {
 };
 const setModalOpen = (id, open) => { $(id).classList.toggle('hidden', !open); syncBodyScrollLock(); };
 
-/*
- * Удаление белого студийного фона и тени под подошвой на Canvas:
- * - Сохраняет внутренние пиксели кроссовка (включая белую кожу, сетку и подошву).
- * - Убирает внешний белый фон, тени под носком/пяткой и фон в арках подошвы.
- * - Сглаживает внешний 1px-контур, чтобы на тёмном фоне не оставалось белой окантовки.
- */
-const cutoutCache = new Map();
-function removeBgOnCanvas(src) {
-  if (cutoutCache.has(src)) return cutoutCache.get(src);
-  const promise = new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      try {
-        const scale = Math.min(1, 640 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-        const rw = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
-        const rh = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = rw; canvas.height = rh;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(img, 0, 0, rw, rh);
-        const imgData = ctx.getImageData(0, 0, rw, rh), px = imgData.data, N = rw * rh;
-        const BG = 1, SHADOW = 2;
-        const mark = new Uint8Array(N), queue = new Int32Array(N);
-        const lumaArr = new Uint8Array(N), chromaArr = new Uint8Array(N), minRgbArr = new Uint8Array(N);
-        for (let p = 0, o = 0; p < N; p++, o += 4) {
-          const r = px[o], g = px[o + 1], b = px[o + 2];
-          const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
-          const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
-          lumaArr[p] = ((r * 299 + g * 587 + b * 114) / 1000) | 0;
-          chromaArr[p] = mx - mn;
-          minRgbArr[p] = mn;
-        }
-        const dx = [1, -1, 0, 0], dy = [0, 0, 1, -1];
-        const step = (a, b) => Math.abs(px[a] - px[b]) + Math.abs(px[a + 1] - px[b + 1]) + Math.abs(px[a + 2] - px[b + 2]);
-        const isWhiteBg = (p) => minRgbArr[p] >= 244 && chromaArr[p] <= 10;
-
-        // Pass 1: flood-fill pure white studio background from image borders
-        let head = 0, tail = 0;
-        const seed = (p) => { if (!mark[p] && isWhiteBg(p)) { mark[p] = BG; queue[tail++] = p; } };
-        for (let x = 0; x < rw; x++) { seed(x); seed((rh - 1) * rw + x); }
-        for (let y = 0; y < rh; y++) { seed(y * rw); seed(y * rw + rw - 1); }
-        while (head < tail) {
-          const cur = queue[head++], cx = cur % rw, cy = (cur / rw) | 0, co = cur * 4;
-          for (let k = 0; k < 4; k++) {
-            const nx = cx + dx[k], ny = cy + dy[k];
-            if (nx < 0 || ny < 0 || nx >= rw || ny >= rh) continue;
-            const np = ny * rw + nx;
-            if (mark[np]) continue;
-            if (isWhiteBg(np) && step(co, np * 4) <= 14) { mark[np] = BG; queue[tail++] = np; }
-          }
-        }
-
-        let minX = rw, maxX = 0, minY = rh, maxY = 0;
-        for (let p = 0; p < N; p++) {
-          if (!mark[p]) {
-            const x = p % rw, y = (p / rw) | 0;
-            if (x < minX) minX = x; if (x > maxX) maxX = x;
-            if (y < minY) minY = y; if (y > maxY) maxY = y;
-          }
-        }
-
-        if (maxY > minY && maxX > minX) {
-          const shoeH = maxY - minY, shoeW = maxX - minX;
-          const sandwichLimitY = Math.max(minY, maxY - Math.round(shoeH * 0.22));
-          const maxSandwichThickness = Math.max(14, Math.round(shoeH * 0.095));
-
-          // Pass 2A: erase detached horizontal floor-shadow tails under upturned heels & toes
-          for (let x = minX; x <= maxX; x++) {
-            let yBot = -1;
-            for (let y = rh - 1; y >= sandwichLimitY; y--) {
-              if (!mark[y * rw + x]) { yBot = y; break; }
-            }
-            if (yBot < 0 || (yBot + 1 < rh && mark[(yBot + 1) * rw + x] !== BG)) continue;
-            let yTopBg = -1, minSegL = 255, maxSegCh = 0;
-            const limitTop = Math.max(sandwichLimitY, yBot - maxSandwichThickness);
-            for (let y = yBot; y >= limitTop; y--) {
-              const p = y * rw + x;
-              if (mark[p] === BG) { yTopBg = y; break; }
-              const L = lumaArr[p], ch = chromaArr[p];
-              if (L < minSegL) minSegL = L;
-              if (ch > maxSegCh) maxSegCh = ch;
-            }
-            if (yTopBg >= 0 && minSegL >= 110 && maxSegCh <= 55) {
-              for (let y = yBot; y > yTopBg; y--) mark[y * rw + x] = SHADOW;
-            }
-          }
-
-          // Pass 2B: column-wise bottom-up contact shadow, lug-notch & midfoot arch remover
-          const slopeLimitY = Math.max(minY, maxY - Math.round(shoeH * 0.075));
-          const shadedCeilLimitY = Math.max(minY, maxY - Math.round(shoeH * 0.078));
-          const highArchLimitY = Math.max(minY, maxY - Math.round(shoeH * 0.148));
-          const midArchX0 = minX + Math.round(shoeW * 0.20);
-          const midArchX1 = minX + Math.round(shoeW * 0.62);
-          const lugNotchX1 = minX + Math.round(shoeW * 0.88);
-          const maxWhiteArchDist = Math.max(18, Math.round(shoeH * 0.068));
-          const maxLugHalfWidth = Math.max(16, Math.round(shoeW * 0.032));
-
-          for (let x = minX; x <= maxX; x++) {
-            let yStart = -1;
-            for (let y = rh - 1; y >= slopeLimitY; y--) {
-              if (!mark[y * rw + x]) { yStart = y; break; }
-            }
-            if (yStart < 0 || (yStart + 1 < rh && !mark[(yStart + 1) * rw + x])) continue;
-
-            const isMidArch = x >= midArchX0 && x <= midArchX1;
-            const inLugZone = x >= midArchX0 && x <= lugNotchX1;
-            let prevL = 255, troughY = yStart + 1, troughL = 255, yy = yStart;
-            for (; yy >= slopeLimitY; yy--) {
-              const p = yy * rw + x;
-              if (mark[p]) { troughY = yy; break; }
-              const L = lumaArr[p], ch = chromaArr[p];
-              if (ch > (L >= 180 ? 34 : 20)) break;
-              const minShadowFloor = (isMidArch && yy - 18 >= 0 && lumaArr[(yy - 18) * rw + x] >= 170) ? 84 : 95;
-              if (L < minShadowFloor) break;
-              if (prevL - L >= 36 && L < 170) {
-                const up2 = Math.max(0, yy - 2), up5 = Math.max(0, yy - 5), up14 = Math.max(0, yy - 14), up24 = Math.max(0, yy - 24);
-                const l2 = lumaArr[up2 * rw + x], l5 = lumaArr[up5 * rw + x], l14 = lumaArr[up14 * rw + x], l24 = lumaArr[up24 * rw + x];
-                const ch2 = chromaArr[up2 * rw + x];
-                if ((l2 < 175 && l5 < L + 14 && l14 < 190 && l24 < 225) || ch2 > 20) break;
-              }
-              if (L > troughL + 3) break;
-              mark[p] = SHADOW;
-              if (L < troughL) { troughL = L; troughY = yy; }
-              prevL = L;
-            }
-
-            const scanLim = inLugZone ? highArchLimitY : shadedCeilLimitY;
-            if (troughL < 252 && yy >= scanLim) {
-              let peakL = troughL, confirmY = -1, prevScanL = troughL, greyRubberCount = 0;
-              for (let sy = yy; sy >= scanLim; sy--) {
-                const sp = sy * rw + x;
-                if (mark[sp] === BG) { confirmY = sy; break; }
-                if (mark[sp] === SHADOW) break;
-                const sL = lumaArr[sp], sCh = chromaArr[sp];
-                const rebound = peakL - troughL;
-
-                if (sy >= troughY - 9 && peakL < 192 && sL < 96 && troughL - sL >= 24) {
-                  confirmY = sy + 1; break;
-                }
-
-                if (inLugZone && greyRubberCount < 6 && (troughY - sy) <= maxWhiteArchDist && sL >= 246 && rebound >= 16 && sCh <= 10) {
-                  let archTop = -1, whiteRows = 0, pureRows = 0, pureMidY = sy, runMaxL = sL;
-                  const checkLim = Math.max(minY, highArchLimitY - 10);
-                  for (let ay = sy; ay >= checkLim; ay--) {
-                    const ap = ay * rw + x;
-                    if (mark[ap]) break;
-                    const aL = lumaArr[ap], aCh = chromaArr[ap];
-                    if (aL >= 244 && aCh <= 10) whiteRows++;
-                    if (minRgbArr[ap] >= 253 && aCh <= 2) { pureRows++; pureMidY = ay; }
-                    if (isMidArch) {
-                      if (whiteRows >= 2 && (runMaxL - aL >= 45 || aCh >= 16 || aL < 115)) { archTop = ay + 1; break; }
-                    } else if (troughL < 185 && pureRows >= 6 && aL < 80) {
-                      let darkL = false, darkR = false;
-                      for (let d = 1; d <= maxLugHalfWidth && x - d >= 0; d++) if (lumaArr[pureMidY * rw + x - d] < 95) { darkL = true; break; }
-                      for (let d = 1; d <= maxLugHalfWidth && x + d < rw; d++) if (lumaArr[pureMidY * rw + x + d] < 95) { darkR = true; break; }
-                      if (darkL && darkR) archTop = ay + 1;
-                      break;
-                    }
-                    if (aL > runMaxL) runMaxL = aL;
-                  }
-                  if (archTop >= 0) { confirmY = archTop; break; }
-                }
-
-                if (sy >= shadedCeilLimitY) {
-                  const up1P = Math.max(0, sy - 1) * rw + x, up2P = Math.max(0, sy - 2) * rw + x;
-                  const minAboveL = Math.min(sL, lumaArr[up1P], lumaArr[up2P]);
-                  const maxAboveCh = Math.max(sCh, chromaArr[up1P], chromaArr[up2P]);
-
-                  if (sL < 108 && rebound >= 4 && peakL - sL >= 28) { confirmY = sy + 1; break; }
-                  if (sCh >= 19 && rebound >= 5 && (peakL - sL >= 18 || sCh >= 45 || sL < 168)) { confirmY = sy + 1; break; }
-                  if (greyRubberCount < 5 && rebound >= 12 && peakL >= 155 && sL < 160 && (peakL - sL >= 32 || prevScanL - sL >= 24)) { confirmY = sy + 1; break; }
-                  if (sL < troughL - 5 && rebound >= 5) {
-                    if ((minAboveL < 108 && peakL - minAboveL >= 30) || (maxAboveCh >= 20 && peakL - minAboveL >= 20) || (greyRubberCount < 5 && peakL >= 160 && peakL - minAboveL >= 38)) {
-                      confirmY = (sL < 112 || sCh >= 19) ? sy + 1 : sy; break;
-                    }
-                  }
-                }
-
-                const minGapL = (isMidArch && sy - 16 >= 0 && lumaArr[(sy - 16) * rw + x] >= 170) ? 84 : 96;
-                if (sCh > 20 || sL < minGapL) break;
-                if (sL < troughL - 6) break;
-                if (sL >= 125 && sL <= 170 && sCh >= 8) greyRubberCount++;
-
-                if (sL > peakL) peakL = sL;
-                prevScanL = sL;
-              }
-              if (confirmY >= 0) {
-                for (let sy = yy; sy >= confirmY; sy--) {
-                  const sp = sy * rw + x;
-                  if (!mark[sp]) mark[sp] = SHADOW;
-                }
-              }
-            }
-          }
-
-          // Pass 2C: whole-column segment wedge cleaner with topological slope continuity
-          const wedgeLimitY = Math.max(minY, maxY - Math.round(shoeH * 0.16));
-          const maxWedgeH = Math.max(24, Math.round(shoeH * 0.105));
-          for (let iter = 0; iter < 180; iter++) {
-            let changed = false;
-            for (let dir = 0; dir < 2; dir++) {
-              const xStart = dir === 0 ? minX + 1 : maxX - 1;
-              const xEnd = dir === 0 ? maxX : minX;
-              const xStep = dir === 0 ? 1 : -1;
-              const prevX = -xStep;
-              for (let x = xStart; x !== xEnd; x += xStep) {
-                let yBot = -1;
-                for (let y = rh - 2; y >= wedgeLimitY; y--) {
-                  if (!mark[y * rw + x]) { yBot = y; break; }
-                }
-                if (yBot < 4 || !mark[(yBot + 1) * rw + x]) continue;
-                if (!mark[yBot * rw + x + prevX] || !mark[(yBot - 2) * rw + x + prevX]) continue;
-
-                const topLim = Math.max(wedgeLimitY, yBot - maxWedgeH);
-                let segMaxL = 0, segMaxCh = 0, greySoleCount = 0, prevSegL = -1, cutTop = -1;
-                for (let sy = yBot; sy >= topLim; sy--) {
-                  const sp = sy * rw + x;
-                  if (mark[sp] === BG) { cutTop = sy + 1; break; }
-                  if (mark[sp] === SHADOW) break;
-
-                  const sL = lumaArr[sp], sCh = chromaArr[sp];
-                  if (sy < yBot) {
-                    if (sL < 108 && segMaxL >= 120 && segMaxL - sL >= 24) { cutTop = sy + 1; break; }
-                    if (segMaxCh <= 20 && sCh >= 19 && (segMaxL - sL >= 20 || sCh >= 42)) { cutTop = sy + 1; break; }
-                    if (segMaxCh > 20 && sCh >= segMaxCh + 24 && (segMaxL - sL >= 18 || sCh >= 75)) { cutTop = sy + 1; break; }
-                    if (greySoleCount < 5 && segMaxL >= 172 && sL < 166 && segMaxL - sL >= 36 && (prevSegL - sL >= 18 || segMaxL - sL >= 48)) { cutTop = sy + 1; break; }
-                  }
-
-                  if (sL < 108 || sCh > 58) break;
-                  if (sL >= 135 && sL <= 168 && sCh >= 10) greySoleCount++;
-                  if (sL > segMaxL) segMaxL = sL;
-                  if (sCh > segMaxCh) segMaxCh = sCh;
-                  prevSegL = sL;
-                }
-                if (cutTop >= 0 && cutTop <= yBot && mark[Math.min(rh - 1, cutTop + 4) * rw + x + prevX]) {
-                  for (let sy = yBot; sy >= cutTop; sy--) {
-                    if (!mark[sy * rw + x]) mark[sy * rw + x] = SHADOW;
-                  }
-                  changed = true;
-                }
-              }
-            }
-            if (!changed) break;
-          }
-
-          // Pass 2D: remove narrow light shadow crumbs/pins hanging downward from the bottom of the sole
-          const crumbLimitY = Math.max(minY, maxY - Math.round(shoeH * 0.075));
-          for (let iter = 0; iter < 6; iter++) {
-            for (let y = rh - 2; y >= crumbLimitY; y--) {
-              for (let x = minX + 1; x < maxX - 1; x++) {
-                const p = y * rw + x;
-                if (mark[p] || !mark[p + rw]) continue;
-                const L = lumaArr[p], ch = chromaArr[p];
-                if (L < 110 || ch > 48) continue;
-                let leftDist = -1, rightDist = -1;
-                for (let d = 1; d <= 9 && x - d >= 0; d++) if (mark[p - d]) { leftDist = d; break; }
-                for (let d = 1; d <= 9 && x + d < rw; d++) if (mark[p + d]) { rightDist = d; break; }
-                if (leftDist > 0 && rightDist > 0 && leftDist + rightDist <= 16) mark[p] = SHADOW;
-              }
-            }
-          }
-        }
-
-        // Pass 3: clean 1px anti-aliased edge while keeping 100% of interior sneaker pixels untouched
-        const out = new Uint8ClampedArray(px);
-        let bx0 = rw, by0 = rh, bx1 = 0, by1 = 0;
-        for (let y = 0; y < rh; y++) {
-          for (let x = 0; x < rw; x++) {
-            const p = y * rw + x, o = p * 4;
-            if (mark[p]) { out[o + 3] = 0; continue; }
-            let touchesBg = false, touchesShadow = false, adjBgL = 255;
-            for (let k = 0; k < 4; k++) {
-              const nx = x + dx[k], ny = y + dy[k];
-              if (nx >= 0 && ny >= 0 && nx < rw && ny < rh) {
-                const np = ny * rw + nx;
-                if (mark[np]) {
-                  touchesBg = true;
-                  if (mark[np] === SHADOW) {
-                    touchesShadow = true;
-                    const nl = lumaArr[np];
-                    if (nl < adjBgL) adjBgL = nl;
-                  }
-                }
-              }
-            }
-            if (touchesBg) {
-              const L = lumaArr[p];
-              let best = -1, bestL = L;
-              for (let oy = -2; oy <= 2; oy++) {
-                for (let ox = -2; ox <= 2; ox++) {
-                  const nx = x + ox, ny = y + oy;
-                  if (nx < 0 || ny < 0 || nx >= rw || ny >= rh) continue;
-                  const np = ny * rw + nx;
-                  if (mark[np]) continue;
-                  const nl = lumaArr[np];
-                  if (nl < bestL) { bestL = nl; best = np * 4; }
-                }
-              }
-              if (touchesShadow) {
-                const refW = Math.max(L + 1, adjBgL, 165);
-                if (best >= 0 && bestL < L - 10) {
-                  const a = Math.max(0.04, Math.min(1, (refW - L) / Math.max(1, refW - bestL)));
-                  out[o] = px[best]; out[o + 1] = px[best + 1]; out[o + 2] = px[best + 2];
-                  out[o + 3] = Math.round(a * 255);
-                }
-              } else if (best >= 0 && (L >= 238 || bestL < L - 22) && bestL < L - 8) {
-                const a = Math.max(0.08, Math.min(1, (255 - L) / Math.max(1, 255 - bestL)));
-                out[o] = px[best]; out[o + 1] = px[best + 1]; out[o + 2] = px[best + 2];
-                out[o + 3] = Math.round(a * 255);
-              } else if (L >= 242 && chromaArr[p] <= 10) {
-                out[o + 3] = 85;
-              }
-            }
-            if (out[o + 3] > 25) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
-          }
-        }
-
-        if (bx1 <= bx0 || by1 <= by0) { canvas.width = 0; canvas.height = 0; return resolve(src); }
-        ctx.putImageData(new ImageData(out, rw, rh), 0, 0);
-        const cw = bx1 - bx0 + 1, ch = by1 - by0 + 1, pad = Math.max(8, Math.round(Math.max(cw, ch) * 0.05));
-        const res = document.createElement('canvas');
-        res.width = cw + pad * 2; res.height = ch + pad * 2;
-        res.getContext('2d').drawImage(canvas, bx0, by0, cw, ch, pad, pad, cw, ch);
-        canvas.width = 0; canvas.height = 0;
-        const done = (url) => { res.width = 0; res.height = 0; resolve(url); };
-        if (res.toBlob) {
-          res.toBlob((blob) => {
-            if (blob) return done(URL.createObjectURL(blob));
-            res.toBlob((pngBlob) => done(pngBlob ? URL.createObjectURL(pngBlob) : src), 'image/png');
-          }, 'image/webp', 0.92);
-        } else {
-          done(res.toDataURL('image/png'));
-        }
-      } catch { resolve(src); }
-    };
-    img.onerror = () => resolve(src);
-    img.src = src;
-  });
-  cutoutCache.set(src, promise);
-  return promise;
-}
-
-// Фоновая поочерёдная очистка фото кроссовок (только студийных фото StockX) в свободное время браузера
-let cutoutRunId = 0;
-function initTransparentCutouts() {
-  const runId = ++cutoutRunId;
-  const scheduleIdle = window.requestIdleCallback
-    ? (fn) => window.requestIdleCallback(fn, { timeout: 600 })
-    : (fn) => setTimeout(fn, 60);
-  const targets = PRODUCTS.filter((p) => p.image && p.image.includes('images.stockx.com') && !p.cutoutReady);
-  if (!targets.length) return;
-  const order = [];
-  for (let step = 0, len = targets.length; order.length < len; step++) {
-    if (step === 0) order.push(targets[0]);
-    else {
-      if (step < len) order.push(targets[step]);
-      if (len - step > step) order.push(targets[len - step]);
-    }
-  }
-  let idx = 0;
-  const prefetch = (i) => {
-    if (i < order.length && !cutoutCache.has(order[i].image)) {
-      const im = new Image(); im.crossOrigin = 'anonymous'; im.src = order[i].image;
-    }
-  };
-  function next() {
-    if (runId !== cutoutRunId || idx >= order.length) return;
-    const p = order[idx++];
-    const wasCached = cutoutCache.has(p.image);
-    prefetch(idx);
-    removeBgOnCanvas(p.image).then((cleanUrl) => {
-      if (runId !== cutoutRunId) return;
-      p.image = cleanUrl;
-      if (p.images.length) p.images[0] = cleanUrl;
-      p.cutoutReady = true;
-      const safeId = window.CSS && CSS.escape ? CSS.escape(p.id) : p.id.replace(/"/g, '\\"');
-      document.querySelectorAll(`img[data-sneaker-id="${safeId}"]`).forEach((el) => {
-        el.src = cleanUrl;
-        el.classList.remove('opacity-0');
-      });
-      if (wasCached) next();
-      else scheduleIdle(next);
-    });
-  }
-  scheduleIdle(next);
-}
 
 // Эффект расходящейся волны (ripple) при нажатии на кнопки .btn-dynamic
 function bindDynamicRipple() {
@@ -1122,9 +736,15 @@ function renderProductModal(animate = false) {
       </div>
       <div class="flex items-center justify-between gap-2 border-t border-border pt-2.5 md:gap-3 md:pt-4">
         <div class="whitespace-nowrap">${pct > 0 && p.oldPrice ? `<div class="text-xs text-subtle line-through">${formatPrice(p.oldPrice)}</div>` : ''}<div class="text-lg font-black text-primary sm:text-xl md:text-2xl">${formatPrice(p.price)}</div></div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="modal-ask-chat-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.05] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white md:py-2.5">Вопрос</button>
-          <button id="modal-add-btn" type="button" ${activeInStock ? '' : 'disabled'} class="btn-dynamic btn-shine flex-1 shrink-0 whitespace-nowrap rounded-xl ${activeInStock ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'cursor-not-allowed bg-muted text-muted-foreground opacity-70'} px-4 py-2 text-xs font-bold min-[360px]:flex-none md:py-2.5">${activeInStock ? (activeStatus === 'preorder' ? 'Заказать' : 'Добавить в корзину') : 'Нет в наличии'}</button>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button type="button" data-fav-id="${escapeHtml(p.id)}" aria-label="В избранное" aria-pressed="${dayzFavorites.has(p.id)}" title="Избранное" class="btn-dynamic flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-400/25 bg-white/[0.05] text-slate-200 hover:bg-white/[0.12] hover:text-white md:h-10 md:w-10">
+            <svg class="h-4 w-4 ${dayzFavorites.has(p.id) ? 'text-rose-500' : ''}" viewBox="0 0 24 24" fill="${dayzFavorites.has(p.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+          </button>
+          <button id="modal-share-btn" type="button" aria-label="Поделиться товаром" title="Поделиться" class="btn-dynamic flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-400/25 bg-white/[0.05] text-slate-200 hover:bg-white/[0.12] hover:text-white md:h-10 md:w-10">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
+          </button>
+          <button id="modal-ask-chat-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.05] px-2.5 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white md:px-3 md:py-2.5">Вопрос</button>
+          <button id="modal-add-btn" type="button" ${activeInStock ? '' : 'disabled'} class="btn-dynamic btn-shine flex-1 shrink-0 whitespace-nowrap rounded-xl ${activeInStock ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'cursor-not-allowed bg-muted text-muted-foreground opacity-70'} px-3.5 py-2 text-xs font-bold min-[360px]:flex-none md:px-4 md:py-2.5">${activeInStock ? (activeStatus === 'preorder' ? 'Заказать' : 'В корзину') : 'Нет'}</button>
         </div>
       </div>
       ${reviews.length ? `<div class="border-t border-border pt-4"><h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Отзывы о модели (${reviews.length})</h4><div class="space-y-2 max-h-36 overflow-y-auto pr-1">${reviews.map((r) => `<div class="rounded-xl bg-black/30 p-3 text-xs"><div class="flex justify-between font-bold text-foreground"><span>${escapeHtml(r.author)}</span><span>${'★'.repeat(r.rating)}</span></div><p class="mt-1 text-secondary-foreground">${escapeHtml(r.text)}</p></div>`).join('')}</div></div>` : ''}
@@ -1242,6 +862,10 @@ $('product-modal-body')?.addEventListener('click', (e) => {
   if (guideBtn) {
     const panel = $('size-guide-panel');
     if (panel) guideBtn.setAttribute('aria-expanded', String(!panel.classList.toggle('hidden')));
+    return;
+  }
+  if (e.target.closest('#modal-share-btn')) {
+    tgMiniApp.shareProduct(p);
     return;
   }
   if (e.target.closest('#modal-ask-chat-btn')) {
@@ -1371,12 +995,7 @@ function renderCartDrawer(animMeta = null) {
 const cartSubtotal = () => state.cart.reduce((sum, item) => { const p = findProduct(item.productId) || item.customProduct; return sum + (p ? p.price * item.qty : 0); }, 0);
 function openCheckoutModal() {
   if (!state.cart.length) return showToast('Сначала добавьте товары в корзину');
-  if (!state.user) {
-    openCheckoutAfterAuth = true;
-    openAuthModal(true);
-    showToast('Зарегистрируйтесь или войдите, чтобы оформить заказ');
-    return;
-  }
+  if (!state.checkoutForm.name && state.user?.name) state.checkoutForm.name = state.user.name;
   if (!state.checkoutForm.phone && state.user?.phone) state.checkoutForm.phone = state.user.phone;
   state.checkoutSuccess = null; renderCheckoutModal(); setModalOpen('checkout-modal', true);
 }
@@ -1450,9 +1069,12 @@ function renderCheckoutModal() {
     </div>
 
     <div class="space-y-2.5">
-      <div class="grid grid-cols-2 gap-2.5">
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <input id="co-name" name="name" type="text" required maxlength="60" autocomplete="name" aria-label="Имя" value="${escapeHtml(state.checkoutForm.name)}" placeholder="Имя" class="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" />
-        <input id="co-phone" name="phone" type="tel" inputmode="tel" required maxlength="25" autocomplete="tel" aria-label="Телефон" value="${escapeHtml(state.checkoutForm.phone)}" placeholder="+998 90 123 45 67" class="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" />
+        <div class="relative flex gap-1.5">
+          <input id="co-phone" name="phone" type="tel" inputmode="tel" required maxlength="25" autocomplete="tel" aria-label="Телефон" value="${escapeHtml(state.checkoutForm.phone)}" placeholder="+998 90 123 45 67" class="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" />
+          ${tgMiniApp.canRequestContact() ? `<button id="co-tg-contact-btn" type="button" title="Вставить номер из Telegram" class="btn-dynamic shrink-0 rounded-xl border border-sky-400/35 bg-sky-500/15 px-2.5 py-2 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25">📱 Из TG</button>` : ''}
+        </div>
       </div>
       <input id="co-address" name="address" type="text" required maxlength="140" autocomplete="street-address" aria-label="Город и адрес доставки" value="${escapeHtml(state.checkoutForm.address)}" placeholder="Город и адрес доставки" class="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-primary focus:bg-card focus:outline-none" />
     </div>
@@ -1469,6 +1091,15 @@ function renderCheckoutModal() {
   </form>`;
 
   ['name', 'phone', 'address'].forEach((f) => $('co-' + f)?.addEventListener('input', (e) => { state.checkoutForm[f] = e.target.value; }));
+  $('co-tg-contact-btn')?.addEventListener('click', () => {
+    tgMiniApp.requestPhoneContact((phone) => {
+      state.checkoutForm.phone = phone;
+      if ($('co-phone')) $('co-phone').value = phone;
+      if ($('pay-wallet-phone') && !$('pay-wallet-phone').value) $('pay-wallet-phone').value = phone;
+      if (state.user) { state.user.phone = phone; saveStored(STORAGE_KEYS.user, state.user); }
+      showToast('Номер из Telegram подставлен');
+    });
+  });
   body.querySelectorAll('[data-pay-method]').forEach((btn) => btn.addEventListener('click', () => { state.paymentMethod = btn.dataset.payMethod; renderCheckoutModal(); }));
   $('promo-input')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -1519,12 +1150,13 @@ function renderCheckoutModal() {
     const cardLast4 = state.paymentMethod === 'card' ? $('pay-card-number').value.replace(/\D/g, '').slice(-4) : '';
     const orderItems = state.cart.map((c) => {
       const p = findProduct(c.productId) || c.customProduct;
-      return { productId: c.productId, title: p ? formatProductDisplayName(p) : c.productId, brand: p ? p.brand : '', size: c.size, color: c.color || '', qty: c.qty, price: p ? p.price : 0 };
+      return { productId: c.productId, title: p ? formatProductDisplayName(p) : c.productId, brand: p ? p.brand : '', size: c.size, color: c.color || '', image: p ? p.image : '', qty: c.qty, price: p ? p.price : 0 };
     });
     const method = PAYMENT_METHODS.find((m) => m.id === state.paymentMethod);
     let orderId = '#DD-' + Math.floor(10000 + Math.random() * 90000);
     let paymentStatus = state.paymentMethod === 'cash' ? 'Оплата при получении' : 'Оплачено успешно';
     let finalTotal = total;
+    let createdAt = new Date().toISOString();
     try {
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Оформление...'; }
       const res = await fetch('/api/orders', {
@@ -1534,6 +1166,8 @@ function renderCheckoutModal() {
           name: customerName,
           phone: customerPhone,
           address: customerAddress,
+          clientId: typeof getClientId === 'function' ? getClientId() : '',
+          telegramUsername: state.user?.telegramUsername || '',
           items: orderItems,
           subtotal,
           discount,
@@ -1548,11 +1182,33 @@ function renderCheckoutModal() {
       if (!res.ok) throw new Error(data.error || 'Не удалось оформить заказ');
       orderId = data.orderId || orderId;
       paymentStatus = data.paymentStatus || paymentStatus;
+      createdAt = data.createdAt || createdAt;
       if (typeof data.total === 'number' && Number.isFinite(data.total)) finalTotal = data.total;
     } catch (err) {
       if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
       return showToast(err.message || 'Ошибка при сохранении заказа');
     }
+    if (!state.user || !state.user.phone || !state.user.name) {
+      state.user = { ...(state.user || {}), name: customerName, phone: customerPhone };
+      saveStored(STORAGE_KEYS.user, state.user);
+      if ($('auth-btn-label')) $('auth-btn-label').textContent = state.user.telegramUsername ? `@${state.user.telegramUsername}` : customerName;
+    }
+    dayzOrders.saveLocalOrder({
+      id: orderId,
+      customerName,
+      customerPhone,
+      deliveryAddress: customerAddress,
+      items: orderItems,
+      subtotal,
+      discount,
+      total: finalTotal,
+      promoCode: state.promoCode || '',
+      paymentMethod: state.paymentMethod,
+      paymentStatus,
+      orderStatus: 'new',
+      createdAt,
+    });
+    tgMiniApp.haptic('notification', 'success');
     state.checkoutSuccess = {
       orderId, name: customerName, phone: customerPhone, address: customerAddress,
       walletPhone, methodTitle: method ? method.title : 'Оплата', paymentStatus, total: finalTotal,
@@ -1681,11 +1337,12 @@ function renderCatalogGrid() {
   const items = getFilteredProducts(true);
   if (countEl) countEl.textContent = !catalogLoaded ? 'Загрузка коллекции...' : `Найдено: ${items.length} ${itemWord(items.length)}`;
   if (!items.length) {
+    const isFavEmpty = state.categoryTab === 'favorites' && !state.query && !state.sizeFilter;
     grid.innerHTML = !catalogLoaded
       ? ''
-      : `<div class="col-span-full flex flex-col items-center justify-center rounded-2xl border border-slate-400/15 bg-[#161a22]/60 px-6 py-14 text-center">
-      <p class="font-display text-base font-extrabold uppercase text-slate-100">По вашему запросу ничего не найдено</p>
-      <p class="mt-1 text-xs text-slate-400 sm:text-sm">Попробуйте изменить категорию, бренд, размер или сбросить поиск.</p>
+      : `<div class="col-span-full flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#171411]/85 px-6 py-14 text-center backdrop-blur-md">
+      <p class="font-display text-base font-extrabold uppercase text-slate-100">${isFavEmpty ? 'В избранном пока пусто' : 'По вашему запросу ничего не найдено'}</p>
+      <p class="mt-1 text-xs text-slate-400 sm:text-sm">${isFavEmpty ? 'Нажмите ♥ на карточке любого товара, чтобы сохранить его на потом.' : 'Попробуйте изменить категорию, бренд, размер или сбросить поиск.'}</p>
       <button id="grid-reset-btn" type="button" class="btn-dynamic mt-4 rounded-full bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Показать все товары</button>
     </div>`;
     return;
@@ -1696,17 +1353,23 @@ function renderCatalogGrid() {
     const eager = idx < 4;
     const safeId = escapeHtml(p.id);
     const outColors = getOutOfStockColors(p);
+    const liked = dayzFavorites.has(p.id);
     return `<article class="flex flex-col justify-between bg-transparent">
-      <button type="button" data-grid-open="${safeId}" class="relative aspect-square w-full overflow-hidden rounded-2xl bg-white/[0.03] text-left">
-        <div class="absolute left-2 top-2 z-10 flex flex-col items-start gap-1">
-          ${renderStatusBadgeHtml(p.availabilityStatus, true)}
-          ${outColors.length ? `<span class="inline-flex items-center rounded-full border border-rose-400/35 bg-rose-950/85 px-2 py-0.5 text-[9px] font-bold text-rose-200 backdrop-blur-sm">Нет: ${escapeHtml(outColors.join(', '))}</span>` : ''}
-          ${p.inStock && pct > 0 ? `<span class="rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">-${pct}%</span>` : ''}
-        </div>
-        <span class="absolute right-2.5 top-2.5 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-slate-200 backdrop-blur-sm">★ ${rating.avg}</span>
-        ${p.images.length > 1 ? `<span aria-label="${p.images.length} фото" class="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-slate-100 backdrop-blur-sm"><svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>${p.images.length}</span>` : ''}
-        <img src="${escapeHtml(p.image)}" data-sneaker-id="${safeId}" alt="${escapeHtml(p.title)}" loading="${eager ? 'eager' : 'lazy'}" fetchpriority="${eager ? 'high' : 'low'}" decoding="async" class="sneaker-cutout-img h-full w-full rounded-2xl object-cover" />
-      </button>
+      <div class="relative aspect-square w-full overflow-hidden rounded-2xl bg-white/[0.03]">
+        <button type="button" data-grid-open="${safeId}" class="block h-full w-full text-left">
+          <div class="absolute left-2 top-2 z-10 flex flex-col items-start gap-1">
+            ${renderStatusBadgeHtml(p.availabilityStatus, true)}
+            ${outColors.length ? `<span class="inline-flex items-center rounded-full border border-rose-400/35 bg-rose-950/85 px-2 py-0.5 text-[9px] font-bold text-rose-200 backdrop-blur-sm">Нет: ${escapeHtml(outColors.join(', '))}</span>` : ''}
+            ${p.inStock && pct > 0 ? `<span class="rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">-${pct}%</span>` : ''}
+          </div>
+          <span class="absolute right-2.5 top-2.5 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-slate-200 backdrop-blur-sm">★ ${rating.avg}</span>
+          ${p.images.length > 1 ? `<span aria-label="${p.images.length} фото" class="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-slate-100 backdrop-blur-sm"><svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>${p.images.length}</span>` : ''}
+          <img src="${escapeHtml(p.image)}" data-sneaker-id="${safeId}" alt="${escapeHtml(p.title)}" loading="${eager ? 'eager' : 'lazy'}" fetchpriority="${eager ? 'high' : 'low'}" decoding="async" class="sneaker-cutout-img h-full w-full rounded-2xl object-cover" />
+        </button>
+        <button type="button" data-fav-id="${safeId}" aria-label="В избранное" aria-pressed="${liked}" class="absolute bottom-2 left-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-slate-100 backdrop-blur-sm transition-transform active:scale-90 hover:scale-105">
+          <svg class="h-4 w-4 ${liked ? 'text-rose-500' : ''}" viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+        </button>
+      </div>
       <div class="flex flex-1 flex-col justify-between gap-2 pt-2.5 sm:gap-3 sm:pt-3">
         <div class="min-w-0">
           <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${escapeHtml(top)}</p>
@@ -1759,7 +1422,10 @@ function setViewMode(mode) {
     gridBtn.className = `relative z-10 h-7 rounded-full px-3 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 sm:h-8 sm:px-3.5 ${isGrid ? 'text-primary-foreground' : 'text-slate-300 hover:text-white'}`;
   }
   if (isGrid) renderCatalogGrid();
-  else spinShutterApi?.wake();
+  else {
+    spinShutterApi?.wake();
+    initTransparentCutouts();
+  }
 }
 
 // Поиск по каталогу, сброс фильтров и привязка событий шапки, меню и модальных окон
@@ -2444,287 +2110,160 @@ function initOfflineOverlay() {
   sync();
 }
 
-// Авторизация, регистрация, подтверждение номера по 4-значному коду и профиль пользователя
+// Личный кабинет покупателя: профиль (имя + телефон без демо-кода) и вкладка «Мои заказы»
 function initAuthModal() {
   const modal = $('auth-modal'), openBtn = $('open-auth-btn'), closeBtn = $('close-auth-btn');
-  const brandHead = $('auth-brand-head'), form = $('auth-form'), profileView = $('auth-profile-view'), switchWrap = $('auth-switch-wrap');
-  const otpView = $('auth-otp-view'), otpPhoneEl = $('auth-otp-phone'), demoCodeEl = $('auth-demo-code'), otpError = $('auth-otp-error'), otpBack = $('auth-otp-back');
-  const socialView = $('auth-social-view'), socialIconEl = $('auth-social-icon'), socialTitleEl = $('auth-social-title'), socialEmailInput = $('auth-social-email'), socialPassInput = $('auth-social-password'), socialBack = $('auth-social-back');
-  const otpDigits = Array.from(document.querySelectorAll('.auth-otp-digit'));
-  const phoneInput = $('auth-phone'), emailInput = $('auth-email'), passInput = $('auth-password');
-  const submitBtn = $('auth-submit-btn'), switchBtn = $('auth-switch-btn'), switchText = $('auth-switch-text');
-  const methodPhoneBtn = $('auth-method-phone'), methodEmailBtn = $('auth-method-email');
-  const btnLabel = $('auth-btn-label'), googleBtn = $('auth-google-btn'), appleBtn = $('auth-apple-btn'), logoutBtn = $('auth-logout-btn');
-  const headerLogo = document.querySelector('#site-header img'), authLogo = $('auth-brand-logo');
-  if (headerLogo && authLogo) authLogo.src = headerLogo.src;
-  if (!modal || !openBtn || !form) return;
+  const form = $('auth-form'), nameInput = $('auth-name'), phoneInput = $('auth-phone');
+  const tgContactBtn = $('auth-tg-contact-btn'), logoutBtn = $('auth-logout-btn');
+  const btnLabel = $('auth-btn-label'), subtitleEl = $('auth-modal-subtitle');
+  const tabProfile = $('account-tab-profile'), tabOrders = $('account-tab-orders');
+  const panelProfile = $('account-panel-profile'), panelOrders = $('account-panel-orders');
+  const ordersListEl = $('profile-orders-list');
 
-  let isRegister = true, authMethod = 'phone', pendingAuth = null, activeSocialProvider = null, otpCode = '';
-  let cachedOAuthProviders = null;
-  const getSupabaseAuthCfg = () => {
-    const cfg = window.DAYZ_SUPABASE;
-    const baseUrl = cfg?.url?.trim().replace(/\/$/, '');
-    const anonKey = cfg?.anonKey?.trim();
-    return baseUrl && anonKey ? { baseUrl, anonKey } : null;
-  };
-  const fetchOAuthProviders = async () => {
-    if (cachedOAuthProviders) return cachedOAuthProviders;
-    const cfg = getSupabaseAuthCfg();
-    if (!cfg) return {};
-    try {
-      const res = await fetch(`${cfg.baseUrl}/auth/v1/settings`, { headers: { apikey: cfg.anonKey } });
-      if (!res.ok) return {};
-      const data = await res.json();
-      cachedOAuthProviders = data?.external || {};
-      return cachedOAuthProviders;
-    } catch { return {}; }
-  };
-  const maskPhone = (raw) => {
-    const clean = raw.trim();
-    if (clean.length <= 6) return clean;
-    const head = clean.slice(0, Math.min(7, clean.length - 4)).trimEnd();
-    const tail = clean.slice(-4).trimStart();
-    return `${head} ••• ${tail}`;
-  };
+  if (!modal) return;
+  let activeTab = 'profile';
+
   const syncHeader = () => {
-    const tgLabel = state.user?.telegramUsername ? `@${state.user.telegramUsername}` : (state.user?.name || '');
-    const name = typeof state.user?.email === 'string' && state.user.email ? state.user.email.split('@')[0] : '';
-    const phoneShort = typeof state.user?.phone === 'string' && state.user.phone ? state.user.phone.slice(-4) : '';
+    const tgLabel = state.user?.telegramUsername ? `@${state.user.telegramUsername}` : '';
+    const name = state.user?.name || (state.user?.email ? state.user.email.split('@')[0] : '');
+    const phoneShort = state.user?.phone ? state.user.phone.slice(-4) : '';
     if (btnLabel) btnLabel.textContent = state.user ? (tgLabel || name || (phoneShort ? `••• ${phoneShort}` : 'Профиль')) : 'Войти';
+    if (subtitleEl) {
+      subtitleEl.textContent = state.user
+        ? ([name, tgLabel, state.user.phone].filter(Boolean).join(' • ') || 'Профиль сохранён')
+        : 'Данные для быстрых заказов';
+    }
+    logoutBtn?.classList.toggle('hidden', !state.user || state.user.provider === 'telegram');
   };
-  const clearOtp = () => {
-    otpDigits.forEach((el) => { el.value = ''; });
-    otpError?.classList.add('hidden');
-  };
-  const syncMethodUI = () => {
-    const isPhone = authMethod === 'phone';
-    if (methodPhoneBtn) {
-      methodPhoneBtn.setAttribute('aria-selected', String(isPhone));
-      methodPhoneBtn.className = `rounded-xl py-2 text-xs font-semibold transition-colors ${isPhone ? 'bg-[#2f2f35] text-white' : 'text-slate-400 hover:text-white'}`;
+
+  const setAccountTab = async (tab) => {
+    activeTab = tab === 'orders' ? 'orders' : 'profile';
+    const isProfile = activeTab === 'profile';
+    if (tabProfile) {
+      tabProfile.setAttribute('aria-selected', String(isProfile));
+      tabProfile.className = `rounded-xl py-2 text-xs font-bold transition-colors ${isProfile ? 'bg-[#2f2f35] text-white' : 'text-slate-400 hover:text-white'}`;
     }
-    if (methodEmailBtn) {
-      methodEmailBtn.setAttribute('aria-selected', String(!isPhone));
-      methodEmailBtn.className = `rounded-xl py-2 text-xs font-semibold transition-colors ${!isPhone ? 'bg-[#2f2f35] text-white' : 'text-slate-400 hover:text-white'}`;
+    if (tabOrders) {
+      tabOrders.setAttribute('aria-selected', String(!isProfile));
+      tabOrders.className = `inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-colors ${!isProfile ? 'bg-[#2f2f35] text-white' : 'text-slate-400 hover:text-white'}`;
     }
-    if (emailInput) {
-      emailInput.classList.toggle('hidden', isPhone);
-      emailInput.required = !isPhone;
-    }
-    if (passInput) {
-      passInput.classList.toggle('hidden', isPhone);
-      passInput.required = !isPhone;
-      passInput.autocomplete = isRegister ? 'new-password' : 'current-password';
-    }
-    if (phoneInput) phoneInput.required = true;
-    if (submitBtn) {
-      submitBtn.textContent = isPhone ? 'Получить код' : (isRegister ? 'Зарегистрироваться' : 'Войти');
+    panelProfile?.classList.toggle('hidden', !isProfile);
+    panelOrders?.classList.toggle('hidden', isProfile);
+
+    if (!isProfile && ordersListEl) {
+      const cached = dayzOrders.loadLocal();
+      ordersListEl.innerHTML = cached.length
+        ? dayzOrders.renderOrdersHtml(cached)
+        : '<p class="py-6 text-center text-xs text-slate-400">Загрузка заказов...</p>';
+      const clientId = typeof getClientId === 'function' ? getClientId() : '';
+      const merged = await dayzOrders.fetchMergedOrders(clientId);
+      ordersListEl.innerHTML = dayzOrders.renderOrdersHtml(merged);
     }
   };
-  const renderMode = () => {
-    otpView?.classList.add('hidden');
-    socialView?.classList.add('hidden');
-    if (state.user) {
-      brandHead?.classList.remove('hidden');
-      form.classList.add('hidden');
-      switchWrap?.classList.add('hidden');
-      profileView?.classList.remove('hidden');
-      if ($('auth-profile-email')) $('auth-profile-email').textContent = state.user.email || 'Не указан';
-      if ($('auth-profile-phone')) $('auth-profile-phone').textContent = state.user.phone || 'Не указан';
-      return;
-    }
-    brandHead?.classList.remove('hidden');
-    form.classList.remove('hidden');
-    switchWrap?.classList.remove('hidden');
-    profileView?.classList.add('hidden');
-    syncMethodUI();
-    if (switchText) switchText.textContent = isRegister ? 'Уже есть аккаунт?' : 'Нет аккаунта?';
-    if (switchBtn) switchBtn.textContent = isRegister ? 'Войти' : 'Зарегистрироваться';
-  };
-  const showOtpStep = (email, phone) => {
-    pendingAuth = { email, phone };
-    otpCode = String(Math.floor(1000 + Math.random() * 9000));
-    if (otpPhoneEl) otpPhoneEl.textContent = maskPhone(phone);
-    if (demoCodeEl) demoCodeEl.textContent = otpCode;
-    clearOtp();
-    brandHead?.classList.add('hidden');
-    form.classList.add('hidden');
-    switchWrap?.classList.add('hidden');
-    otpView?.classList.remove('hidden');
-    otpDigits[0]?.focus();
-  };
-  const finishAuth = () => {
-    if (!pendingAuth) return;
-    const goCheckout = openCheckoutAfterAuth;
-    openCheckoutAfterAuth = false;
-    state.user = pendingAuth;
-    saveStored(STORAGE_KEYS.user, state.user);
-    if (pendingAuth.phone && !state.checkoutForm.phone) state.checkoutForm.phone = pendingAuth.phone;
-    pendingAuth = null;
+
+  const openModal = (initialTab = 'profile') => {
+    if (nameInput) nameInput.value = state.user?.name || state.checkoutForm.name || '';
+    if (phoneInput) phoneInput.value = state.user?.phone || state.checkoutForm.phone || '';
+    tgContactBtn?.classList.toggle('hidden', !tgMiniApp.canRequestContact());
+    dayzFavorites.syncBadges();
+    dayzOrders.syncOrderBadges();
     syncHeader();
-    form.reset();
-    closeModal();
-    showToast(isRegister ? 'Регистрация прошла успешно!' : 'Вы вошли в аккаунт');
-    if (goCheckout && state.cart.length) openCheckoutModal();
-  };
-  const checkOtp = () => {
-    const entered = otpDigits.map((el) => el.value).join('');
-    if (entered.length < 4) return;
-    if (entered === otpCode) {
-      finishAuth();
-    } else {
-      otpError?.classList.remove('hidden');
-      otpDigits.forEach((el) => { el.value = ''; });
-      otpDigits[0]?.focus();
-    }
-  };
-  const openModal = (preferRegister = null) => {
-    pendingAuth = null;
-    if (preferRegister !== null) isRegister = Boolean(preferRegister);
-    renderMode();
+    setAccountTab(initialTab === 'orders' ? 'orders' : 'profile');
     setModalOpen('auth-modal', true);
   };
-  const closeModal = () => {
-    pendingAuth = null;
-    openCheckoutAfterAuth = false;
-    setModalOpen('auth-modal', false);
-  };
+
+  const closeModal = () => setModalOpen('auth-modal', false);
   openAuthModal = openModal;
   closeAuthModal = closeModal;
 
-  openBtn.addEventListener('click', () => openModal());
+  openBtn?.addEventListener('click', () => openModal('profile'));
+  $('open-orders-btn')?.addEventListener('click', () => openModal('orders'));
+  $('open-favorites-btn')?.addEventListener('click', () => {
+    state.categoryTab = 'favorites';
+    syncCategoryTabs();
+    renderBrandFilters();
+    syncSizeFilterOptions();
+    if (typeof switchPageTab === 'function') switchPageTab('catalog', 'spin-shutter');
+    spinShutterApi?.refresh();
+    if (state.viewMode === 'grid') renderCatalogGrid();
+  });
+  $('profile-go-favorites-btn')?.addEventListener('click', () => {
+    closeModal();
+    $('open-favorites-btn')?.click();
+  });
+  $('profile-go-chat-btn')?.addEventListener('click', () => {
+    closeModal();
+    if (typeof openChatModal === 'function') openChatModal();
+  });
+
   closeBtn?.addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-  switchBtn?.addEventListener('click', () => { isRegister = !isRegister; renderMode(); });
-  methodPhoneBtn?.addEventListener('click', () => { authMethod = 'phone'; syncMethodUI(); phoneInput?.focus(); });
-  methodEmailBtn?.addEventListener('click', () => { authMethod = 'email'; syncMethodUI(); emailInput?.focus(); });
-  otpBack?.addEventListener('click', () => { pendingAuth = null; renderMode(); phoneInput?.focus(); });
+  tabProfile?.addEventListener('click', () => setAccountTab('profile'));
+  tabOrders?.addEventListener('click', () => setAccountTab('orders'));
 
-  otpDigits.forEach((input, idx) => {
-    input.addEventListener('input', (e) => {
-      const val = e.target.value.replace(/\D/g, '');
-      e.target.value = val.slice(-1);
-      otpError?.classList.add('hidden');
-      if (e.target.value && idx < otpDigits.length - 1) otpDigits[idx + 1].focus();
-      checkOtp();
-    });
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Backspace' && !e.target.value && idx > 0) otpDigits[idx - 1].focus();
-    });
-    input.addEventListener('paste', (e) => {
-      const digits = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 4);
-      if (!digits) return;
-      e.preventDefault();
-      otpDigits.forEach((el, i) => { el.value = digits[i] || ''; });
-      otpDigits[Math.min(digits.length, 3)].focus();
-      checkOtp();
+  tgContactBtn?.addEventListener('click', () => {
+    tgMiniApp.requestPhoneContact((phone) => {
+      if (phoneInput) phoneInput.value = phone;
+      state.user = { ...(state.user || {}), phone };
+      saveStored(STORAGE_KEYS.user, state.user);
+      state.checkoutForm.phone = phone;
+      syncHeader();
+      showToast('Номер из Telegram сохранён');
     });
   });
 
-  form.addEventListener('submit', (e) => {
+  form?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const phone = phoneInput.value.trim();
-    const email = authMethod === 'email' ? emailInput.value.trim() : '';
-    if (!phone || phone.replace(/\D/g, '').length < 7) return showToast('Введите корректный номер телефона');
-    if (authMethod === 'email' && !email) return;
-    showOtpStep(email, phone);
-  });
-
-  const openSocialStep = (provider) => {
-    activeSocialProvider = provider;
-    const isApple = provider === 'apple';
-    if (socialTitleEl) socialTitleEl.textContent = isApple ? 'Вход через Apple' : 'Вход через Google';
-    if (socialEmailInput) {
-      socialEmailInput.value = '';
-      socialEmailInput.placeholder = isApple ? 'example@icloud.com' : 'example@gmail.com';
-    }
-    if (socialPassInput) socialPassInput.value = '';
-    if (socialIconEl) {
-      socialIconEl.innerHTML = isApple
-        ? '<svg class="h-4 w-4 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg>'
-        : '<svg class="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.5 3.6-5.4 3.6-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/><path fill="#34A853" d="M3.3 7.5l3.2 2.4C7.4 7.7 9.5 6.2 12 6.2c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 8.2 2.2 4.9 4.4 3.3 7.5z"/><path fill="#FBBC05" d="M12 21.8c2.6 0 4.8-.9 6.4-2.3l-3-2.5c-.8.6-1.9 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1l-3.2 2.5c1.6 3.2 4.9 5.4 8.8 5.4z"/><path fill="#4285F4" d="M21.4 12.2c0-.6-.1-1.1-.2-1.6H12v3.9h5.4c-.3 1.3-1 2.4-2 3.1l3 2.5c1.8-1.7 3-4.2 3-7.9z"/></svg>';
-    }
-    form.classList.add('hidden');
-    switchWrap?.classList.add('hidden');
-    otpView?.classList.add('hidden');
-    socialView?.classList.remove('hidden');
-    socialEmailInput?.focus();
-  };
-
-  const startSocialAuth = async (provider) => {
-    const cfg = getSupabaseAuthCfg();
-    const providers = await fetchOAuthProviders();
-    if (cfg && providers[provider]) {
-      try {
-        if (openCheckoutAfterAuth) sessionStorage.setItem('dayz_drop_checkout_after_auth', '1');
-      } catch {}
-      const redirectTo = `${window.location.origin}${window.location.pathname}`;
-      window.location.href = `${cfg.baseUrl}/auth/v1/authorize?provider=${encodeURIComponent(provider)}&redirect_to=${encodeURIComponent(redirectTo)}`;
-      return;
-    }
-    openSocialStep(provider);
-  };
-
-  socialBack?.addEventListener('click', () => { activeSocialProvider = null; renderMode(); });
-  socialView?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const email = socialEmailInput?.value.trim() || '';
-    const password = socialPassInput?.value || '';
-    if (!email || !email.includes('@')) return showToast('Введите корректный Email');
-    if (password.length < 6) return showToast('Пароль должен содержать минимум 6 символов');
-    const provider = activeSocialProvider || 'google';
-    const label = provider === 'apple' ? 'Apple' : 'Google';
-    const goCheckout = openCheckoutAfterAuth;
-    openCheckoutAfterAuth = false;
-    state.user = { email, phone: phoneInput?.value.trim() || '', provider };
+    const name = nameInput?.value.trim() || '';
+    const phone = phoneInput?.value.trim() || '';
+    if (!name) return showToast('Укажите ваше имя');
+    if (phone.replace(/\D/g, '').length < 7) return showToast('Введите корректный номер телефона');
+    state.user = { ...(state.user || {}), name, phone };
     saveStored(STORAGE_KEYS.user, state.user);
+    state.checkoutForm.name = name;
+    state.checkoutForm.phone = phone;
     syncHeader();
-    socialView.reset();
-    closeModal();
-    showToast(`Вход через ${label} выполнен`);
-    if (goCheckout && state.cart.length) openCheckoutModal();
+    showToast('Профиль сохранён');
+    if (openCheckoutAfterAuth && state.cart.length) {
+      openCheckoutAfterAuth = false;
+      closeModal();
+      openCheckoutModal();
+    }
   });
-
-  appleBtn?.addEventListener('click', () => startSocialAuth('apple'));
-  googleBtn?.addEventListener('click', () => startSocialAuth('google'));
-
-  // Обработка возврата после реального OAuth входа (Google / Apple через Supabase Auth)
-  (async () => {
-    const hash = window.location.hash || '';
-    if (!hash.includes('access_token=')) return;
-    const params = new URLSearchParams(hash.replace(/^#/, ''));
-    const token = params.get('access_token');
-    const cfg = getSupabaseAuthCfg();
-    if (!token || !cfg) return;
-    try {
-      const res = await fetch(`${cfg.baseUrl}/auth/v1/user`, {
-        headers: { apikey: cfg.anonKey, Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) return;
-      const u = await res.json();
-      if (u?.email || u?.phone) {
-        state.user = { email: u.email || '', phone: u.phone || '', provider: u.app_metadata?.provider || 'oauth' };
-        saveStored(STORAGE_KEYS.user, state.user);
-        syncHeader();
-        showToast('Вход выполнен');
-        history.replaceState(null, '', window.location.pathname + window.location.search);
-        const goCheckout = sessionStorage.getItem('dayz_drop_checkout_after_auth') === '1';
-        sessionStorage.removeItem('dayz_drop_checkout_after_auth');
-        if (goCheckout && state.cart.length) openCheckoutModal();
-      }
-    } catch { /* ignore oauth callback errors */ }
-  })();
 
   logoutBtn?.addEventListener('click', () => {
     state.user = null;
     try { localStorage.removeItem(STORAGE_KEYS.user); } catch {}
+    if (nameInput) nameInput.value = '';
+    if (phoneInput) phoneInput.value = '';
     syncHeader();
-    isRegister = true;
-    renderMode();
-    showToast('Вы вышли из аккаунта');
+    showToast('Данные профиля очищены');
+  });
+
+  ordersListEl?.addEventListener('click', (e) => {
+    const askBtn = e.target.closest('[data-ask-order]');
+    if (!askBtn) return;
+    const orderId = askBtn.dataset.askOrder;
+    closeModal();
+    if (typeof openChatModal === 'function') {
+      openChatModal('Вопрос по заказу', `Здравствуйте! Подскажите статус заказа ${orderId}`);
+    }
   });
 
   syncHeader();
+  dayzFavorites.syncBadges();
+  dayzOrders.syncOrderBadges();
 }
+
+// Глобальный клик по кнопкам «Избранное» (♥) на карточках и в модалке
+document.addEventListener('click', (e) => {
+  const favBtn = e.target.closest('[data-fav-id]');
+  if (!favBtn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const added = dayzFavorites.toggle(favBtn.dataset.favId);
+  showToast(added ? 'Добавлено в избранное ♥' : 'Убрано из избранного');
+});
 
 const CATALOG_CACHE_KEY = 'dayz_drop_catalog_cache_v1';
 const STORAGE_MAP_CACHE_KEY = 'dayz_drop_storage_map_v1';
@@ -2845,6 +2384,12 @@ function applyProductsCatalog(nextProducts) {
   syncSizeFilterOptions();
   spinShutterApi?.refresh();
   if (state.viewMode === 'grid') renderCatalogGrid();
+  dayzFavorites.syncBadges();
+
+  const deepLinkProdId = tgMiniApp.consumeStartProductId();
+  if (deepLinkProdId && PRODUCT_MAP.has(deepLinkProdId)) {
+    setTimeout(() => openProductModal(deepLinkProdId), 120);
+  }
 }
 
 let catalogLoaded = false;
@@ -2907,7 +2452,7 @@ async function loadProductsFromSupabase() {
     if (!siteSkeletonDismissed) {
       await preloadProductImages(fresh.slice(0, 4).map((p) => p.image), 1500);
     }
-    initTransparentCutouts();
+    if (state.viewMode === 'orbit') initTransparentCutouts();
   } catch { /* Офлайн или ошибка сети */ }
   finally {
     catalogLoaded = true;
@@ -2951,1100 +2496,3 @@ document.addEventListener('error', (e) => {
   });
 }, true);
 
-// ============================================================================
-// DAYZDROP: Лайтбокс фото, Отзывы из Supabase, Поиск по фото (FIND) и Встроенный Чат
-// ============================================================================
-
-const CLIENT_ID_KEY = 'dayz_drop_client_id_v1';
-function getClientId() {
-  const tgUid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
-  if (tgUid) return `tg_${tgUid}`;
-  try {
-    let id = localStorage.getItem(CLIENT_ID_KEY);
-    if (!id || id.length < 12) {
-      id = (window.crypto && crypto.randomUUID)
-        ? crypto.randomUUID()
-        : ('dz-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
-      localStorage.setItem(CLIENT_ID_KEY, id);
-    }
-    return id;
-  } catch {
-    return 'dz-session-' + Math.random().toString(36).slice(2, 12);
-  }
-}
-
-function getSupabaseRestCfg() {
-  const cfg = window.DAYZ_SUPABASE;
-  const baseUrl = cfg?.url?.trim().replace(/\/$/, '');
-  const anonKey = cfg?.anonKey?.trim();
-  return baseUrl && anonKey ? { baseUrl, anonKey } : null;
-}
-
-function sbClientHeaders(extra = {}) {
-  const cfg = getSupabaseRestCfg();
-  const h = {
-    apikey: cfg?.anonKey || '',
-    'x-client-id': getClientId(),
-    ...extra,
-  };
-  if (cfg?.anonKey?.startsWith('eyJ')) h.Authorization = `Bearer ${cfg.anonKey}`;
-  return h;
-}
-
-const MAX_CLIENT_UPLOAD_BYTES = 10 * 1024 * 1024;
-function validateImageFile(file) {
-  if (!file) return 'Файл не выбран';
-  if (!file.type || !file.type.startsWith('image/')) return 'Пожалуйста, выберите изображение (JPG, PNG, WEBP)';
-  if (file.size > MAX_CLIENT_UPLOAD_BYTES) return 'Размер фото не должен превышать 10 МБ';
-  return '';
-}
-
-async function uploadClientPhotoToSupabase(file, folder = 'find') {
-  const cfg = getSupabaseRestCfg();
-  if (!cfg) throw new Error('Supabase не настроен');
-  const validationErr = validateImageFile(file);
-  if (validationErr) throw new Error(validationErr);
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const res = await fetch(`${cfg.baseUrl}/storage/v1/object/dayz-uploads/${path}`, {
-    method: 'POST',
-    headers: sbClientHeaders({ 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }),
-    body: file,
-  });
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error('Ошибка загрузки фото: ' + (errText || res.status));
-  }
-  return `${cfg.baseUrl}/storage/v1/object/public/dayz-uploads/${path}`;
-}
-
-// Лайтбокс для просмотра фото отзывов и чата
-function openPhotoLightbox(src) {
-  const box = $('photo-lightbox'), img = $('photo-lightbox-img');
-  if (!box || !img || !src) return;
-  img.src = src;
-  setModalOpen('photo-lightbox', true);
-}
-function closePhotoLightbox() {
-  const box = $('photo-lightbox'), img = $('photo-lightbox-img');
-  if (img) img.removeAttribute('src');
-  if (box) setModalOpen('photo-lightbox', false);
-}
-$('close-lightbox-btn')?.addEventListener('click', closePhotoLightbox);
-$('photo-lightbox')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closePhotoLightbox(); });
-document.addEventListener('click', (e) => {
-  const lb = e.target.closest('[data-lightbox-src]');
-  if (lb) openPhotoLightbox(lb.dataset.lightboxSrc);
-});
-
-// Загрузка реальных отзывов из Supabase (добавленных через админ-панель)
-async function loadReviewsFromSupabase() {
-  const cfg = getSupabaseRestCfg();
-  if (!cfg) return;
-  try {
-    const res = await fetch(`${cfg.baseUrl}/rest/v1/reviews?select=*&order=created_at.desc`, {
-      headers: sbClientHeaders(),
-    });
-    if (!res.ok) return;
-    const rows = await res.json();
-    if (!Array.isArray(rows) || !rows.length) return;
-    const mapped = rows.map((r) => ({
-      id: r.id,
-      author: r.author || 'Клиент DAYZDROP',
-      city: r.city || '',
-      rating: Number(r.rating) || 5,
-      date: r.review_date || (r.created_at ? new Date(r.created_at).toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
-      text: r.text || '',
-      photoUrl: r.photo_url || '',
-    }));
-    const localOnly = state.storeReviews.filter((r) => r && r.isLocal);
-    state.storeReviews = [...localOnly, ...mapped];
-    renderStoreReviews();
-  } catch { /* fallback to defaults */ }
-}
-
-// Форматирование времени сообщения
-function fmtChatTime(iso) {
-  if (!iso) return '';
-  try {
-    return new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  } catch { return ''; }
-}
-
-// Отрисовка карточки найденного варианта (оффера) от менеджера
-function renderOfferCardHtml(offer, requestCode = '') {
-  if (!offer || typeof offer !== 'object') return '';
-  const statusVal = offer.status === 'in_stock' ? 'in_stock' : 'preorder';
-  const statusText = statusVal === 'in_stock' ? '🟢 В наличии' : '🟡 Под заказ';
-  const sizesArr = Array.isArray(offer.sizes)
-    ? offer.sizes
-    : String(offer.sizes || '').split(/[/,]+/).map((s) => s.trim()).filter(Boolean);
-  const sizesDisplay = sizesArr.length ? sizesArr.join(' / ') : 'Уточнить';
-  const offerEncoded = escapeHtml(JSON.stringify({ ...offer, requestCode }));
-  return `<div class="mt-2 overflow-hidden rounded-2xl border border-white/15 bg-[#11141c] text-left shadow-xl">
-    ${offer.image_url ? `<button type="button" data-lightbox-src="${escapeHtml(offer.image_url)}" class="block w-full bg-black/40"><img src="${escapeHtml(offer.image_url)}" alt="${escapeHtml(offer.title || 'Товар')}" class="max-h-56 w-full object-cover" /></button>` : ''}
-    <div class="space-y-1.5 p-3.5 text-xs">
-      ${requestCode ? `<p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Найден вариант • #${escapeHtml(requestCode)}</p>` : ''}
-      <p class="text-sm font-black text-white">${escapeHtml(offer.title || 'Товар')}</p>
-      <div class="space-y-1 text-slate-300">
-        ${offer.brand ? `<div><span class="text-slate-500">Бренд:</span> <span class="font-semibold text-slate-100">${escapeHtml(offer.brand)}</span></div>` : ''}
-        <div><span class="text-slate-500">Цена:</span> <span class="font-black text-white">${formatPrice(Number(offer.price) || 0)}</span></div>
-        <div><span class="text-slate-500">Статус:</span> <span class="font-bold ${statusVal === 'in_stock' ? 'text-emerald-300' : 'text-amber-300'}">${statusText}</span></div>
-        <div><span class="text-slate-500">Размеры:</span> <span class="font-semibold text-slate-100">${escapeHtml(sizesDisplay)}</span></div>
-        ${offer.color ? `<div><span class="text-slate-500">Цвет:</span> <span class="font-semibold text-slate-100">${escapeHtml(offer.color)}</span></div>` : ''}
-      </div>
-      <div class="mt-3 flex flex-col gap-1.5 pt-1 sm:flex-row">
-        <button type="button" data-offer-order="${offerEncoded}" class="btn-dynamic btn-shine flex-1 rounded-xl bg-primary px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground hover:bg-primary-hover">ЗАКАЗАТЬ</button>
-        <button type="button" data-offer-alt="${escapeHtml(requestCode)}" class="btn-dynamic flex-1 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-200 hover:bg-white/[0.14]">НАЙТИ ДРУГОЙ ВАРИАНТ</button>
-      </div>
-    </div>
-  </div>`;
-}
-
-// Обработка кнопок [ЗАКАЗАТЬ] и [НАЙТИ ДРУГОЙ ВАРИАНТ] из чата и из "Мои запросы"
-document.addEventListener('click', async (e) => {
-  const orderBtn = e.target.closest('[data-offer-order]');
-  if (orderBtn) {
-    try {
-      const offer = JSON.parse(orderBtn.dataset.offerOrder);
-      const sizesArr = Array.isArray(offer.sizes)
-        ? offer.sizes
-        : String(offer.sizes || '').split(/[/,]+/).map((s) => s.trim()).filter(Boolean);
-      const pickedSize = sizesArr[0] || 'One Size';
-      const syntheticId = 'find-' + (offer.requestCode || Date.now());
-      const syntheticProduct = {
-        id: syntheticId,
-        category: 'accessories',
-        brand: offer.brand || 'DAYZDROP FIND',
-        title: offer.title || 'Найденный товар',
-        colorway: offer.color || '',
-        price: Number(offer.price) || 0,
-        oldPrice: null,
-        sizes: sizesArr.length ? sizesArr : ['One Size'],
-        images: offer.image_url ? [offer.image_url] : [],
-        image: offer.image_url || '',
-        material: '',
-        season: '',
-        description: offer.requestCode ? `Запрос #${offer.requestCode}` : '',
-        availabilityStatus: offer.status === 'in_stock' ? 'in_stock' : 'preorder',
-        inStock: true,
-        createdAt: Date.now(),
-      };
-      PRODUCT_MAP.set(syntheticId, syntheticProduct);
-      const existing = state.cart.find((c) => c.productId === syntheticId);
-      if (existing) existing.customProduct = syntheticProduct;
-      else state.cart.push({ productId: syntheticId, size: pickedSize, qty: 1, customProduct: syntheticProduct });
-      saveStored(STORAGE_KEYS.cart, state.cart);
-      renderCartBadge();
-      closeFindModal();
-      closeChatModal();
-      openCheckoutModal();
-      if (offer.requestCode) {
-        sendChatSystemOrClientMsg(`Хочу заказать найденный вариант по запросу #${offer.requestCode}: ${offer.title || ''} (${formatPrice(Number(offer.price) || 0)})`, 'Поиск по фото').catch(() => {});
-        updateFindRequestStatus(offer.requestCode, 'ordered').catch(() => {});
-      }
-    } catch {
-      showToast('Не удалось открыть оформление заказа');
-    }
-    return;
-  }
-
-  const altBtn = e.target.closest('[data-offer-alt]');
-  if (altBtn) {
-    const code = altBtn.dataset.offerAlt || '';
-    altBtn.disabled = true;
-    try {
-      await updateFindRequestStatus(code, 'searching');
-      await sendChatSystemOrClientMsg(
-        code ? `По запросу #${code} прошу найти другой вариант 🙏` : 'Прошу найти другой вариант 🙏',
-        'Поиск по фото',
-      );
-      showToast('Запрос на другой вариант отправлен менеджеру!');
-      openChatModal('Поиск по фото');
-    } catch (err) {
-      altBtn.disabled = false;
-      showToast(err.message || 'Не удалось отправить запрос');
-    }
-  }
-});
-
-async function updateFindRequestStatus(requestCode, status) {
-  const cfg = getSupabaseRestCfg();
-  if (!cfg || !requestCode) return;
-  try {
-    await fetch(`${cfg.baseUrl}/rest/v1/find_requests?request_code=eq.${encodeURIComponent(requestCode)}`, {
-      method: 'PATCH',
-      headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ status, updated_at: new Date().toISOString() }),
-    });
-  } catch { /* ignore */ }
-}
-
-// ---------- ЧАТ ВНУТРИ MINI APP ----------
-let chatThread = null;
-let chatMessages = [];
-let chatLastRenderedSig = null;
-let chatActiveTopic = 'Общий вопрос';
-let chatPollTimer = null;
-let chatPendingFile = null;
-let chatPendingPreviewUrl = '';
-
-async function ensureChatThread(topic = null, nameOverride = '', contactOverride = '', createIfMissing = true) {
-  const cfg = getSupabaseRestCfg();
-  if (!cfg) return null;
-  const clientId = getClientId();
-  if (chatThread && chatThread.id) {
-    if (topic && topic !== chatThread.topic) {
-      await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?id=eq.${encodeURIComponent(chatThread.id)}`, {
-        method: 'PATCH',
-        headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ topic }),
-      }).catch(() => {});
-      chatThread.topic = topic;
-    }
-    return chatThread;
-  }
-  const res = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?client_id=eq.${encodeURIComponent(clientId)}&select=*`, {
-    headers: sbClientHeaders(),
-  });
-  if (res.ok) {
-    const rows = await res.json();
-    if (Array.isArray(rows) && rows.length) {
-      chatThread = rows[0];
-      return chatThread;
-    }
-  }
-  if (!createIfMissing) return null;
-  const clientName = nameOverride || state.user?.email?.split('@')[0] || state.user?.phone || 'Клиент';
-  const clientContact = contactOverride || state.user?.phone || state.user?.email || '';
-  const createRes = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads`, {
-    method: 'POST',
-    headers: sbClientHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
-    body: JSON.stringify({
-      client_id: clientId,
-      client_name: clientName,
-      client_contact: clientContact,
-      topic: topic || chatActiveTopic || 'Общий вопрос',
-      last_message: '',
-      last_message_at: new Date().toISOString(),
-    }),
-  });
-  if (createRes.ok) {
-    const created = await createRes.json();
-    if (Array.isArray(created) && created[0]) {
-      chatThread = created[0];
-      return chatThread;
-    }
-  } else if (createRes.status === 409) {
-    const retryRes = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?client_id=eq.${encodeURIComponent(clientId)}&select=*`, {
-      headers: sbClientHeaders(),
-    });
-    if (retryRes.ok) {
-      const rows = await retryRes.json();
-      if (Array.isArray(rows) && rows[0]) {
-        chatThread = rows[0];
-        return chatThread;
-      }
-    }
-  }
-  return null;
-}
-
-async function sendChatSystemOrClientMsg(bodyText, topic = null, imageUrl = '', messageType = 'text', payload = null) {
-  const cfg = getSupabaseRestCfg();
-  if (!cfg) throw new Error('Supabase не настроен');
-  const thread = await ensureChatThread(topic, '', '', true);
-  if (!thread) throw new Error('Не удалось открыть диалог с поддержкой');
-  const msgRes = await fetch(`${cfg.baseUrl}/rest/v1/chat_messages`, {
-    method: 'POST',
-    headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({
-      thread_id: thread.id,
-      sender: 'client',
-      message_type: messageType,
-      body: bodyText,
-      image_url: imageUrl,
-      payload,
-    }),
-  });
-  if (!msgRes.ok) {
-    throw new Error('Не удалось отправить сообщение');
-  }
-  let currentUnread = Number(thread.unread_admin) || 0;
-  try {
-    const latestRes = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?id=eq.${encodeURIComponent(thread.id)}&select=unread_admin`, {
-      headers: sbClientHeaders(),
-    });
-    if (latestRes.ok) {
-      const latestRows = await latestRes.json();
-      if (Array.isArray(latestRows) && latestRows[0]) currentUnread = Number(latestRows[0].unread_admin) || 0;
-    }
-  } catch { /* fallback to cached unread */ }
-  const nextUnread = currentUnread + 1;
-  await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?id=eq.${encodeURIComponent(thread.id)}`, {
-    method: 'PATCH',
-    headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({
-      topic: topic || thread.topic || 'Общий вопрос',
-      last_message: bodyText || (imageUrl ? '📸 Фото' : 'Сообщение'),
-      last_message_at: new Date().toISOString(),
-      unread_admin: nextUnread,
-    }),
-  }).catch(() => {});
-  thread.unread_admin = nextUnread;
-}
-
-function updateChatUnreadBadges(count) {
-  const n = Math.max(0, Number(count) || 0);
-  ['nav-chat-badge', 'mobile-chat-badge', 'bottom-chat-badge'].forEach((id) => {
-    const el = $(id);
-    if (!el) return;
-    el.textContent = n > 0 ? String(n) : '';
-    el.classList.toggle('hidden', n <= 0);
-  });
-}
-
-function renderChatMessages(forceRender = false) {
-  const box = $('chat-messages-box');
-  if (!box) return;
-  const sig = chatMessages.map((m) => `${m.id}:${m.created_at}:${m.body}:${m.image_url}`).join('|');
-  if (!forceRender && sig === chatLastRenderedSig) return;
-  chatLastRenderedSig = sig;
-  if (!chatMessages.length) {
-    box.innerHTML = `<div class="flex h-full flex-col items-center justify-center py-8 text-center">
-      <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.06] text-xl">💬</div>
-      <p class="mt-3 text-sm font-bold text-slate-100">Чат с DAYZDROP</p>
-      <p class="mt-1 max-w-xs text-xs leading-relaxed text-slate-400">Задайте вопрос по товару, заказу, RESALE или отправьте фото вещи — менеджер ответит прямо здесь.</p>
-    </div>`;
-    return;
-  }
-  const wasAtBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-  box.innerHTML = chatMessages.map((m) => {
-    const isClient = m.sender === 'client';
-    const isSystem = m.sender === 'system';
-    if (isSystem) {
-      return `<div class="text-center"><span class="inline-block rounded-full bg-white/[0.06] px-3 py-1 text-[11px] text-slate-400">${escapeHtml(m.body)}</span></div>`;
-    }
-    const offerHtml = m.message_type === 'offer' && m.payload ? renderOfferCardHtml(m.payload, m.payload.requestCode || '') : '';
-    const imgHtml = m.image_url ? `<button type="button" data-lightbox-src="${escapeHtml(m.image_url)}" class="mt-1.5 block overflow-hidden rounded-xl"><img src="${escapeHtml(m.image_url)}" alt="Фото" class="max-h-52 w-full rounded-xl object-cover" /></button>` : '';
-    return `<div class="flex flex-col ${isClient ? 'items-end' : 'items-start'}">
-      ${!isClient ? `<span class="mb-1 ml-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">DAYZDROP</span>` : ''}
-      <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px] ${isClient ? 'rounded-br-sm bg-primary text-primary-foreground font-medium' : 'rounded-bl-sm border border-white/10 bg-[#1c202c] text-slate-100'}">
-        ${m.body ? `<p class="whitespace-pre-wrap break-words">${escapeHtml(m.body)}</p>` : ''}
-        ${imgHtml}
-        ${offerHtml}
-      </div>
-      <span class="mt-1 px-1 text-[10px] text-slate-500">${fmtChatTime(m.created_at)}</span>
-    </div>`;
-  }).join('');
-  if (wasAtBottom) box.scrollTop = box.scrollHeight;
-}
-
-async function fetchChatMessages(markRead = false, forceScroll = false) {
-  const cfg = getSupabaseRestCfg();
-  if (!cfg) {
-    renderChatMessages();
-    return;
-  }
-  const thread = await ensureChatThread(null, '', '', false);
-  if (!thread) {
-    chatMessages = [];
-    renderChatMessages();
-    return;
-  }
-  try {
-    const res = await fetch(`${cfg.baseUrl}/rest/v1/chat_messages?thread_id=eq.${encodeURIComponent(thread.id)}&select=*&order=created_at.asc`, {
-      headers: sbClientHeaders(),
-    });
-    let hasNewMessages = false;
-    if (res.ok) {
-      const rows = await res.json();
-      if (Array.isArray(rows)) {
-        const prevLen = chatMessages.length;
-        hasNewMessages = rows.length > prevLen;
-        chatMessages = rows;
-        renderChatMessages();
-        if (hasNewMessages || forceScroll) {
-          const box = $('chat-messages-box');
-          if (box) box.scrollTop = box.scrollHeight;
-        }
-      }
-    }
-    if (markRead && (thread.unread_client > 0 || hasNewMessages || forceScroll)) {
-      await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?id=eq.${encodeURIComponent(thread.id)}`, {
-        method: 'PATCH',
-        headers: sbClientHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ unread_client: 0 }),
-      });
-      thread.unread_client = 0;
-      updateChatUnreadBadges(0);
-    }
-  } catch { /* ignore */ }
-}
-
-async function checkChatUnreadBackground() {
-  const cfg = getSupabaseRestCfg();
-  const chatModal = $('chat-modal');
-  if (!cfg || (chatModal && !chatModal.classList.contains('hidden'))) return;
-  try {
-    const res = await fetch(`${cfg.baseUrl}/rest/v1/chat_threads?client_id=eq.${encodeURIComponent(getClientId())}&select=id,unread_client`, {
-      headers: sbClientHeaders(),
-    });
-    if (!res.ok) return;
-    const rows = await res.json();
-    if (Array.isArray(rows) && rows[0]) {
-      if (chatThread && chatThread.id === rows[0].id) {
-        chatThread.unread_client = rows[0].unread_client || 0;
-      }
-      updateChatUnreadBadges(rows[0].unread_client || 0);
-    }
-  } catch { /* ignore */ }
-}
-
-function syncChatTopicButtons() {
-  document.querySelectorAll('.chat-topic-btn').forEach((btn) => {
-    btn.classList.toggle('is-active', btn.dataset.chatTopic === chatActiveTopic);
-  });
-}
-
-function openChatModal(topic = null, prefillText = '') {
-  closeMobileMenu();
-  if (topic) chatActiveTopic = topic;
-  syncChatTopicButtons();
-  setActiveBottomTab('chat');
-  setModalOpen('chat-modal', true);
-  if (prefillText && $('chat-input')) {
-    $('chat-input').value = prefillText;
-    $('chat-input').focus();
-  }
-  fetchChatMessages(true, true);
-  clearInterval(chatPollTimer);
-  chatPollTimer = setInterval(() => fetchChatMessages(true, false), 4000);
-}
-
-function closeChatModal() {
-  clearInterval(chatPollTimer);
-  chatPollTimer = null;
-  if ($('chat-modal') && !$('chat-modal').classList.contains('hidden')) {
-    setModalOpen('chat-modal', false);
-    setActiveBottomTab(activePageTab);
-  }
-}
-
-function clearChatPendingPhoto() {
-  chatPendingFile = null;
-  if (chatPendingPreviewUrl) {
-    URL.revokeObjectURL(chatPendingPreviewUrl);
-    chatPendingPreviewUrl = '';
-  }
-  const img = $('chat-pending-photo-img');
-  if (img) img.removeAttribute('src');
-  $('chat-pending-photo-wrap')?.classList.add('hidden');
-}
-
-$('nav-chat-btn')?.addEventListener('click', () => openChatModal());
-$('mobile-chat-btn')?.addEventListener('click', () => openChatModal());
-$('bottom-chat-btn')?.addEventListener('click', () => openChatModal());
-$('section-open-chat-btn')?.addEventListener('click', () => openChatModal());
-$('close-chat-btn')?.addEventListener('click', closeChatModal);
-$('chat-modal')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeChatModal(); });
-
-$('chat-topic-bar')?.addEventListener('click', (e) => {
-  const btn = e.target.closest('.chat-topic-btn');
-  if (!btn) return;
-  chatActiveTopic = btn.dataset.chatTopic;
-  syncChatTopicButtons();
-  if (chatThread && chatThread.id) ensureChatThread(chatActiveTopic, '', '', false);
-});
-
-$('chat-photo-input')?.addEventListener('change', (e) => {
-  const file = e.target.files?.[0];
-  e.target.value = '';
-  if (!file) return;
-  const err = validateImageFile(file);
-  if (err) return showToast(err);
-  clearChatPendingPhoto();
-  chatPendingFile = file;
-  chatPendingPreviewUrl = URL.createObjectURL(file);
-  if ($('chat-pending-photo-img')) $('chat-pending-photo-img').src = chatPendingPreviewUrl;
-  $('chat-pending-photo-wrap')?.classList.remove('hidden');
-});
-$('chat-clear-photo-btn')?.addEventListener('click', clearChatPendingPhoto);
-
-$('chat-send-form')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const input = $('chat-input');
-  const sendBtn = $('chat-send-btn');
-  const text = (input?.value || '').trim();
-  const fileToSend = chatPendingFile;
-  if (!text && !fileToSend) return;
-  if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '...'; }
-  try {
-    let imgUrl = '';
-    if (fileToSend) {
-      imgUrl = await uploadClientPhotoToSupabase(fileToSend, 'chat');
-    }
-    await sendChatSystemOrClientMsg(text, chatActiveTopic, imgUrl, imgUrl && !text ? 'image' : 'text');
-    if (input) input.value = '';
-    clearChatPendingPhoto();
-    await fetchChatMessages(true, true);
-  } catch (err) {
-    showToast(err.message || 'Не удалось отправить сообщение');
-  } finally {
-    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Отправить'; }
-  }
-});
-
-// ---------- DAYZDROP FIND — ПОИСК ПО ФОТО ----------
-let findSelectedFile = null;
-let findPreviewUrl = '';
-
-function resetFindFormUI() {
-  findSelectedFile = null;
-  if (findPreviewUrl) {
-    URL.revokeObjectURL(findPreviewUrl);
-    findPreviewUrl = '';
-  }
-  $('find-request-form')?.reset();
-  const prevImg = $('find-preview-img');
-  if (prevImg) prevImg.removeAttribute('src');
-  $('find-preview-wrap')?.classList.add('hidden');
-  $('find-placeholder')?.classList.remove('hidden');
-}
-
-function setFindModalTab(tab) {
-  const isNew = tab === 'new';
-  $('find-tab-new')?.classList.toggle('border-primary', isNew);
-  $('find-tab-new')?.classList.toggle('text-white', isNew);
-  $('find-tab-new')?.classList.toggle('border-transparent', !isNew);
-  $('find-tab-new')?.classList.toggle('text-slate-400', !isNew);
-  $('find-tab-my')?.classList.toggle('border-primary', !isNew);
-  $('find-tab-my')?.classList.toggle('text-white', !isNew);
-  $('find-tab-my')?.classList.toggle('border-transparent', isNew);
-  $('find-tab-my')?.classList.toggle('text-slate-400', isNew);
-
-  $('find-request-form')?.classList.toggle('hidden', !isNew);
-  $('find-success-view')?.classList.add('hidden');
-  $('find-my-list')?.classList.toggle('hidden', isNew);
-  if (!isNew) loadMyFindRequests();
-}
-
-function openFindModal(tab = 'new') {
-  closeMobileMenu();
-  if (state.user) {
-    if ($('find-name') && !$('find-name').value) $('find-name').value = state.user.email?.split('@')[0] || '';
-    if ($('find-contact') && !$('find-contact').value) $('find-contact').value = state.user.phone || state.user.email || '';
-  }
-  setActiveBottomTab('find');
-  setFindModalTab(tab);
-  setModalOpen('find-modal', true);
-  loadMyFindRequests(true);
-}
-
-function closeFindModal() {
-  if ($('find-modal') && !$('find-modal').classList.contains('hidden')) {
-    setModalOpen('find-modal', false);
-    setActiveBottomTab(activePageTab);
-  }
-}
-
-$('desktop-search-find-btn')?.addEventListener('click', () => openFindModal('new'));
-$('catalog-search-find-btn')?.addEventListener('click', () => openFindModal('new'));
-$('section-open-find-btn')?.addEventListener('click', () => openFindModal('new'));
-$('close-find-btn')?.addEventListener('click', closeFindModal);
-$('find-modal')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeFindModal(); });
-$('find-tab-new')?.addEventListener('click', () => setFindModalTab('new'));
-$('find-tab-my')?.addEventListener('click', () => setFindModalTab('my'));
-$('find-go-chat-btn')?.addEventListener('click', () => { closeFindModal(); openChatModal('Поиск по фото'); });
-$('find-another-btn')?.addEventListener('click', () => {
-  resetFindFormUI();
-  setFindModalTab('new');
-});
-
-$('find-photo-input')?.addEventListener('change', (e) => {
-  const file = e.target.files?.[0];
-  e.target.value = '';
-  if (!file) return;
-  const err = validateImageFile(file);
-  if (err) return showToast(err);
-  if (findPreviewUrl) URL.revokeObjectURL(findPreviewUrl);
-  findSelectedFile = file;
-  findPreviewUrl = URL.createObjectURL(file);
-  if ($('find-preview-img')) $('find-preview-img').src = findPreviewUrl;
-  $('find-preview-wrap')?.classList.remove('hidden');
-  $('find-placeholder')?.classList.add('hidden');
-});
-
-const FIND_STATUS_LABELS = {
-  new: { text: 'Принят в работу', cls: 'bg-sky-500/15 text-sky-300 border-sky-400/30' },
-  searching: { text: 'Ищем вариант...', cls: 'bg-amber-500/15 text-amber-300 border-amber-400/30' },
-  found: { text: 'Вариант найден!', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' },
-  ordered: { text: 'Оформлен заказ', cls: 'bg-purple-500/15 text-purple-300 border-purple-400/30' },
-  closed: { text: 'Завершён', cls: 'bg-white/10 text-slate-400 border-white/15' },
-};
-
-async function loadMyFindRequests(countOnly = false) {
-  const cfg = getSupabaseRestCfg();
-  const listEl = $('find-my-list'), countBadge = $('find-my-count');
-  if (!cfg) return;
-  try {
-    const res = await fetch(`${cfg.baseUrl}/rest/v1/find_requests?client_id=eq.${encodeURIComponent(getClientId())}&select=*&order=created_at.desc`, {
-      headers: sbClientHeaders(),
-    });
-    if (!res.ok) return;
-    const rows = await res.json();
-    const list = Array.isArray(rows) ? rows : [];
-    if (countBadge) {
-      countBadge.textContent = String(list.length);
-      countBadge.classList.toggle('hidden', list.length === 0);
-    }
-    if (countOnly || !listEl) return;
-    if (!list.length) {
-      listEl.innerHTML = `<div class="rounded-2xl border border-white/10 bg-black/25 p-8 text-center text-xs text-slate-400">У вас пока нет запросов на поиск по фото.</div>`;
-      return;
-    }
-    listEl.innerHTML = list.map((req) => {
-      const st = FIND_STATUS_LABELS[req.status] || FIND_STATUS_LABELS.new;
-      return `<div class="rounded-2xl border border-white/10 bg-black/30 p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="font-mono text-xs font-black text-white">#${escapeHtml(req.request_code)}</span>
-          <span class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${st.cls}">${st.text}</span>
-        </div>
-        <div class="flex gap-3">
-          <button type="button" data-lightbox-src="${escapeHtml(req.photo_url)}" class="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/40">
-            <img src="${escapeHtml(req.photo_url)}" alt="Фото запроса" class="h-full w-full object-cover" />
-          </button>
-          <div class="min-w-0 flex-1 text-xs">
-            <p class="text-slate-200">${escapeHtml(req.comment || 'Поиск максимально похожего варианта')}</p>
-            <p class="mt-1 text-[10px] text-slate-500">${new Date(req.created_at).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
-          </div>
-        </div>
-        ${req.offer ? renderOfferCardHtml(req.offer, req.request_code) : `<p class="text-[11px] text-slate-400">⏱️ Менеджер подбирает варианты — ответ появится здесь и в чате.</p>`}
-      </div>`;
-    }).join('');
-  } catch { /* ignore */ }
-}
-
-$('find-request-form')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  if (!findSelectedFile) return showToast('Пожалуйста, выберите фото вещи');
-  const cfg = getSupabaseRestCfg();
-  if (!cfg) return showToast('Supabase не подключён');
-  const submitBtn = $('find-submit-btn');
-  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Отправка...'; }
-  try {
-    const photoUrl = await uploadClientPhotoToSupabase(findSelectedFile, 'find');
-    const comment = ($('find-comment')?.value || '').trim();
-    const clientName = ($('find-name')?.value || '').trim() || state.user?.email?.split('@')[0] || 'Клиент';
-    const clientContact = ($('find-contact')?.value || '').trim() || state.user?.phone || state.user?.email || '';
-
-    let code = '';
-    let createdOk = false;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      code = 'DZ' + Math.floor(10000 + Math.random() * 90000);
-      const res = await fetch(`${cfg.baseUrl}/rest/v1/find_requests`, {
-        method: 'POST',
-        headers: sbClientHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
-        body: JSON.stringify({
-          request_code: code,
-          client_id: getClientId(),
-          client_name: clientName,
-          client_contact: clientContact,
-          photo_url: photoUrl,
-          comment,
-          status: 'new',
-        }),
-      });
-      if (res.ok) {
-        createdOk = true;
-        break;
-      }
-      if (res.status !== 409) break;
-    }
-    if (!createdOk) throw new Error('Не удалось создать запрос');
-
-    await ensureChatThread('Поиск по фото', clientName, clientContact, true);
-    await sendChatSystemOrClientMsg(
-      `📸 Запрос на поиск по фото #${code}${comment ? `\nКомментарий: ${comment}` : ''}`,
-      'Поиск по фото',
-      photoUrl,
-      'find_request',
-      { requestCode: code },
-    );
-
-    resetFindFormUI();
-    if ($('find-success-code')) $('find-success-code').textContent = `#${code}`;
-    $('find-request-form')?.classList.add('hidden');
-    $('find-success-view')?.classList.remove('hidden');
-    loadMyFindRequests(true);
-    showToast(`Запрос #${code} принят!`);
-  } catch (err) {
-    showToast(err.message || 'Ошибка при отправке запроса');
-  } finally {
-    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Отправить запрос на поиск'; }
-  }
-});
-
-let activePageTab = 'catalog';
-const DESKTOP_SITE_MQ = window.matchMedia('(min-width: 768px)');
-const ALL_PAGE_SECTIONS = ['hero-section', 'advantages', 'spin-shutter', 'dayzdrop-find', 'store-reviews'];
-const PAGE_SECTIONS = {
-  catalog: ['hero-section', 'advantages', 'spin-shutter'],
-  find: ['dayzdrop-find'],
-  reviews: ['store-reviews'],
-};
-const TAB_SCROLL_TARGETS = {
-  catalog: 'spin-shutter',
-  find: 'dayzdrop-find',
-  reviews: 'store-reviews',
-};
-
-function setActiveBottomTab(tab) {
-  document.querySelectorAll('[data-bottom-tab]').forEach((el) => {
-    el.classList.toggle('is-active', el.dataset.bottomTab === tab);
-  });
-  document.querySelectorAll('.site-nav-tab').forEach((el) => {
-    const isAct = el.dataset.pageTab === tab;
-    el.classList.toggle('text-foreground', isAct);
-    el.classList.toggle('text-secondary-foreground', !isAct);
-  });
-}
-
-function syncDesktopOrMobileSections() {
-  const isDesktop = DESKTOP_SITE_MQ.matches;
-  const visibleIds = isDesktop ? new Set(ALL_PAGE_SECTIONS) : new Set(PAGE_SECTIONS[activePageTab] || PAGE_SECTIONS.catalog);
-  ALL_PAGE_SECTIONS.forEach((id) => {
-    const el = $(id);
-    if (!el) return;
-    el.classList.toggle('hidden', !visibleIds.has(id));
-  });
-  setActiveBottomTab(activePageTab);
-}
-
-function switchPageTab(tab, scrollTargetId = null, shouldScroll = true) {
-  const nextTab = PAGE_SECTIONS[tab] ? tab : 'catalog';
-  activePageTab = nextTab;
-
-  if (DESKTOP_SITE_MQ.matches) {
-    // На компьютерах показываем один полный сайт со всеми секциями и плавно прокручиваем
-    ALL_PAGE_SECTIONS.forEach((id) => {
-      const el = $(id);
-      if (el) el.classList.remove('hidden');
-    });
-    setActiveBottomTab(nextTab);
-    closeMobileMenu();
-    showSmartHeader();
-    if (state.viewMode === 'orbit') spinShutterApi?.wake();
-    if (shouldScroll) {
-      const targetId = scrollTargetId || (nextTab === 'catalog' ? null : TAB_SCROLL_TARGETS[nextTab]);
-      if (targetId && $(targetId)) {
-        $(targetId).scrollIntoView({ behavior: 'smooth' });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    }
-    return;
-  }
-
-  // На телефонах оставляем вкладки Mini App с нижней панелью иконок
-  const visibleIds = new Set(PAGE_SECTIONS[nextTab]);
-  ALL_PAGE_SECTIONS.forEach((id) => {
-    const el = $(id);
-    if (!el) return;
-    const show = visibleIds.has(id);
-    el.classList.toggle('hidden', !show);
-    if (show) {
-      el.classList.remove('view-panel-enter');
-      requestAnimationFrame(() => el.classList.add('view-panel-enter'));
-    }
-  });
-  setActiveBottomTab(nextTab);
-  closeMobileMenu();
-  showSmartHeader();
-  tgMiniApp.syncButtons();
-  if (nextTab === 'catalog' && state.viewMode === 'orbit') {
-    spinShutterApi?.wake();
-  }
-  if (shouldScroll) {
-    if (scrollTargetId && $(scrollTargetId)) {
-      $(scrollTargetId).scrollIntoView({ behavior: 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    }
-  }
-}
-
-DESKTOP_SITE_MQ.addEventListener('change', syncDesktopOrMobileSections);
-
-document.addEventListener('click', (e) => {
-  const tabEl = e.target.closest('[data-page-tab]');
-  if (!tabEl) return;
-  if (tabEl.tagName === 'A') e.preventDefault();
-  switchPageTab(tabEl.dataset.pageTab, tabEl.dataset.scrollTarget || null);
-});
-
-// Переключение между вкладками (Каталог ↔ По фото ↔ Отзывы ↔ Чат) свайпом влево/вправо (только на телефонах)
-(() => {
-  const SWIPE_TABS = ['catalog', 'find', 'reviews', 'chat'];
-  const IGNORE_SEL = '#spin-shutter-stage, #category-tabs, #chat-topic-bar, .modal-gallery-track, [role="listbox"], input, textarea, select';
-  let startX = 0, startY = 0, startT = 0, tracking = false;
-
-  document.addEventListener('touchstart', (e) => {
-    if (DESKTOP_SITE_MQ.matches) { tracking = false; return; }
-    if (e.touches.length !== 1) { tracking = false; return; }
-    const chatOpen = $('chat-modal') && !$('chat-modal').classList.contains('hidden');
-    if (isScrollLocked && !chatOpen) { tracking = false; return; }
-    if (e.target.closest(IGNORE_SEL)) { tracking = false; return; }
-    const t = e.touches[0];
-    startX = t.clientX;
-    startY = t.clientY;
-    startT = Date.now();
-    tracking = true;
-  }, { passive: true });
-
-  document.addEventListener('touchend', (e) => {
-    if (!tracking || !e.changedTouches.length) return;
-    tracking = false;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - startX;
-    const dy = t.clientY - startY;
-    const dt = Date.now() - startT;
-    if (dt > 650 || Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
-
-    const chatOpen = $('chat-modal') && !$('chat-modal').classList.contains('hidden');
-    if (chatOpen) {
-      if (dx > 0) {
-        closeChatModal();
-        switchPageTab('reviews');
-      }
-      return;
-    }
-
-    const curIdx = SWIPE_TABS.indexOf(activePageTab);
-    if (curIdx === -1) return;
-    const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
-    if (nextIdx < 0 || nextIdx >= SWIPE_TABS.length) return;
-    const targetTab = SWIPE_TABS[nextIdx];
-    if (targetTab === 'chat') openChatModal();
-    else switchPageTab(targetTab);
-  }, { passive: true });
-})();
-
-// Telegram Mini App (WebApp SDK): нативные кнопки, тема, автологин, хаптики и безопасные зоны
-const tgMiniApp = (() => {
-  let tg = null;
-  let active = false;
-  let mainBtnHandler = null;
-  let themeApplyCallback = null;
-
-  const isVisible = (id) => {
-    const el = $(id);
-    if (!el || el.classList.contains('hidden')) return false;
-    return !el.classList.contains('modal-overlay') || el.classList.contains('is-open');
-  };
-
-  const haptic = (type = 'impact', style = 'light') => {
-    if (!active || !tg?.HapticFeedback) return;
-    try {
-      if (type === 'selection') tg.HapticFeedback.selectionChanged();
-      else if (type === 'notification') tg.HapticFeedback.notificationOccurred(style || 'success');
-      else tg.HapticFeedback.impactOccurred(style || 'light');
-    } catch { /* ignore */ }
-  };
-
-  const syncChrome = (theme) => {
-    if (!active || !tg) return;
-    const isLight = theme === 'light';
-    const bg = isLight ? '#f5f4f0' : '#100e0b';
-    try {
-      tg.setHeaderColor?.(bg);
-      tg.setBackgroundColor?.(bg);
-      tg.setBottomBarColor?.(bg);
-    } catch { /* ignore */ }
-    syncButtons();
-  };
-
-  const handleBack = () => {
-    haptic('impact', 'light');
-    if (isVisible('photo-lightbox')) return closePhotoLightbox();
-    if (isVisible('checkout-modal')) return closeCheckoutModal();
-    if (isVisible('cart-drawer')) return closeCartDrawer();
-    if (isVisible('product-modal')) return closeProductModal();
-    if (isVisible('find-modal')) return closeFindModal();
-    if (isVisible('chat-modal')) return closeChatModal();
-    if (isVisible('auth-modal')) { setModalOpen('auth-modal', false); return; }
-    if (activePageTab !== 'catalog') switchPageTab('catalog');
-  };
-
-  const syncButtons = () => {
-    if (!active || !tg) return;
-    const anyModalOpen = ['photo-lightbox', 'checkout-modal', 'cart-drawer', 'product-modal', 'find-modal', 'chat-modal', 'auth-modal'].some(isVisible);
-
-    // Нативная кнопка «Назад» в шапке Telegram
-    try {
-      if (anyModalOpen || (!DESKTOP_SITE_MQ.matches && activePageTab !== 'catalog')) tg.BackButton?.show();
-      else tg.BackButton?.hide();
-    } catch { /* ignore */ }
-
-    // Нативная главная кнопка (MainButton) для быстрого перехода в корзину / оформление
-    try {
-      const mb = tg.MainButton;
-      if (!mb) return;
-      const qty = state.cart.reduce((s, i) => s + i.qty, 0);
-      const total = cartSubtotal();
-      const cartOpen = isVisible('cart-drawer');
-      const otherBlockingOpen = ['checkout-modal', 'product-modal', 'find-modal', 'chat-modal', 'auth-modal', 'photo-lightbox'].some(isVisible);
-      const isLight = document.documentElement.dataset.theme === 'light';
-
-      if (qty > 0 && !otherBlockingOpen) {
-        const text = cartOpen
-          ? `Оформить заказ • ${formatPrice(total)}`
-          : `Корзина (${qty}) • ${formatPrice(total)}`;
-        mb.setParams({
-          text,
-          color: isLight ? '#111318' : '#f1f5f9',
-          text_color: isLight ? '#ffffff' : '#0e1014',
-          is_active: true,
-          is_visible: true,
-        });
-        mainBtnHandler = cartOpen
-          ? () => { haptic('impact', 'medium'); closeCartDrawer(); openCheckoutModal(); }
-          : () => { haptic('impact', 'light'); openCartDrawer(); };
-      } else {
-        mb.hide();
-        mainBtnHandler = null;
-      }
-    } catch { /* ignore */ }
-  };
-
-  const applyTelegramUser = () => {
-    const u = tg?.initDataUnsafe?.user;
-    if (!u) return;
-    const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ').trim();
-    const username = u.username ? String(u.username).replace(/^@/, '') : '';
-    const displayName = fullName || (username ? `@${username}` : 'Клиент Telegram');
-
-    if (!state.user) {
-      state.user = {
-        name: displayName,
-        email: username ? `@${username}` : '',
-        phone: '',
-        telegramId: u.id,
-        telegramUsername: username,
-        provider: 'telegram',
-      };
-      saveStored(STORAGE_KEYS.user, state.user);
-    }
-
-    if (!state.checkoutForm.name && fullName) state.checkoutForm.name = fullName;
-    const findNameEl = $('find-name');
-    if (findNameEl && !findNameEl.value) findNameEl.value = fullName || (username ? `@${username}` : '');
-    const findContactEl = $('find-contact');
-    if (findContactEl && !findContactEl.value && username) findContactEl.value = `@${username}`;
-    const reviewAuthorEl = $('str-author');
-    if (reviewAuthorEl && !reviewAuthorEl.value && fullName) reviewAuthorEl.value = fullName;
-  };
-
-  const init = (onThemeChange) => {
-    themeApplyCallback = onThemeChange;
-    tg = window.Telegram?.WebApp || null;
-    active = Boolean(tg && (tg.initData || tg.initDataUnsafe?.user || (tg.platform && tg.platform !== 'unknown')));
-    if (!active) return;
-
-    document.documentElement.dataset.tgMiniapp = 'true';
-    try {
-      tg.ready();
-      tg.expand();
-      tg.disableVerticalSwipes?.();
-    } catch { /* ignore */ }
-
-    applyTelegramUser();
-
-    try {
-      tg.BackButton?.onClick(handleBack);
-      tg.MainButton?.onClick(() => mainBtnHandler?.());
-      tg.onEvent?.('themeChanged', () => {
-        try {
-          if (!localStorage.getItem('dayz_theme') && themeApplyCallback) {
-            themeApplyCallback(tg.colorScheme === 'light' ? 'light' : 'dark', { animate: true, persist: false });
-          }
-        } catch { /* ignore */ }
-      });
-    } catch { /* ignore */ }
-
-    // Открываем t.me ссылки нативно внутри Telegram
-    document.addEventListener('click', (e) => {
-      const link = e.target.closest('a[href^="https://t.me/"]');
-      if (!link || !tg?.openTelegramLink) return;
-      e.preventDefault();
-      try { tg.openTelegramLink(link.href); } catch { window.open(link.href, '_blank', 'noopener'); }
-    });
-
-    syncChrome(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
-  };
-
-  return { init, syncChrome, syncButtons, haptic, isActive: () => active };
-})();
-
-// Переключатель светлой / тёмной темы с сохранением в localStorage и синхронизацией вкладок
-function initThemeToggle() {
-  const THEME_KEY = 'dayz_theme';
-  const root = document.documentElement;
-  const toggleBtn = $('theme-toggle-btn');
-  const mobileBtn = $('mobile-theme-btn');
-  const mobileLabel = $('mobile-theme-label');
-  const mobilePill = $('mobile-theme-pill');
-  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-  let transitionTimer = null;
-
-  const getCurrentTheme = () => (root.dataset.theme === 'light' ? 'light' : 'dark');
-
-  const syncUI = (theme) => {
-    const isLight = theme === 'light';
-    if (toggleBtn) {
-      toggleBtn.setAttribute('aria-pressed', String(isLight));
-      toggleBtn.setAttribute('aria-label', isLight ? 'Включить тёмную тему' : 'Включить светлую тему');
-      toggleBtn.setAttribute('title', isLight ? 'Тёмная тема' : 'Светлая тема');
-    }
-    if (mobileLabel) mobileLabel.textContent = isLight ? 'Тёмная тема' : 'Светлая тема';
-    if (mobilePill) mobilePill.textContent = isLight ? 'Светлая' : 'Тёмная';
-    if (themeColorMeta) themeColorMeta.setAttribute('content', isLight ? '#f5f4f0' : '#100e0b');
-    tgMiniApp.syncChrome(theme);
-  };
-
-  const applyTheme = (theme, { animate = true, persist = true } = {}) => {
-    const isLight = theme === 'light';
-    if (animate) {
-      root.classList.add('theme-transitioning');
-      clearTimeout(transitionTimer);
-      transitionTimer = setTimeout(() => root.classList.remove('theme-transitioning'), 320);
-    }
-    if (isLight) root.dataset.theme = 'light';
-    else delete root.dataset.theme;
-    syncUI(theme);
-    if (persist) {
-      try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
-    }
-  };
-
-  const handleToggle = () => {
-    tgMiniApp.haptic('selection');
-    const next = getCurrentTheme() === 'light' ? 'dark' : 'light';
-    applyTheme(next, { animate: true, persist: true });
-  };
-
-  syncUI(getCurrentTheme());
-  toggleBtn?.addEventListener('click', handleToggle);
-  mobileBtn?.addEventListener('click', () => {
-    handleToggle();
-    closeMobileMenu();
-  });
-  window.addEventListener('storage', (e) => {
-    if (e.key !== THEME_KEY) return;
-    applyTheme(e.newValue === 'light' ? 'light' : 'dark', { animate: false, persist: false });
-  });
-  return applyTheme;
-}
-
-// Инициализация всех модулей при загрузке страницы
-const applySiteTheme = initThemeToggle(); tgMiniApp.init(applySiteTheme); bindDynamicRipple(); initCustomSelects(); initSmartHeader(); initOffscreenAnimations(); initSpinShutter(); renderStoreReviews(); renderCartBadge(); initOfflineOverlay(); initAuthModal(); switchPageTab('catalog', null, false); loadProductsFromSupabase(); loadReviewsFromSupabase(); checkChatUnreadBackground(); setInterval(checkChatUnreadBackground, 20000);

@@ -352,7 +352,7 @@ html[data-theme="light"] #chat-modal .bg-\[\#1b202b\]{background-color:#111318!i
 /* Текст в светлой теме (исключая фото-бейджи, тёмную чёлку и лайтбокс) */
 html[data-theme="light"] .text-white:not(#cart-notch *):not(#photo-lightbox *):not(#close-modal-btn):not(.bg-\[\#1b202b\]),
 html[data-theme="light"] .text-slate-50:not(#cart-notch *):not(#photo-lightbox *),
-html[data-theme="light"] .text-slate-100:not(#cart-notch *):not(#photo-lightbox *):not(.bg-black\/65):not(.bg-slate-700\/80){color:#0f172a!important}
+html[data-theme="light"] .text-slate-100:not(#cart-notch *):not(#photo-lightbox *):not(.bg-black\/55):not(.bg-black\/65):not(.bg-slate-700\/80){color:#0f172a!important}
 html[data-theme="light"] .text-slate-200:not(#cart-notch *):not(.bg-black\/55):not(.bg-black\/65),
 html[data-theme="light"] .text-slate-200\/95{color:#1e293b!important}
 html[data-theme="light"] .text-slate-300:not(#cart-notch *){color:#334155!important}

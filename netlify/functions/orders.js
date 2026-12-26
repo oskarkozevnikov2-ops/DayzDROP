@@ -1,38 +1,63 @@
-const { createOrder, OrderValidationError } = require('../../lib/orders');
+const {
+  createOrder,
+  listCustomerOrders,
+  listAllOrders,
+  updateOrderStatus,
+  OrderValidationError,
+} = require('../../lib/orders');
+const { verifyAdminAuthHeader } = require('../../lib/admin-auth');
 
 exports.handler = async (event) => {
   const headers = { 'Content-Type': 'application/json' };
-
-  if (event.httpMethod !== 'POST') {
-    return {
-      statusCode: 405,
-      headers,
-      body: JSON.stringify({ error: 'Method Not Allowed' }),
-    };
-  }
-
-  let body;
-  try {
-    body = JSON.parse(event.body || '{}');
-  } catch {
-    return {
-      statusCode: 400,
-      headers,
-      body: JSON.stringify({ error: 'Некорректный формат JSON' }),
-    };
-  }
+  const method = event.httpMethod;
+  const authHeader = event.headers?.authorization || event.headers?.Authorization || '';
 
   try {
-    const result = await createOrder(body);
-    return {
-      statusCode: 201,
-      headers,
-      body: JSON.stringify(result),
-    };
+    if (method === 'GET') {
+      const clientId = String(event.queryStringParameters?.clientId || '').trim();
+      if (clientId) {
+        const orders = await listCustomerOrders(clientId);
+        return { statusCode: 200, headers, body: JSON.stringify({ ok: true, orders }) };
+      }
+      const adminUser = await verifyAdminAuthHeader(authHeader);
+      if (!adminUser) {
+        return { statusCode: 401, headers, body: JSON.stringify({ error: 'Требуется авторизация администратора' }) };
+      }
+      const orders = await listAllOrders();
+      return { statusCode: 200, headers, body: JSON.stringify({ ok: true, orders }) };
+    }
+
+    if (method === 'POST') {
+      let body;
+      try {
+        body = JSON.parse(event.body || '{}');
+      } catch {
+        return { statusCode: 400, headers, body: JSON.stringify({ error: 'Некорректный формат JSON' }) };
+      }
+      const result = await createOrder(body);
+      return { statusCode: 201, headers, body: JSON.stringify(result) };
+    }
+
+    if (method === 'PATCH') {
+      const adminUser = await verifyAdminAuthHeader(authHeader);
+      if (!adminUser) {
+        return { statusCode: 401, headers, body: JSON.stringify({ error: 'Требуется авторизация администратора' }) };
+      }
+      let body;
+      try {
+        body = JSON.parse(event.body || '{}');
+      } catch {
+        return { statusCode: 400, headers, body: JSON.stringify({ error: 'Некорректный формат JSON' }) };
+      }
+      const order = await updateOrderStatus(body.orderId, body.orderStatus);
+      return { statusCode: 200, headers, body: JSON.stringify({ ok: true, order }) };
+    }
+
+    return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method Not Allowed' }) };
   } catch (err) {
     if (err instanceof OrderValidationError) {
       return {
-        statusCode: 400,
+        statusCode: err.statusCode || 400,
         headers,
         body: JSON.stringify({ error: err.message }),
       };
@@ -40,7 +65,7 @@ exports.handler = async (event) => {
     return {
       statusCode: 500,
       headers,
-      body: JSON.stringify({ error: 'Ошибка сохранения заказа: ' + err.message }),
+      body: JSON.stringify({ error: 'Ошибка сервера заказов: ' + err.message }),
     };
   }
 };
