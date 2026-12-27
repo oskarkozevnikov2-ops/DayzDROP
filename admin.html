@@ -9,9 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://ybrwrqauestyfjigjngy.supabase.co" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" /></noscript>
   <meta name="theme-color" content="#100e0b" />
-  <script>try{if(localStorage.getItem('dayz_theme')==='light'){document.documentElement.dataset.theme='light';var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='#f5f4f0';}}catch(e){}</script>
+  <script>try{if(localStorage.getItem('dayz_theme')==='light'){document.documentElement.dataset.theme='light';var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='#ebe8e1';}}catch(e){}</script>
   <link rel="stylesheet" href="tailwind.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -1144,6 +1146,7 @@
         fetchAdminChatThreads();
         clearInterval(adminPollTimer);
         adminPollTimer = setInterval(() => {
+          if (document.hidden) return;
           fetchAdminOrders(true);
           fetchAdminFindRequests(true);
           fetchAdminChatThreads(true);

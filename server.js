@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const path = require('path');
+const zlib = require('zlib');
 const express = require('express');
 const { getDb, ensureSchema } = require('./lib/db');
 const {
@@ -15,7 +16,69 @@ const { verifyAdminAuthHeader } = require('./lib/admin-auth');
 const { notifyFindRequest, notifyChatMessage } = require('./lib/telegram');
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = Number(process.env.PORT) || 3000;
+
+// Сжатие текстовых ответов (Brotli / Gzip) для ускорения загрузки HTML/CSS/JS/JSON
+const COMPRESSIBLE_RE = /^(?:text\/|application\/(?:javascript|json|xml)|image\/svg\+xml)/i;
+app.use((req, res, next) => {
+  const accept = String(req.headers['accept-encoding'] || '');
+  const enc = /\bbr\b/i.test(accept) ? 'br' : (/\bgzip\b/i.test(accept) ? 'gzip' : '');
+  if (!enc || req.method === 'HEAD') return next();
+
+  const origWrite = res.write.bind(res);
+  const origEnd = res.end.bind(res);
+  const chunks = [];
+  let decided = false;
+  let passthrough = false;
+
+  const shouldCompress = () => {
+    if (res.getHeader('Content-Encoding')) return false;
+    const ct = String(res.getHeader('Content-Type') || '');
+    return COMPRESSIBLE_RE.test(ct);
+  };
+
+  res.write = (chunk, encoding, cb) => {
+    if (!decided) {
+      decided = true;
+      if (!shouldCompress()) passthrough = true;
+    }
+    if (passthrough) return origWrite(chunk, encoding, cb);
+    if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding));
+    if (typeof cb === 'function') cb();
+    return true;
+  };
+
+  res.end = (chunk, encoding, cb) => {
+    if (typeof encoding === 'function') { cb = encoding; encoding = undefined; }
+    if (!decided) {
+      decided = true;
+      if (!shouldCompress()) passthrough = true;
+    }
+    if (passthrough) return origEnd(chunk, encoding, cb);
+    if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding));
+    const raw = Buffer.concat(chunks);
+    if (raw.length < 1024) {
+      res.setHeader('Content-Length', raw.length);
+      return origEnd(raw, cb);
+    }
+    const compress = enc === 'br'
+      ? (buf, done) => zlib.brotliCompress(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }, done)
+      : (buf, done) => zlib.gzip(buf, { level: 6 }, done);
+
+    compress(raw, (err, compressed) => {
+      if (err || !compressed || compressed.length >= raw.length) {
+        res.setHeader('Content-Length', raw.length);
+        return origEnd(raw, cb);
+      }
+      res.setHeader('Content-Encoding', enc);
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Length', compressed.length);
+      origEnd(compressed, cb);
+    });
+  };
+  next();
+});
 
 app.use(express.json({ limit: '1mb' }));
 
@@ -152,8 +215,24 @@ app.post('/api/notify', async (req, res) => {
   }
 });
 
-// Раздача статики (index.html, admin.html, script.js, supabase-config.js, style.css, tailwind.css)
-app.use(express.static(path.join(__dirname), { index: 'index.html' }));
+// Короткий маршрут /admin -> admin.html
+app.get('/admin', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'admin.html'));
+});
+
+// Раздача статики с кэшированием ассетов и быстрой проверкой ETag
+app.use(express.static(path.join(__dirname), {
+  index: 'index.html',
+  etag: true,
+  lastModified: true,
+  setHeaders(res, filePath) {
+    if (/[\\/]assets[\\/]/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+    } else {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  },
+}));
 
 ensureSchema()
   .then(() => {

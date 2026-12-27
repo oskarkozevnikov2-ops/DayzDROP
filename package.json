@@ -21,7 +21,6 @@
   "bugs": {
     "url": "https://github.com/oskarkozevnikov2-ops/DayzDROP/issues"
   },
-  "homepage": "https://dayz-drop.netlify.app",
   "dependencies": {
     "@libsql/client": "^0.14.0",
     "dotenv": "^16.4.7",

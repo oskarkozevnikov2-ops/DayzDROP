@@ -1394,6 +1394,29 @@ function renderCatalogGrid() {
   }).join('');
 }
 
+let cutoutsLoadPromise = null;
+function ensureCutoutsLoaded() {
+  if (typeof initTransparentCutouts === 'function') {
+    initTransparentCutouts();
+    return;
+  }
+  if (!cutoutsLoadPromise) {
+    cutoutsLoadPromise = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = 'js/cutouts.js';
+      s.async = true;
+      s.onload = () => resolve(true);
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+  }
+  cutoutsLoadPromise.then((ok) => {
+    if (ok && state.viewMode === 'orbit' && typeof initTransparentCutouts === 'function') {
+      initTransparentCutouts();
+    }
+  });
+}
+
 // Переключение между режимами витрины «Орбита» и «Сетка»
 function setViewMode(mode) {
   if (state.viewMode === mode) return;
@@ -1424,7 +1447,7 @@ function setViewMode(mode) {
   if (isGrid) renderCatalogGrid();
   else {
     spinShutterApi?.wake();
-    initTransparentCutouts();
+    ensureCutoutsLoaded();
   }
 }
 
@@ -2452,7 +2475,7 @@ async function loadProductsFromSupabase() {
     if (!siteSkeletonDismissed) {
       await preloadProductImages(fresh.slice(0, 4).map((p) => p.image), 1500);
     }
-    if (state.viewMode === 'orbit') initTransparentCutouts();
+    if (state.viewMode === 'orbit') ensureCutoutsLoaded();
   } catch { /* Офлайн или ошибка сети */ }
   finally {
     catalogLoaded = true;

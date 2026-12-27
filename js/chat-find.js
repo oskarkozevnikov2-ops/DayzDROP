@@ -466,7 +466,9 @@ function openChatModal(topic = null, prefillText = '') {
   }
   fetchChatMessages(true, true);
   clearInterval(chatPollTimer);
-  chatPollTimer = setInterval(() => fetchChatMessages(true, false), 4000);
+  chatPollTimer = setInterval(() => {
+    if (!document.hidden) fetchChatMessages(true, false);
+  }, 4000);
 }
 
 function closeChatModal() {
@@ -1026,5 +1028,10 @@ switchPageTab('catalog', null, false);
 loadProductsFromSupabase();
 loadReviewsFromSupabase();
 checkChatUnreadBackground();
-setInterval(checkChatUnreadBackground, 20000);
+setInterval(() => {
+  if (!document.hidden) checkChatUnreadBackground();
+}, 20000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkChatUnreadBackground();
+});
 
