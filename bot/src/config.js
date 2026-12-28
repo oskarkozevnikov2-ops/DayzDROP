@@ -27,21 +27,36 @@ export const config = {
   adminChatId: (process.env.TELEGRAM_ADMIN_CHAT_ID || '').trim(),
   tursoUrl: (process.env.TURSO_DATABASE_URL || '').trim() || `file:${path.resolve(__dirname, '../data/dayzdrop.db')}`,
   tursoAuthToken: (process.env.TURSO_AUTH_TOKEN || '').trim() || undefined,
+  supabaseUrl: (process.env.SUPABASE_URL || 'https://ybrwrqauestyfjigjngy.supabase.co').trim().replace(/\/$/, ''),
+  supabaseAnonKey: (
+    process.env.SUPABASE_ANON_KEY || 'sb_publishable_oQjPT4yvuRevEQtoKr8I-A_QVAPj2XV'
+  ).trim(),
   paymentCardInfo: (
     process.env.PAYMENT_CARD_INFO ||
     '8600 0000 0000 0000 — Dayz Drop (Click / Payme)\nПосле перевода отправьте скриншот или фото чека.'
   ).replace(/\\n/g, '\n'),
   currency: (process.env.CURRENCY || 'сум').trim(),
-  webAppUrl: (process.env.WEBAPP_URL || process.env.MINI_APP_URL || '').trim(),
+  webAppUrl: (process.env.WEBAPP_URL || process.env.SITE_URL || process.env.MINI_APP_URL || '')
+    .trim()
+    .replace(/\/$/, ''),
   defaultCategories: ['Кроссовки', 'Одежда', 'Аксессуары'],
+  promoDiscounts: {
+    DAYZ10: 0.1,
+    OSKAR10: 0.1,
+  },
 };
 
-export function isAdmin(userId, chatId) {
-  if (!config.adminChatId) return false;
-  const adminIds = config.adminChatId
-    .split(',')
+export function getAdminChatIds() {
+  if (!config.adminChatId) return [];
+  return config.adminChatId
+    .split(/[\s,;]+/)
     .map((id) => id.trim())
     .filter(Boolean);
+}
+
+export function isAdmin(userId, chatId) {
+  const adminIds = getAdminChatIds();
+  if (!adminIds.length) return false;
   return adminIds.includes(String(userId)) || (chatId !== undefined && adminIds.includes(String(chatId)));
 }
 

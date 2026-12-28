@@ -1,187 +1,171 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { createClient } from '@libsql/client/web';
 import { config } from './config.js';
-
-// Создаём папку для локального SQLite файла, если не задан удалённый Turso URL
-if (config.tursoUrl.startsWith('file:')) {
-  const filePath = config.tursoUrl.slice('file:'.length);
-  const dir = path.dirname(filePath);
-  if (dir && dir !== '.') {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-}
 
 export const db = createClient({
   url: config.tursoUrl,
   authToken: config.tursoAuthToken,
 });
 
-const SEED_PRODUCTS = [
-  {
-    name: 'Nike Dunk Low "Panda"',
-    category: 'Кроссовки',
-    price: 1190000,
-    description: 'Классическая чёрно-белая пара на каждый день. Натуральная кожа, удобная посадка.',
-    image_url: 'https://images.unsplash.com/photo-1600269452121-4f2416e55c28?auto=format&fit=crop&w=900&q=80',
-    sizes: [
-      { size: '40', stock: 3 },
-      { size: '41', stock: 5 },
-      { size: '42', stock: 4 },
-      { size: '43', stock: 2 },
-      { size: '44', stock: 0 },
-    ],
-  },
-  {
-    name: 'Adidas Samba OG "White/Black"',
-    category: 'Кроссовки',
-    price: 1350000,
-    description: 'Легендарный силуэт с замшевым носком и резиновой подошвой gum.',
-    image_url: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=900&q=80',
-    sizes: [
-      { size: '38', stock: 2 },
-      { size: '39', stock: 3 },
-      { size: '40', stock: 4 },
-      { size: '41', stock: 3 },
-      { size: '42', stock: 5 },
-      { size: '43', stock: 1 },
-    ],
-  },
-  {
-    name: 'New Balance 9060 "Rain Cloud"',
-    category: 'Кроссовки',
-    price: 1590000,
-    description: 'Объёмная пара с амортизацией ABZORB и SBS. Премиальная замша и сетка.',
-    image_url: 'https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=900&q=80',
-    sizes: [
-      { size: '40', stock: 2 },
-      { size: '41', stock: 3 },
-      { size: '42', stock: 3 },
-      { size: '43', stock: 2 },
-    ],
-  },
-  {
-    name: 'Asics Gel-Kayano 14 "Cream/Black"',
-    category: 'Кроссовки',
-    price: 1490000,
-    description: 'Ретро-беговой силуэт 2000-х с вставками GEL для мягкого шага.',
-    image_url: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80',
-    sizes: [
-      { size: '41', stock: 2 },
-      { size: '42', stock: 4 },
-      { size: '43', stock: 3 },
-      { size: '44', stock: 2 },
-    ],
-  },
-  {
-    name: 'Dayz Drop Heavyweight Hoodie "Washed Black"',
-    category: 'Одежда',
-    price: 590000,
-    description: 'Худи оверсайз из плотного футера 450 г/м², 100% хлопок, эффект варёного цвета.',
-    image_url: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=80',
-    sizes: [
-      { size: 'S', stock: 4 },
-      { size: 'M', stock: 6 },
-      { size: 'L', stock: 5 },
-      { size: 'XL', stock: 2 },
-    ],
-  },
-  {
-    name: 'Carhartt WIP Pocket Tee "Chalk"',
-    category: 'Одежда',
-    price: 320000,
-    description: 'Плотная базовая футболка свободного кроя с нагрудным карманом.',
-    image_url: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80',
-    sizes: [
-      { size: 'S', stock: 5 },
-      { size: 'M', stock: 7 },
-      { size: 'L', stock: 4 },
-      { size: 'XL', stock: 3 },
-    ],
-  },
-  {
-    name: 'Stüssy Stock Logo Cap "Black"',
-    category: 'Аксессуары',
-    price: 290000,
-    description: 'Шестипанельная кепка с вышитым логотипом и регулируемой застёжкой.',
-    image_url: 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=900&q=80',
-    sizes: [{ size: 'One Size', stock: 8 }],
-  },
-  {
-    name: 'Nike Everyday Plus Crew Socks (3 пары)',
-    category: 'Аксессуары',
-    price: 180000,
-    description: 'Комплект из 3 пар плотных спортивных носков с поддержкой стопы.',
-    image_url: 'https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?auto=format&fit=crop&w=900&q=80',
-    sizes: [
-      { size: '38-42', stock: 10 },
-      { size: '42-46', stock: 9 },
-    ],
-  },
-];
+const CATEGORY_MAP = {
+  sneakers: 'Кроссовки',
+  shoes: 'Кроссовки',
+  hoodies: 'Одежда',
+  tshirts: 'Одежда',
+  pants: 'Одежда',
+  jackets: 'Одежда',
+  clothing: 'Одежда',
+  belts: 'Аксессуары',
+  glasses: 'Аксессуары',
+  accessories: 'Аксессуары',
+};
+
+// Единая карта статусов с сайтом (lib/orders.js)
+export const ORDER_STATUS_TO_DB = {
+  Новый: 'new',
+  'В обработке': 'processing',
+  'У курьера': 'shipped',
+  Доставлен: 'delivered',
+  Отменён: 'cancelled',
+};
+
+export const DB_STATUS_TO_LABEL = {
+  new: 'Новый',
+  processing: 'В обработке',
+  shipped: 'У курьера',
+  courier: 'У курьера', // обратная совместимость со старыми заказами
+  delivered: 'Доставлен',
+  cancelled: 'Отменён',
+};
+
+export const PAYMENT_STATUS_LABELS = {
+  pending_payment: 'Ожидает оплаты',
+  pending_verification: 'Ожидает подтверждения',
+  paid: 'Оплачено',
+  rejected: 'Отклонено',
+  cash_on_delivery: 'Оплата при получении',
+};
+
+export const PAYMENT_METHOD_LABELS = {
+  uzcard_humo: 'Uzcard / Humo (перевод)',
+  visa: 'Visa (перевод)',
+  card: 'Перевод на карту',
+  payme: 'Payme',
+  click: 'Click',
+  cash: 'Наличными при получении',
+};
+
+function parseImageUrls(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map(String).filter(Boolean);
+  const str = String(raw).trim();
+  if (!str) return [];
+  try {
+    const parsed = JSON.parse(str);
+    if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
+  } catch {
+    // plain URL or file_id
+  }
+  return [str];
+}
+
+function buildSupabaseDescription(r) {
+  const parts = [];
+  if (r.description && String(r.description).trim()) parts.push(String(r.description).trim());
+  const meta = [];
+  if (r.colorway && String(r.colorway).trim()) meta.push(`Цвет: ${String(r.colorway).trim()}`);
+  if (r.material && String(r.material).trim()) meta.push(`Материал: ${String(r.material).trim()}`);
+  if (r.season && String(r.season).trim()) meta.push(`Сезон: ${String(r.season).trim()}`);
+  if (r.availability_status === 'preorder') meta.push('Статус: Предзаказ');
+  if (meta.length) parts.push(meta.join('\n'));
+  return parts.join('\n\n');
+}
 
 export async function initDatabase() {
-  try {
-    await db.execute('PRAGMA foreign_keys = ON;');
-  } catch {
-    // Некоторые прокси-режимы libSQL не требуют ручного PRAGMA
-  }
+  await db.batch(
+    [
+      `CREATE TABLE IF NOT EXISTS products (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        brand TEXT DEFAULT '',
+        category TEXT NOT NULL,
+        price INTEGER NOT NULL,
+        old_price INTEGER,
+        description TEXT DEFAULT '',
+        image_url TEXT DEFAULT '',
+        images_json TEXT DEFAULT '[]',
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      )`,
+      `CREATE TABLE IF NOT EXISTS product_sizes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id INTEGER NOT NULL,
+        size TEXT NOT NULL,
+        stock INTEGER NOT NULL DEFAULT 0,
+        UNIQUE(product_id, size),
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+      )`,
+      `CREATE TABLE IF NOT EXISTS bot_carts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        telegram_user_id INTEGER NOT NULL,
+        product_id INTEGER NOT NULL,
+        size TEXT NOT NULL,
+        quantity INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(telegram_user_id, product_id, size),
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+      )`,
+      `CREATE TABLE IF NOT EXISTS orders (
+        id TEXT PRIMARY KEY,
+        customer_name TEXT NOT NULL,
+        customer_phone TEXT NOT NULL,
+        delivery_address TEXT NOT NULL,
+        items TEXT NOT NULL DEFAULT '[]',
+        subtotal REAL NOT NULL DEFAULT 0,
+        discount REAL NOT NULL DEFAULT 0,
+        total REAL NOT NULL DEFAULT 0,
+        promo_code TEXT NOT NULL DEFAULT '',
+        payment_method TEXT NOT NULL,
+        payment_status TEXT NOT NULL DEFAULT 'pending_payment',
+        order_status TEXT NOT NULL DEFAULT 'new',
+        client_id TEXT NOT NULL DEFAULT '',
+        telegram_id TEXT NOT NULL DEFAULT '',
+        telegram_username TEXT NOT NULL DEFAULT '',
+        receipt_url TEXT NOT NULL DEFAULT '',
+        payment_note TEXT NOT NULL DEFAULT '',
+        card_last4 TEXT NOT NULL DEFAULT '',
+        wallet_phone TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      )`,
+      `CREATE TABLE IF NOT EXISTS order_counters (
+        name TEXT PRIMARY KEY,
+        value INTEGER NOT NULL DEFAULT 0
+      )`,
+      `CREATE TABLE IF NOT EXISTS subscribers (
+        telegram_id TEXT PRIMARY KEY,
+        client_id TEXT NOT NULL DEFAULT '',
+        username TEXT NOT NULL DEFAULT '',
+        first_name TEXT NOT NULL DEFAULT '',
+        last_name TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        subscribed INTEGER NOT NULL DEFAULT 1,
+        last_seen_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_bot_carts_user ON bot_carts(telegram_user_id)`,
+      `CREATE INDEX IF NOT EXISTS idx_product_sizes_product ON product_sizes(product_id)`,
+    ],
+    'write'
+  );
 
-  await db.batch([
-    `CREATE TABLE IF NOT EXISTS products (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      category TEXT NOT NULL,
-      price INTEGER NOT NULL,
-      description TEXT DEFAULT '',
-      image_url TEXT DEFAULT '',
-      is_active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP
-    )`,
-    `CREATE TABLE IF NOT EXISTS product_sizes (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      product_id INTEGER NOT NULL,
-      size TEXT NOT NULL,
-      stock INTEGER NOT NULL DEFAULT 0,
-      UNIQUE(product_id, size),
-      FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
-    )`,
-    `CREATE TABLE IF NOT EXISTS bot_carts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      telegram_user_id INTEGER NOT NULL,
-      product_id INTEGER NOT NULL,
-      size TEXT NOT NULL,
-      quantity INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE(telegram_user_id, product_id, size),
-      FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
-    )`,
-    `CREATE TABLE IF NOT EXISTS orders (
-      id TEXT PRIMARY KEY,
-      customer_name TEXT NOT NULL,
-      customer_phone TEXT NOT NULL,
-      delivery_address TEXT NOT NULL,
-      items TEXT NOT NULL DEFAULT '[]',
-      subtotal REAL NOT NULL DEFAULT 0,
-      discount REAL NOT NULL DEFAULT 0,
-      total REAL NOT NULL DEFAULT 0,
-      promo_code TEXT NOT NULL DEFAULT '',
-      payment_method TEXT NOT NULL,
-      payment_status TEXT NOT NULL DEFAULT 'pending',
-      card_last4 TEXT NOT NULL DEFAULT '',
-      wallet_phone TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-      order_status TEXT NOT NULL DEFAULT 'new',
-      client_id TEXT NOT NULL DEFAULT '',
-      telegram_username TEXT NOT NULL DEFAULT ''
-    )`,
-    `CREATE INDEX IF NOT EXISTS idx_bot_carts_user ON bot_carts(telegram_user_id)`,
-    `CREATE INDEX IF NOT EXISTS idx_product_sizes_product ON product_sizes(product_id)`,
-  ], 'write');
-
-  // Безопасно добавляем недостающие колонки для бота в существующую таблицу orders
+  // Безопасно добавляем недостающие колонки в существующие таблицы
   const alterStatements = [
+    "ALTER TABLE products ADD COLUMN brand TEXT DEFAULT ''",
+    'ALTER TABLE products ADD COLUMN old_price INTEGER',
+    "ALTER TABLE products ADD COLUMN images_json TEXT DEFAULT '[]'",
     'ALTER TABLE orders ADD COLUMN telegram_user_id INTEGER',
+    "ALTER TABLE orders ADD COLUMN telegram_id TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE orders ADD COLUMN receipt_url TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE orders ADD COLUMN payment_note TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE orders ADD COLUMN receipt_file_id TEXT DEFAULT ''",
     'ALTER TABLE orders ADD COLUMN stock_restored INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE orders ADD COLUMN admin_message_id INTEGER',
@@ -196,61 +180,150 @@ export async function initDatabase() {
   }
   await db.execute('CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(telegram_user_id)');
 
-  // Заполняем реалистичными мокап-товарами Dayz Drop, если каталог пуст
-  const countRes = await db.execute('SELECT COUNT(*) as cnt FROM products');
-  const productCount = Number(countRes.rows[0]?.cnt ?? 0);
-
-  if (productCount === 0) {
-    await seedDemoProducts();
+  // Подтягиваем актуальный каталог из Supabase при старте (не падаем при ошибке сети)
+  try {
+    const syncRes = await syncProductsFromSupabase();
+    if (syncRes.ok) {
+      console.log(`Каталог синхронизирован с Supabase: ${syncRes.count} товаров.`);
+    }
+  } catch (err) {
+    console.warn('Не удалось синхронизировать каталог с Supabase при старте:', err?.message || err);
   }
 }
 
-async function seedDemoProducts() {
-  for (const item of SEED_PRODUCTS) {
-    const res = await db.execute({
-      sql: `INSERT INTO products (name, category, price, description, image_url, is_active)
-            VALUES (?, ?, ?, ?, ?, 1)`,
-      args: [item.name, item.category, item.price, item.description, item.image_url],
+export async function syncProductsFromSupabase() {
+  if (!config.supabaseUrl || !config.supabaseAnonKey) {
+    return { ok: false, reason: 'not_configured', count: 0 };
+  }
+
+  const url = `${config.supabaseUrl}/rest/v1/products?select=id,category,brand,title,price,old_price,sizes,image_url,in_stock,availability_status,colorway,material,season,description&order=id.asc`;
+  const res = await fetch(url, {
+    headers: {
+      apikey: config.supabaseAnonKey,
+      Authorization: `Bearer ${config.supabaseAnonKey}`,
+    },
+  });
+
+  if (!res.ok) {
+    return { ok: false, reason: `http_${res.status}`, count: 0 };
+  }
+
+  const rows = await res.json();
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return { ok: true, count: 0 };
+  }
+
+  const existingSizesRes = await db.execute('SELECT product_id, size, stock FROM product_sizes');
+  const existingStockMap = new Map();
+  for (const s of existingSizesRes.rows) {
+    existingStockMap.set(`${Number(s.product_id)}:${String(s.size)}`, Number(s.stock));
+  }
+
+  for (const r of rows) {
+    const id = Number(r.id);
+    const brand = String(r.brand || '').trim();
+    const title = String(r.title || '').trim();
+    const name = brand && title && !title.toLowerCase().includes(brand.toLowerCase())
+      ? `${brand} — ${title}`
+      : (title || brand || `Товар #${id}`);
+    const category = CATEGORY_MAP[String(r.category || '').toLowerCase()] || 'Одежда';
+    const price = Math.round(Number(r.price) || 0);
+    const oldPrice = r.old_price ? Math.round(Number(r.old_price)) : null;
+    const description = buildSupabaseDescription(r);
+    const images = parseImageUrls(r.image_url);
+    const coverImage = images[0] || '';
+    const imagesJson = JSON.stringify(images);
+    const isActive = r.availability_status === 'out_of_stock' ? 0 : 1;
+
+    await db.execute({
+      sql: `INSERT INTO products (id, name, brand, category, price, old_price, description, image_url, images_json, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+              name = excluded.name,
+              brand = excluded.brand,
+              category = excluded.category,
+              price = excluded.price,
+              old_price = excluded.old_price,
+              description = excluded.description,
+              image_url = excluded.image_url,
+              images_json = excluded.images_json,
+              is_active = excluded.is_active`,
+      args: [id, name, brand, category, price, oldPrice, description, coverImage, imagesJson, isActive],
     });
-    const productId = Number(res.lastInsertRowid);
-    for (const s of item.sizes) {
+
+    const sizes = Array.isArray(r.sizes) ? r.sizes : [];
+    const defaultStock = r.in_stock && r.availability_status !== 'out_of_stock' ? 5 : 0;
+
+    for (const s of sizes) {
+      const sizeStr = String(s).trim();
+      if (!sizeStr) continue;
+      const key = `${id}:${sizeStr}`;
+      // Сохраняем текущий остаток, если размер уже есть в Turso, иначе ставим defaultStock
+      const stock = existingStockMap.has(key) ? existingStockMap.get(key) : defaultStock;
       await db.execute({
-        sql: `INSERT INTO product_sizes (product_id, size, stock) VALUES (?, ?, ?)`,
-        args: [productId, s.size, s.stock],
+        sql: `INSERT INTO product_sizes (product_id, size, stock)
+              VALUES (?, ?, ?)
+              ON CONFLICT(product_id, size) DO NOTHING`,
+        args: [id, sizeStr, stock],
       });
     }
   }
+
+  return { ok: true, count: rows.length };
 }
 
-export async function getCategories() {
-  const res = await db.execute(
-    'SELECT DISTINCT category FROM products WHERE is_active = 1 ORDER BY category'
-  );
-  const fromDb = res.rows.map((r) => String(r.category)).filter(Boolean);
-  if (fromDb.length === 0) return [...config.defaultCategories];
-
-  // Сохраняем привычный порядок базовых категорий, остальные добавляем в конец
-  const ordered = config.defaultCategories.filter((c) => fromDb.includes(c));
-  const extra = fromDb.filter((c) => !config.defaultCategories.includes(c));
-  return [...ordered, ...extra];
+export async function registerSubscriber(from) {
+  if (!from?.id) return;
+  const tgId = String(from.id);
+  try {
+    await db.execute({
+      sql: `INSERT INTO subscribers (telegram_id, client_id, username, first_name, last_name, subscribed, last_seen_at)
+            VALUES (?, ?, ?, ?, ?, 1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+            ON CONFLICT(telegram_id) DO UPDATE SET
+              username = excluded.username,
+              first_name = excluded.first_name,
+              last_name = excluded.last_name,
+              subscribed = 1,
+              last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+      args: [tgId, tgId, from.username || '', from.first_name || '', from.last_name || ''],
+    });
+  } catch {
+    // ignore
+  }
 }
 
-export async function getProductsByCategory(category) {
-  const isAll = !category || category === 'ALL' || category === 'Все товары';
-  const prodRes = isAll
-    ? await db.execute(
-        'SELECT id, name, category, price, description, image_url FROM products WHERE is_active = 1 ORDER BY id DESC'
-      )
-    : await db.execute({
-        sql: 'SELECT id, name, category, price, description, image_url FROM products WHERE is_active = 1 AND category = ? ORDER BY id DESC',
-        args: [category],
-      });
+export async function getActiveSubscriberIds() {
+  try {
+    const res = await db.execute('SELECT telegram_id FROM subscribers WHERE subscribed = 1');
+    return res.rows.map((r) => String(r.telegram_id)).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
-  if (prodRes.rows.length === 0) return [];
+export async function getStorePaymentInfo() {
+  try {
+    const res = await db.execute({
+      sql: `SELECT value FROM store_settings WHERE key = 'payment_settings' LIMIT 1`,
+      args: [],
+    });
+    if (res.rows.length > 0 && res.rows[0].value) {
+      const parsed = JSON.parse(String(res.rows[0].value));
+      const lines = [];
+      if (parsed.uzcardCard) lines.push(`💳 <b>Uzcard / Humo:</b> <code>${parsed.uzcardCard}</code>${parsed.uzcardHolder ? ` (${parsed.uzcardHolder})` : ''}`);
+      if (parsed.visaCard) lines.push(`💳 <b>Visa:</b> <code>${parsed.visaCard}</code>${parsed.visaHolder ? ` (${parsed.visaHolder})` : ''}`);
+      if (parsed.clickPhone) lines.push(`📱 <b>Click:</b> <code>${parsed.clickPhone}</code>`);
+      if (parsed.paymePhone) lines.push(`📱 <b>Payme:</b> <code>${parsed.paymePhone}</code>`);
+      if (parsed.note) lines.push(`\n<i>${parsed.note}</i>`);
+      if (lines.length > 0) return { html: lines.join('\n'), isHtml: true };
+    }
+  } catch {
+    // fallback to .env PAYMENT_CARD_INFO
+  }
+  return { html: config.paymentCardInfo, isHtml: false };
+}
 
-  const sizesRes = await db.execute(
-    'SELECT product_id, size, stock FROM product_sizes ORDER BY id ASC'
-  );
+function hydrateProducts(prodRows, sizesRes) {
   const sizesMap = new Map();
   for (const row of sizesRes.rows) {
     const pid = Number(row.product_id);
@@ -261,51 +334,84 @@ export async function getProductsByCategory(category) {
     });
   }
 
-  return prodRes.rows.map((row) => ({
-    id: Number(row.id),
-    name: String(row.name),
-    category: String(row.category),
-    price: Number(row.price),
-    description: String(row.description || ''),
-    image_url: String(row.image_url || ''),
-    sizes: sizesMap.get(Number(row.id)) || [],
-  }));
+  return prodRows.map((row) => {
+    const images = parseImageUrls(row.images_json);
+    const cover = String(row.image_url || '') || images[0] || '';
+    const allImages = images.length > 0 ? images : (cover ? [cover] : []);
+    return {
+      id: Number(row.id),
+      name: String(row.name),
+      brand: String(row.brand || ''),
+      category: String(row.category),
+      price: Number(row.price),
+      old_price: row.old_price ? Number(row.old_price) : null,
+      description: String(row.description || ''),
+      image_url: cover,
+      images: allImages,
+      sizes: sizesMap.get(Number(row.id)) || [],
+    };
+  });
+}
+
+export async function getCategories() {
+  const res = await db.execute(
+    'SELECT DISTINCT category FROM products WHERE is_active = 1 ORDER BY category'
+  );
+  const fromDb = res.rows.map((r) => String(r.category)).filter(Boolean);
+  if (fromDb.length === 0) return [...config.defaultCategories];
+
+  const ordered = config.defaultCategories.filter((c) => fromDb.includes(c));
+  const extra = fromDb.filter((c) => !config.defaultCategories.includes(c));
+  return [...ordered, ...extra];
+}
+
+export async function getProductsByCategory(category) {
+  const isAll = !category || category === 'ALL' || category === 'Все товары';
+  const prodRes = isAll
+    ? await db.execute(
+        'SELECT id, name, brand, category, price, old_price, description, image_url, images_json FROM products WHERE is_active = 1 ORDER BY id DESC'
+      )
+    : await db.execute({
+        sql: 'SELECT id, name, brand, category, price, old_price, description, image_url, images_json FROM products WHERE is_active = 1 AND category = ? ORDER BY id DESC',
+        args: [category],
+      });
+
+  if (prodRes.rows.length === 0) return [];
+  const sizesRes = await db.execute('SELECT product_id, size, stock FROM product_sizes ORDER BY id ASC');
+  return hydrateProducts(prodRes.rows, sizesRes);
+}
+
+export async function searchProducts(query) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return [];
+  const all = await getProductsByCategory('ALL');
+  return all.filter((p) => {
+    const hay = `${p.name} ${p.brand} ${p.category} ${p.description}`.toLowerCase();
+    return hay.includes(q);
+  });
 }
 
 export async function getProductById(productId) {
   const prodRes = await db.execute({
-    sql: 'SELECT id, name, category, price, description, image_url FROM products WHERE id = ? AND is_active = 1',
+    sql: 'SELECT id, name, brand, category, price, old_price, description, image_url, images_json FROM products WHERE id = ? AND is_active = 1',
     args: [Number(productId)],
   });
   if (prodRes.rows.length === 0) return null;
-
-  const row = prodRes.rows[0];
   const sizesRes = await db.execute({
-    sql: 'SELECT size, stock FROM product_sizes WHERE product_id = ? ORDER BY id ASC',
+    sql: 'SELECT product_id, size, stock FROM product_sizes WHERE product_id = ? ORDER BY id ASC',
     args: [Number(productId)],
   });
-
-  return {
-    id: Number(row.id),
-    name: String(row.name),
-    category: String(row.category),
-    price: Number(row.price),
-    description: String(row.description || ''),
-    image_url: String(row.image_url || ''),
-    sizes: sizesRes.rows.map((s) => ({
-      size: String(s.size),
-      stock: Number(s.stock),
-    })),
-  };
+  return hydrateProducts(prodRes.rows, sizesRes)[0];
 }
 
 export async function createProduct({ name, category, price, description, imageUrl, sizes }) {
   const tx = await db.transaction('write');
   try {
+    const imagesJson = imageUrl ? JSON.stringify([imageUrl]) : '[]';
     const res = await tx.execute({
-      sql: `INSERT INTO products (name, category, price, description, image_url, is_active)
-            VALUES (?, ?, ?, ?, ?, 1)`,
-      args: [name, category, Math.round(Number(price)), description || '', imageUrl || ''],
+      sql: `INSERT INTO products (name, category, price, description, image_url, images_json, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, 1)`,
+      args: [name, category, Math.round(Number(price)), description || '', imageUrl || '', imagesJson],
     });
     const productId = Number(res.lastInsertRowid);
 
@@ -368,6 +474,7 @@ export async function getCart(telegramUserId) {
             c.size,
             c.quantity,
             p.name,
+            p.brand,
             p.price,
             p.image_url,
             COALESCE(ps.stock, 0) AS stock
@@ -386,6 +493,7 @@ export async function getCart(telegramUserId) {
       id: Number(r.id),
       productId: Number(r.product_id),
       name: String(r.name),
+      brand: String(r.brand || ''),
       size: String(r.size),
       quantity,
       price,
@@ -450,28 +558,22 @@ export async function clearCart(telegramUserId) {
   });
 }
 
-function generateOrderId() {
-  const year = String(new Date().getFullYear()).slice(-2);
-  const rand = String(Math.floor(1000 + Math.random() * 9000));
-  const tail = String(Date.now()).slice(-3);
-  return `DD-${year}-${rand}${tail}`;
+async function generateSequentialOrderId(tx) {
+  await tx.execute({
+    sql: `INSERT OR IGNORE INTO order_counters (name, value) VALUES ('orders', 0)`,
+    args: [],
+  });
+  await tx.execute({
+    sql: `UPDATE order_counters SET value = value + 1 WHERE name = 'orders'`,
+    args: [],
+  });
+  const res = await tx.execute({
+    sql: `SELECT value FROM order_counters WHERE name = 'orders' LIMIT 1`,
+    args: [],
+  });
+  const seq = Number(res.rows?.[0]?.value) || Math.floor(1000 + Math.random() * 9000);
+  return `DD-${String(seq).padStart(5, '0')}`;
 }
-
-const ORDER_STATUS_TO_DB = {
-  Новый: 'new',
-  'В обработке': 'processing',
-  'У курьера': 'courier',
-  Доставлен: 'delivered',
-  Отменён: 'cancelled',
-};
-
-const DB_STATUS_TO_LABEL = {
-  new: 'Новый',
-  processing: 'В обработке',
-  courier: 'У курьера',
-  delivered: 'Доставлен',
-  cancelled: 'Отменён',
-};
 
 function mapOrderRow(row) {
   let items = [];
@@ -479,33 +581,44 @@ function mapOrderRow(row) {
     const parsed = JSON.parse(String(row.items || '[]'));
     if (Array.isArray(parsed)) {
       items = parsed.map((i) => ({
-        product_id: Number(i.product_id || i.productId || 0),
-        product_name: String(i.product_name || i.name || ''),
+        product_id: Number(i.productId || i.product_id || 0),
+        product_name: String(i.title || i.product_name || i.name || 'Товар'),
+        brand: String(i.brand || ''),
         size: String(i.size || ''),
-        quantity: Number(i.quantity || i.qty || 1),
-        unit_price: Number(i.unit_price || i.price || 0),
+        quantity: Number(i.qty || i.quantity || 1),
+        unit_price: Number(i.price || i.unit_price || 0),
       }));
     }
   } catch {
     items = [];
   }
 
-  const rawAddress = String(row.delivery_address || '');
   const rawStatus = String(row.order_status || 'new');
+  const rawPayMethod = String(row.payment_method || '');
+  const rawPayStatus = String(row.payment_status || 'pending_payment');
+  const tgId = row.telegram_id ? Number(row.telegram_id) : (row.telegram_user_id ? Number(row.telegram_user_id) : null);
 
   return {
     id: String(row.id),
     order_number: String(row.id),
-    telegram_user_id: row.telegram_user_id ? Number(row.telegram_user_id) : null,
+    telegram_user_id: tgId,
     telegram_username: String(row.telegram_username || ''),
     customer_name: String(row.customer_name || ''),
     phone: String(row.customer_phone || ''),
     delivery_type: '',
-    address: rawAddress,
-    payment_method: String(row.payment_method || ''),
+    address: String(row.delivery_address || ''),
+    payment_method: PAYMENT_METHOD_LABELS[rawPayMethod] || rawPayMethod,
+    payment_method_code: rawPayMethod,
+    payment_status: rawPayStatus,
+    payment_status_label: PAYMENT_STATUS_LABELS[rawPayStatus] || rawPayStatus,
     receipt_file_id: String(row.receipt_file_id || ''),
+    receipt_url: String(row.receipt_url || ''),
+    promo_code: String(row.promo_code || ''),
+    subtotal: Number(row.subtotal || row.total || 0),
+    discount: Number(row.discount || 0),
     total_amount: Number(row.total || 0),
     status: DB_STATUS_TO_LABEL[rawStatus] || rawStatus,
+    order_status_code: rawStatus,
     stock_restored: Number(row.stock_restored || 0),
     created_at: String(row.created_at || ''),
     items,
@@ -519,8 +632,9 @@ export async function createOrderFromCart({
   phone,
   deliveryType,
   address,
-  paymentMethod,
+  paymentMethodCode,
   receiptFileId,
+  promoCode = '',
 }) {
   const tx = await db.transaction('write');
   try {
@@ -531,7 +645,9 @@ export async function createOrderFromCart({
               c.size,
               c.quantity,
               p.name,
+              p.brand,
               p.price,
+              p.image_url,
               COALESCE(ps.stock, 0) AS stock
             FROM bot_carts c
             JOIN products p ON p.id = c.product_id
@@ -549,13 +665,14 @@ export async function createOrderFromCart({
     const items = cartRes.rows.map((r) => ({
       productId: Number(r.product_id),
       name: String(r.name),
+      brand: String(r.brand || ''),
       size: String(r.size),
       quantity: Number(r.quantity),
       unitPrice: Number(r.price),
+      imageUrl: String(r.image_url || ''),
       stock: Number(r.stock),
     }));
 
-    // Проверяем наличие всех позиций
     for (const item of items) {
       if (item.quantity > item.stock) {
         await tx.rollback();
@@ -567,19 +684,39 @@ export async function createOrderFromCart({
       }
     }
 
-    const totalAmount = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
-    const orderId = generateOrderId();
+    const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+    const cleanPromo = String(promoCode || '').trim().toUpperCase();
+    const rate = config.promoDiscounts[cleanPromo] || 0;
+    const validPromo = rate > 0 ? cleanPromo : '';
+    const discount = rate > 0 ? Math.round(subtotal * rate) : 0;
+    const totalAmount = Math.max(0, subtotal - discount);
+
+    const orderId = await generateSequentialOrderId(tx);
     const deliveryAddress = deliveryType ? `${deliveryType} — ${address}` : address;
+
+    // Формат items полностью совместим с сайтом (lib/orders.js + admin.html)
     const itemsJson = JSON.stringify(
       items.map((i) => ({
-        product_id: i.productId,
-        product_name: i.name,
+        productId: String(i.productId),
+        title: i.name,
+        brand: i.brand,
         size: i.size,
-        quantity: i.quantity,
-        unit_price: i.unitPrice,
+        color: '',
+        image: i.imageUrl,
+        qty: i.quantity,
+        price: i.unitPrice,
       }))
     );
-    const paymentStatus = receiptFileId ? 'pending_verification' : 'pending';
+
+    const methodCode = paymentMethodCode || 'cash';
+    const paymentStatus =
+      methodCode === 'cash'
+        ? 'cash_on_delivery'
+        : receiptFileId
+          ? 'pending_verification'
+          : 'pending_payment';
+
+    const tgIdStr = String(telegramUserId);
 
     await tx.execute({
       sql: `INSERT INTO orders (
@@ -596,22 +733,26 @@ export async function createOrderFromCart({
               payment_status,
               order_status,
               client_id,
+              telegram_id,
               telegram_username,
               telegram_user_id,
               receipt_file_id,
               stock_restored
-            ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, '', ?, ?, 'new', ?, ?, ?, ?, 0)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, 0)`,
       args: [
         orderId,
         customerName,
         phone,
         deliveryAddress,
         itemsJson,
+        subtotal,
+        discount,
         totalAmount,
-        totalAmount,
-        paymentMethod,
+        validPromo,
+        methodCode,
         paymentStatus,
-        String(telegramUserId),
+        tgIdStr,
+        tgIdStr,
         telegramUsername || '',
         Number(telegramUserId),
         receiptFileId || '',
@@ -628,7 +769,7 @@ export async function createOrderFromCart({
       });
     }
 
-    // Очищаем корзину пользователя
+    // Очищаем корзину
     await tx.execute({
       sql: 'DELETE FROM bot_carts WHERE telegram_user_id = ?',
       args: [Number(telegramUserId)],
@@ -647,8 +788,14 @@ export async function createOrderFromCart({
         phone,
         delivery_type: deliveryType,
         address: deliveryAddress,
-        payment_method: paymentMethod,
+        payment_method: PAYMENT_METHOD_LABELS[methodCode] || methodCode,
+        payment_method_code: methodCode,
+        payment_status: paymentStatus,
+        payment_status_label: PAYMENT_STATUS_LABELS[paymentStatus] || paymentStatus,
         receipt_file_id: receiptFileId || '',
+        promo_code: validPromo,
+        subtotal,
+        discount,
         total_amount: totalAmount,
         status: 'Новый',
         items: items.map((i) => ({
@@ -667,12 +814,21 @@ export async function createOrderFromCart({
 }
 
 export async function getUserOrders(telegramUserId, limit = 5) {
+  const tgStr = String(telegramUserId);
   const res = await db.execute({
     sql: `SELECT * FROM orders
-          WHERE telegram_user_id = ? OR client_id = ?
+          WHERE telegram_user_id = ? OR telegram_id = ? OR client_id = ?
           ORDER BY created_at DESC
           LIMIT ?`,
-    args: [Number(telegramUserId), String(telegramUserId), Number(limit)],
+    args: [Number(telegramUserId), tgStr, tgStr, Number(limit)],
+  });
+  return res.rows.map(mapOrderRow);
+}
+
+export async function getRecentOrders(limit = 10) {
+  const res = await db.execute({
+    sql: `SELECT * FROM orders ORDER BY created_at DESC LIMIT ?`,
+    args: [Number(limit)],
   });
   return res.rows.map(mapOrderRow);
 }
@@ -712,24 +868,26 @@ export async function updateOrderStatus(orderId, newStatus) {
 
     let nextStockRestored = stockRestored;
 
-    // При отмене возвращаем остатки в БД (только один раз)
     if (newStatus === 'Отменён' && stockRestored === 0) {
       for (const item of order.items) {
-        await tx.execute({
-          sql: `UPDATE product_sizes SET stock = stock + ? WHERE product_id = ? AND size = ?`,
-          args: [Number(item.quantity), Number(item.product_id), String(item.size)],
-        });
+        if (item.product_id) {
+          await tx.execute({
+            sql: `UPDATE product_sizes SET stock = stock + ? WHERE product_id = ? AND size = ?`,
+            args: [Number(item.quantity), Number(item.product_id), String(item.size)],
+          });
+        }
       }
       nextStockRestored = 1;
     }
 
-    // Если заказ вернули из «Отменён» в активный статус — снова списываем остатки
     if (currentStatus === 'Отменён' && newStatus !== 'Отменён' && stockRestored === 1) {
       for (const item of order.items) {
-        await tx.execute({
-          sql: `UPDATE product_sizes SET stock = MAX(0, stock - ?) WHERE product_id = ? AND size = ?`,
-          args: [Number(item.quantity), Number(item.product_id), String(item.size)],
-        });
+        if (item.product_id) {
+          await tx.execute({
+            sql: `UPDATE product_sizes SET stock = MAX(0, stock - ?) WHERE product_id = ? AND size = ?`,
+            args: [Number(item.quantity), Number(item.product_id), String(item.size)],
+          });
+        }
       }
       nextStockRestored = 0;
     }
@@ -752,4 +910,54 @@ export async function updateOrderStatus(orderId, newStatus) {
     await tx.rollback();
     throw err;
   }
+}
+
+export async function updateOrderPaymentStatus(orderId, paymentStatus) {
+  const res = await db.execute({
+    sql: 'SELECT * FROM orders WHERE id = ?',
+    args: [String(orderId)],
+  });
+  if (res.rows.length === 0) return { ok: false, reason: 'not_found' };
+
+  const order = mapOrderRow(res.rows[0]);
+  const nextOrderStatus =
+    paymentStatus === 'paid' && order.order_status_code === 'new'
+      ? 'processing'
+      : order.order_status_code;
+
+  await db.execute({
+    sql: 'UPDATE orders SET payment_status = ?, order_status = ? WHERE id = ?',
+    args: [String(paymentStatus), String(nextOrderStatus), String(orderId)],
+  });
+
+  const updated = await getOrderById(orderId);
+  return { ok: true, order: updated, previousPaymentStatus: order.payment_status };
+}
+
+export async function getAdminStats() {
+  const [ordersRes, subsRes, prodsRes] = await Promise.all([
+    db.execute(`SELECT order_status, COUNT(*) as cnt, COALESCE(SUM(total), 0) as sum_total FROM orders GROUP BY order_status`),
+    db.execute(`SELECT COUNT(*) as cnt FROM subscribers WHERE subscribed = 1`).catch(() => ({ rows: [{ cnt: 0 }] })),
+    db.execute(`SELECT COUNT(*) as cnt FROM products WHERE is_active = 1`),
+  ]);
+
+  let totalOrders = 0;
+  let newOrders = 0;
+  let revenue = 0;
+  for (const r of ordersRes.rows) {
+    const st = String(r.order_status || '');
+    const cnt = Number(r.cnt || 0);
+    const sum = Number(r.sum_total || 0);
+    totalOrders += cnt;
+    if (st === 'new') newOrders += cnt;
+    if (st !== 'cancelled') revenue += sum;
+  }
+
+  return {
+    totalOrders,
+    newOrders,
+    revenue,
+    subscribers: Number(subsRes.rows[0]?.cnt || 0),
+    activeProducts: Number(prodsRes.rows[0]?.cnt || 0),
+  };
 }

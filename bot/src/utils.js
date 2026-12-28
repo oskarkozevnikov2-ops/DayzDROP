@@ -2,12 +2,14 @@ import { config } from './config.js';
 
 export const ORDER_STATUSES = [
   { key: 'processing', value: 'В обработке', label: '🔄 В обработке', emoji: '🔄' },
-  { key: 'courier', value: 'У курьера', label: '🚚 У курьера', emoji: '🚚' },
+  { key: 'shipped', value: 'У курьера', label: '🚚 У курьера', emoji: '🚚' },
   { key: 'delivered', value: 'Доставлен', label: '✅ Доставлен', emoji: '✅' },
   { key: 'cancelled', value: 'Отменён', label: '❌ Отменён', emoji: '❌' },
 ];
 
 export const STATUS_BY_KEY = Object.fromEntries(ORDER_STATUSES.map((s) => [s.key, s]));
+// Обратная совместимость со старыми кнопками, где ключ был 'courier'
+STATUS_BY_KEY.courier = STATUS_BY_KEY.shipped;
 
 export const STATUS_EMOJI = {
   Новый: '🆕',
@@ -28,7 +30,7 @@ export function getCategoryLabel(category, count) {
   return count !== undefined ? `${emoji} ${category} (${count})` : `${emoji} ${category}`;
 }
 
-export function stepProgress(current, total = 5) {
+export function stepProgress(current, total = 6) {
   const filled = '●'.repeat(Math.max(0, current));
   const empty = '○'.repeat(Math.max(0, total - current));
   return `${filled}${empty}  Шаг ${current} из ${total}`;
@@ -86,7 +88,7 @@ function formatProductMetaLines(description) {
   };
 }
 
-export function formatProductCaption(product, index, total) {
+export function formatProductCaption(product, index, total, photoIndex = 0) {
   const availableSizes = product.sizes.filter((s) => s.stock > 0);
   const sizesText =
     availableSizes.length > 0
@@ -96,12 +98,24 @@ export function formatProductCaption(product, index, total) {
   const catEmoji = CATEGORY_EMOJI[product.category] || '📦';
   const { mainText, metaLines } = formatProductMetaLines(product.description);
   const isPreorder = String(product.description || '').toLowerCase().includes('предзаказ');
+  const photosCount = Array.isArray(product.images) ? product.images.length : 0;
+
+  let priceLine = `💰 <b>${formatPrice(product.price)}</b>`;
+  if (product.old_price && product.old_price > product.price) {
+    const pct = Math.round(((product.old_price - product.price) / product.old_price) * 100);
+    priceLine = `💰 <b>${formatPrice(product.price)}</b>  <s>${formatPrice(product.old_price)}</s>  <b>−${pct}%</b>`;
+  }
+  if (isPreorder) {
+    priceLine += '   ·   <i>⏳ Предзаказ</i>';
+  }
 
   const lines = [
     `<b>${escapeHtml(product.name)}</b>`,
-    `${catEmoji} ${escapeHtml(product.category)}  ·  <code>${index + 1} / ${total}</code>`,
+    `${catEmoji} ${escapeHtml(product.category)}  ·  <code>${index + 1} / ${total}</code>${
+      photosCount > 1 ? `  ·  📷 ${photoIndex + 1}/${photosCount}` : ''
+    }`,
     '━━━━━━━━━━━━━━━━',
-    `💰 <b>${formatPrice(product.price)}</b>${isPreorder ? '   ·   <i>⏳ Предзаказ</i>' : ''}`,
+    priceLine,
   ];
 
   if (mainText) {
@@ -118,7 +132,9 @@ export function formatProductCaption(product, index, total) {
     lines.push('', '👇 <i>Нажмите на нужный размер, чтобы добавить в корзину</i>');
   }
 
-  return lines.join('\n');
+  // Telegram ограничивает caption для фото 1024 символами
+  const caption = lines.join('\n');
+  return caption.length > 1020 ? `${caption.slice(0, 1017)}...` : caption;
 }
 
 export function formatCartText(cart) {
@@ -145,7 +161,9 @@ export function formatCartText(cart) {
     '',
     '━━━━━━━━━━━━━━━━',
     `🛍 Товаров: <b>${cart.totalCount} шт.</b>`,
-    `💳 Итого к оплате: <b>${formatPrice(cart.totalAmount)}</b>`
+    `💳 Итого к оплате: <b>${formatPrice(cart.totalAmount)}</b>`,
+    '',
+    '<i>💡 Есть промокод? Его можно ввести при оформлении заказа.</i>'
   );
   return lines.join('\n');
 }
@@ -164,18 +182,22 @@ export function formatOrderSummary(order) {
   const lines = [
     `<b>Заказ ${escapeHtml(order.order_number)}</b>`,
     `Статус: ${statusEmoji} <b>${escapeHtml(order.status)}</b>`,
+    order.payment_status_label ? `Оплата: <b>${escapeHtml(order.payment_status_label)}</b>` : '',
     '━━━━━━━━━━━━━━━━',
     `👤 <b>Покупатель:</b> ${escapeHtml(order.customer_name)}${
       order.telegram_username ? ` (@${escapeHtml(order.telegram_username)})` : ''
     }`,
-    `📞 <b>Телефон:</b> ${escapeHtml(order.phone)}`,
+    `📞 <b>Телефон:</b> <code>${escapeHtml(order.phone)}</code>`,
     order.delivery_type ? `🚚 <b>Доставка:</b> ${escapeHtml(order.delivery_type)}` : '',
     `📍 <b>Адрес:</b> ${escapeHtml(order.address)}`,
-    `💳 <b>Оплата:</b> ${escapeHtml(order.payment_method)}`,
-    order.receipt_file_id ? '🧾 <b>Чек:</b> прикреплён ✅' : '',
+    `💳 <b>Способ оплаты:</b> ${escapeHtml(order.payment_method)}`,
+    order.receipt_file_id || order.receipt_url ? '🧾 <b>Чек:</b> прикреплён ✅' : '',
     '',
     '<b>Состав заказа:</b>',
     itemsText || '—',
+    order.promo_code
+      ? `\n🏷 <b>Промокод:</b> <code>${escapeHtml(order.promo_code)}</code> (−${formatPrice(order.discount)})`
+      : '',
     '',
     '━━━━━━━━━━━━━━━━',
     `💰 <b>Итого: ${formatPrice(order.total_amount)}</b>`,
@@ -195,7 +217,10 @@ export function formatUserOrderCard(order) {
   return [
     `<b>${escapeHtml(order.order_number)}</b>${dateText ? `  ·  <i>${escapeHtml(dateText)}</i>` : ''}`,
     `Статус: ${statusEmoji} <b>${escapeHtml(order.status)}</b>`,
+    order.payment_status_label ? `Оплата: <i>${escapeHtml(order.payment_status_label)}</i>` : '',
     itemsText,
     `Сумма: <b>${formatPrice(order.total_amount)}</b>`,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }

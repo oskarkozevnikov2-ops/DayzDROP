@@ -1,11 +1,25 @@
 import { InlineKeyboard, Keyboard } from 'grammy';
-import { config, isAdmin } from '../config.js';
-import { createProduct, saveOrderAdminMessage, updateOrderStatus } from '../db.js';
-import { adminOrderStatusKeyboard, mainMenuKeyboard } from '../keyboards.js';
+import { config, getAdminChatIds, isAdmin } from '../config.js';
+import {
+  createProduct,
+  getActiveSubscriberIds,
+  getAdminStats,
+  getRecentOrders,
+  saveOrderAdminMessage,
+  syncProductsFromSupabase,
+  updateOrderPaymentStatus,
+  updateOrderStatus,
+} from '../db.js';
+import {
+  adminOrderStatusKeyboard,
+  adminPanelKeyboard,
+  ALL_MENU_TEXTS,
+  mainMenuKeyboard,
+} from '../keyboards.js';
 import { escapeHtml, formatOrderSummary, formatPrice, STATUS_BY_KEY, STATUS_EMOJI } from '../utils.js';
 
 function isCancelText(text) {
-  return typeof text === 'string' && text.trim() === '❌ Отмена';
+  return typeof text === 'string' && (text.trim() === '❌ Отмена' || ALL_MENU_TEXTS.has(text.trim()));
 }
 
 function parseSizesInput(raw) {
@@ -26,18 +40,14 @@ function parseSizesInput(raw) {
 }
 
 export async function notifyAdminAboutOrder(api, order) {
-  if (!config.adminChatId) {
+  const adminChatIds = getAdminChatIds();
+  if (!adminChatIds.length) {
     console.warn('TELEGRAM_ADMIN_CHAT_ID не задан — уведомление админу пропущено.');
     return;
   }
 
-  const adminChatIds = config.adminChatId
-    .split(',')
-    .map((id) => id.trim())
-    .filter(Boolean);
-
   const text = `<b>🆕 Новый заказ через бота!</b>\n\n${formatOrderSummary(order)}`;
-  const replyMarkup = adminOrderStatusKeyboard(order.id, order.status);
+  const replyMarkup = adminOrderStatusKeyboard(order.id, order.status, order.payment_status);
 
   for (const chatId of adminChatIds) {
     try {
@@ -51,7 +61,7 @@ export async function notifyAdminAboutOrder(api, order) {
       } else {
         if (order.receipt_file_id) {
           await api.sendPhoto(chatId, order.receipt_file_id, {
-            caption: `Чек к заказу ${order.order_number}`,
+            caption: `🧾 Чек к заказу ${order.order_number}`,
           });
         }
         sent = await api.sendMessage(chatId, text, {
@@ -67,6 +77,81 @@ export async function notifyAdminAboutOrder(api, order) {
       console.error(`Ошибка отправки заказа ${order.order_number} админу ${chatId}:`, err?.message || err);
     }
   }
+}
+
+export async function broadcastConversation(conversation, ctx) {
+  if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
+    await ctx.reply('⛔ Эта команда доступна только администратору.');
+    return;
+  }
+
+  const cancelKb = new Keyboard().text('❌ Отмена').resized();
+  await ctx.reply(
+    [
+      '<b>📢 Рассылка подписчикам Dayz Drop</b>',
+      '━━━━━━━━━━━━━━━━',
+      '',
+      'Отправьте сообщение (текст или фото с подписью), которое получат все подписчики бота:',
+    ].join('\n'),
+    { parse_mode: 'HTML', reply_markup: cancelKb }
+  );
+
+  const msgCtx = await conversation.wait();
+  const text = msgCtx.message?.text?.trim() || msgCtx.message?.caption?.trim() || '';
+  const photo = msgCtx.message?.photo?.length
+    ? msgCtx.message.photo[msgCtx.message.photo.length - 1].file_id
+    : '';
+
+  if ((!text && !photo) || isCancelText(text)) {
+    await ctx.reply('Рассылка отменена.', { reply_markup: mainMenuKeyboard() });
+    return;
+  }
+
+  const subscriberIds = await conversation.external(() => getActiveSubscriberIds());
+  if (!subscriberIds.length) {
+    await ctx.reply('Пока нет активных подписчиков для рассылки.', { reply_markup: mainMenuKeyboard() });
+    return;
+  }
+
+  const confirmKb = new InlineKeyboard()
+    .text(`✅ Отправить (${subscriberIds.length} чел.)`, 'bc:confirm')
+    .text('❌ Отмена', 'bc:cancel');
+
+  await ctx.reply(
+    `Подтвердите отправку рассылки для <b>${subscriberIds.length}</b> подписчиков:`,
+    { parse_mode: 'HTML', reply_markup: confirmKb }
+  );
+
+  const confirmCtx = await conversation.waitFor('callback_query:data');
+  await confirmCtx.answerCallbackQuery();
+
+  if (confirmCtx.callbackQuery.data !== 'bc:confirm') {
+    await ctx.reply('Рассылка отменена.', { reply_markup: mainMenuKeyboard() });
+    return;
+  }
+
+  const result = await conversation.external(async () => {
+    let sent = 0;
+    let failed = 0;
+    for (const chatId of subscriberIds) {
+      try {
+        if (photo) {
+          await ctx.api.sendPhoto(chatId, photo, { caption: text || undefined, parse_mode: 'HTML' });
+        } else {
+          await ctx.api.sendMessage(chatId, text, { parse_mode: 'HTML' });
+        }
+        sent++;
+      } catch {
+        failed++;
+      }
+    }
+    return { sent, failed };
+  });
+
+  await ctx.reply(
+    `📢 <b>Рассылка завершена</b>\n\n✅ Доставлено: <b>${result.sent}</b>\n❌ Не доставлено: <b>${result.failed}</b>`,
+    { parse_mode: 'HTML', reply_markup: mainMenuKeyboard() }
+  );
 }
 
 export async function newProductConversation(conversation, ctx) {
@@ -117,7 +202,7 @@ export async function newProductConversation(conversation, ctx) {
     }
     const parsed = Number(raw.replace(/\s+/g, ''));
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      await ctx.reply('Введите корректное положительное число, например: 1290000');
+      await ctx.reply('Введите корректное положительное число, например: 425000');
       continue;
     }
     price = Math.round(parsed);
@@ -170,13 +255,11 @@ export async function newProductConversation(conversation, ctx) {
 
   let imageUrl = '';
   if (photoCtx.message?.photo?.length) {
-    // file_id напрямую работает в replyWithPhoto и editMessageMedia в этом же боте
     imageUrl = photoCtx.message.photo[photoCtx.message.photo.length - 1].file_id;
   } else if (photoText && photoText !== '-' && /^https?:\/\//i.test(photoText)) {
     imageUrl = photoText;
   }
 
-  // Подтверждение
   const preview = [
     '<b>Проверьте новый товар:</b>',
     '',
@@ -214,13 +297,150 @@ export async function newProductConversation(conversation, ctx) {
   );
 }
 
+async function editAdminOrderMessage(ctx, order, extraNote = '') {
+  const updatedText = `<b>📦 Заказ в управлении</b>\n\n${formatOrderSummary(order)}${extraNote}`;
+  const updatedKb = adminOrderStatusKeyboard(order.id, order.status, order.payment_status);
+
+  try {
+    const hasPhoto = Boolean(ctx.callbackQuery.message?.photo?.length);
+    if (hasPhoto) {
+      await ctx.editMessageCaption({
+        caption: updatedText.slice(0, 1020),
+        parse_mode: 'HTML',
+        reply_markup: updatedKb,
+      });
+    } else {
+      await ctx.editMessageText(updatedText, {
+        parse_mode: 'HTML',
+        reply_markup: updatedKb,
+      });
+    }
+  } catch (err) {
+    const msg = String(err?.description || err?.message || '').toLowerCase();
+    if (!msg.includes('message is not modified')) {
+      console.warn('Ошибка обновления сообщения админа:', err?.message || err);
+    }
+  }
+}
+
 export function registerAdminHandlers(bot) {
+  bot.command('admin', async (ctx) => {
+    if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
+      await ctx.reply('⛔ Эта команда доступна только администратору.');
+      return;
+    }
+    await ctx.reply(
+      [
+        '<b>🛠 Админ-панель Dayz Drop</b>',
+        '━━━━━━━━━━━━━━━━',
+        '',
+        'Выберите действие ниже:',
+      ].join('\n'),
+      { parse_mode: 'HTML', reply_markup: adminPanelKeyboard() }
+    );
+  });
+
+  bot.command('sync', async (ctx) => {
+    if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
+      await ctx.reply('⛔ Эта команда доступна только администратору.');
+      return;
+    }
+    const res = await syncProductsFromSupabase();
+    if (res.ok) {
+      await ctx.reply(`✅ Каталог синхронизирован с Supabase: <b>${res.count}</b> товаров.`, {
+        parse_mode: 'HTML',
+      });
+    } else {
+      await ctx.reply(`⚠️ Ошибка синхронизации с Supabase: ${res.reason}`);
+    }
+  });
+
+  bot.command('broadcast', async (ctx) => {
+    if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
+      await ctx.reply('⛔ Эта команда доступна только администратору.');
+      return;
+    }
+    await ctx.conversation.enter('broadcast');
+  });
+
   bot.command('new_product', async (ctx) => {
     if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
       await ctx.reply('⛔ Эта команда доступна только администратору.');
       return;
     }
     await ctx.conversation.enter('new_product');
+  });
+
+  bot.callbackQuery('adm:stats', async (ctx) => {
+    if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
+      await ctx.answerCallbackQuery({ text: 'Недостаточно прав', show_alert: true });
+      return;
+    }
+    await ctx.answerCallbackQuery();
+    const stats = await getAdminStats();
+    await ctx.reply(
+      [
+        '<b>📊 Статистика Dayz Drop</b>',
+        '━━━━━━━━━━━━━━━━',
+        `📦 Всего заказов: <b>${stats.totalOrders}</b> (новых: <b>${stats.newOrders}</b>)`,
+        `💰 Выручка (без отмен): <b>${formatPrice(stats.revenue)}</b>`,
+        `👟 Активных товаров: <b>${stats.activeProducts}</b>`,
+        `👥 Подписчиков в боте: <b>${stats.subscribers}</b>`,
+      ].join('\n'),
+      { parse_mode: 'HTML', reply_markup: adminPanelKeyboard() }
+    );
+  });
+
+  bot.callbackQuery('adm:orders', async (ctx) => {
+    if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
+      await ctx.answerCallbackQuery({ text: 'Недостаточно прав', show_alert: true });
+      return;
+    }
+    await ctx.answerCallbackQuery();
+    const orders = await getRecentOrders(5);
+    if (!orders.length) {
+      await ctx.reply('Заказов пока нет.');
+      return;
+    }
+    for (const order of orders) {
+      await ctx.reply(formatOrderSummary(order), {
+        parse_mode: 'HTML',
+        reply_markup: adminOrderStatusKeyboard(order.id, order.status, order.payment_status),
+      });
+    }
+  });
+
+  bot.callbackQuery('adm:sync', async (ctx) => {
+    if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
+      await ctx.answerCallbackQuery({ text: 'Недостаточно прав', show_alert: true });
+      return;
+    }
+    await ctx.answerCallbackQuery({ text: 'Синхронизирую...' });
+    const res = await syncProductsFromSupabase();
+    await ctx.reply(
+      res.ok
+        ? `✅ Каталог обновлён из Supabase: <b>${res.count}</b> товаров.`
+        : `⚠️ Ошибка синхронизации: ${res.reason}`,
+      { parse_mode: 'HTML' }
+    );
+  });
+
+  bot.callbackQuery('adm:new_product', async (ctx) => {
+    if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
+      await ctx.answerCallbackQuery({ text: 'Недостаточно прав', show_alert: true });
+      return;
+    }
+    await ctx.answerCallbackQuery();
+    await ctx.conversation.enter('new_product');
+  });
+
+  bot.callbackQuery('adm:broadcast', async (ctx) => {
+    if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
+      await ctx.answerCallbackQuery({ text: 'Недостаточно прав', show_alert: true });
+      return;
+    }
+    await ctx.answerCallbackQuery();
+    await ctx.conversation.enter('broadcast');
   });
 
   bot.callbackQuery(/^adm_st:([^:]+):([a-z_]+)$/, async (ctx) => {
@@ -250,31 +470,8 @@ export function registerAdminHandlers(bot) {
         ? '\n<i>Остатки размеров возвращены в базу.</i>'
         : '';
 
-    const updatedText = `<b>📦 Заказ в управлении</b>\n\n${formatOrderSummary(order)}${stockNote}`;
-    const updatedKb = adminOrderStatusKeyboard(order.id, order.status);
+    await editAdminOrderMessage(ctx, order, stockNote);
 
-    try {
-      const hasPhoto = Boolean(ctx.callbackQuery.message?.photo?.length);
-      if (hasPhoto) {
-        await ctx.editMessageCaption({
-          caption: updatedText,
-          parse_mode: 'HTML',
-          reply_markup: updatedKb,
-        });
-      } else {
-        await ctx.editMessageText(updatedText, {
-          parse_mode: 'HTML',
-          reply_markup: updatedKb,
-        });
-      }
-    } catch (err) {
-      const msg = String(err?.description || err?.message || '').toLowerCase();
-      if (!msg.includes('message is not modified')) {
-        console.warn('Ошибка обновления сообщения админа:', err?.message || err);
-      }
-    }
-
-    // Уведомляем покупателя об изменении статуса заказа
     if (order.telegram_user_id && result.previousStatus !== targetStatus.value) {
       const emoji = STATUS_EMOJI[targetStatus.value] || '📦';
       const customerMsg = [
@@ -292,6 +489,41 @@ export function registerAdminHandlers(bot) {
 
     await ctx.answerCallbackQuery({
       text: `Статус: ${targetStatus.value}${stockChanged && targetStatus.value === 'Отменён' ? ' (остатки возвращены)' : ''}`,
+    });
+  });
+
+  bot.callbackQuery(/^adm_pay:([^:]+):(paid|rejected)$/, async (ctx) => {
+    if (!isAdmin(ctx.from?.id, ctx.chat?.id)) {
+      await ctx.answerCallbackQuery({ text: 'Недостаточно прав', show_alert: true });
+      return;
+    }
+
+    const orderId = ctx.match[1];
+    const payStatus = ctx.match[2];
+    const result = await updateOrderPaymentStatus(orderId, payStatus);
+    if (!result.ok) {
+      await ctx.answerCallbackQuery({ text: 'Заказ не найден', show_alert: true });
+      return;
+    }
+
+    const { order } = result;
+    await editAdminOrderMessage(ctx, order);
+
+    if (order.telegram_user_id && result.previousPaymentStatus !== payStatus) {
+      const msg =
+        payStatus === 'paid'
+          ? `✅ <b>Оплата по заказу ${escapeHtml(order.order_number)} подтверждена!</b>\n\n💰 Сумма: <b>${formatPrice(order.total_amount)}</b>\n📦 Мы уже начали подготовку вашего заказа.`
+          : `❌ <b>Оплата по заказу ${escapeHtml(order.order_number)} отклонена.</b>\n\nПожалуйста, свяжитесь с поддержкой через кнопку «💬 Поддержка / Поиск по фото».`;
+
+      try {
+        await ctx.api.sendMessage(order.telegram_user_id, msg, { parse_mode: 'HTML' });
+      } catch (err) {
+        console.warn(`Не удалось уведомить покупателя ${order.telegram_user_id}:`, err?.message || err);
+      }
+    }
+
+    await ctx.answerCallbackQuery({
+      text: payStatus === 'paid' ? 'Оплата подтверждена ✅' : 'Оплата отклонена 🚫',
     });
   });
 }

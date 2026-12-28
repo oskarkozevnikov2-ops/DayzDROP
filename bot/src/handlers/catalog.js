@@ -1,6 +1,14 @@
-import { addToCart, getCategories, getProductsByCategory } from '../db.js';
-import { categoriesKeyboard, MENU_BUTTONS, productCarouselKeyboard } from '../keyboards.js';
-import { formatProductCaption } from '../utils.js';
+import { Keyboard } from 'grammy';
+import { config } from '../config.js';
+import { addToCart, getCategories, getProductsByCategory, searchProducts } from '../db.js';
+import {
+  ALL_MENU_TEXTS,
+  categoriesKeyboard,
+  mainMenuKeyboard,
+  MENU_BUTTONS,
+  productCarouselKeyboard,
+} from '../keyboards.js';
+import { escapeHtml, formatProductCaption } from '../utils.js';
 
 function isNotModifiedError(err) {
   return String(err?.description || err?.message || '').toLowerCase().includes('message is not modified');
@@ -20,7 +28,7 @@ export async function showCategoriesMenu(ctx, { edit = false } = {}) {
     '',
     'Выберите категорию — откроется удобная карусель с фото, описанием и размерами:',
   ].join('\n');
-  const replyMarkup = categoriesKeyboard(categories, counts);
+  const replyMarkup = categoriesKeyboard(categories, counts, config.webAppUrl);
 
   if (edit && ctx.callbackQuery?.message) {
     const hasPhoto = Boolean(ctx.callbackQuery.message.photo?.length);
@@ -32,7 +40,6 @@ export async function showCategoriesMenu(ctx, { edit = false } = {}) {
         if (isNotModifiedError(err)) return;
       }
     } else {
-      // Нельзя заменить фото-сообщение на текст через editMessageText — удаляем и отправляем новое
       try {
         await ctx.deleteMessage();
       } catch {
@@ -44,8 +51,8 @@ export async function showCategoriesMenu(ctx, { edit = false } = {}) {
   await ctx.reply(text, { parse_mode: 'HTML', reply_markup: replyMarkup });
 }
 
-async function renderProductCard(ctx, category, index, { edit = false } = {}) {
-  const products = await getProductsByCategory(category);
+export async function renderProductCard(ctx, category, index, { edit = false, photoIndex = 0, productsList = null } = {}) {
+  const products = productsList || (await getProductsByCategory(category));
   if (products.length === 0) {
     if (edit) {
       await ctx.answerCallbackQuery({ text: 'В этой категории пока нет товаров', show_alert: true });
@@ -57,18 +64,24 @@ async function renderProductCard(ctx, category, index, { edit = false } = {}) {
 
   const safeIndex = ((index % products.length) + products.length) % products.length;
   const product = products[safeIndex];
-  const caption = formatProductCaption(product, safeIndex, products.length);
-  const replyMarkup = productCarouselKeyboard(product, category, safeIndex, products.length);
+  const images = Array.isArray(product.images) && product.images.length > 0
+    ? product.images
+    : (product.image_url ? [product.image_url] : []);
+  const safePhotoIdx = images.length > 0 ? ((photoIndex % images.length) + images.length) % images.length : 0;
+  const activeImage = images[safePhotoIdx] || '';
+
+  const caption = formatProductCaption(product, safeIndex, products.length, safePhotoIdx);
+  const replyMarkup = productCarouselKeyboard(product, category, safeIndex, products.length, safePhotoIdx);
 
   if (edit && ctx.callbackQuery?.message) {
     const currentMsgHasPhoto = Boolean(ctx.callbackQuery.message.photo?.length);
 
-    if (product.image_url && currentMsgHasPhoto) {
+    if (activeImage && currentMsgHasPhoto) {
       try {
         await ctx.editMessageMedia(
           {
             type: 'photo',
-            media: product.image_url,
+            media: activeImage,
             caption,
             parse_mode: 'HTML',
           },
@@ -77,11 +90,10 @@ async function renderProductCard(ctx, category, index, { edit = false } = {}) {
         return;
       } catch (err) {
         if (isNotModifiedError(err)) return;
-        // Fallback ниже, если Telegram не смог загрузить изображение
       }
     }
 
-    if (!product.image_url && !currentMsgHasPhoto) {
+    if (!activeImage && !currentMsgHasPhoto) {
       try {
         await ctx.editMessageText(caption, { parse_mode: 'HTML', reply_markup: replyMarkup });
         return;
@@ -90,7 +102,6 @@ async function renderProductCard(ctx, category, index, { edit = false } = {}) {
       }
     }
 
-    // Если тип сообщения меняется (текст -> фото или фото -> текст), переотправляем
     try {
       await ctx.deleteMessage();
     } catch {
@@ -98,9 +109,9 @@ async function renderProductCard(ctx, category, index, { edit = false } = {}) {
     }
   }
 
-  if (product.image_url) {
+  if (activeImage) {
     try {
-      await ctx.replyWithPhoto(product.image_url, {
+      await ctx.replyWithPhoto(activeImage, {
         caption,
         parse_mode: 'HTML',
         reply_markup: replyMarkup,
@@ -114,6 +125,54 @@ async function renderProductCard(ctx, category, index, { edit = false } = {}) {
   await ctx.reply(caption, { parse_mode: 'HTML', reply_markup: replyMarkup });
 }
 
+export async function searchConversation(conversation, ctx) {
+  const cancelKb = new Keyboard().text('❌ Отмена').resized();
+  await ctx.reply(
+    [
+      '<b>🔍 Поиск по каталогу Dayz Drop</b>',
+      '━━━━━━━━━━━━━━━━',
+      '',
+      'Введите название, бренд или цвет:',
+      '<i>Например: Nike, Corteiz, худи, куртка, чёрный</i>',
+    ].join('\n'),
+    { parse_mode: 'HTML', reply_markup: cancelKb }
+  );
+
+  const qCtx = await conversation.wait();
+  const query = qCtx.message?.text?.trim();
+  if (!query || query === '❌ Отмена' || ALL_MENU_TEXTS.has(query)) {
+    await ctx.reply('Поиск закрыт.', { reply_markup: mainMenuKeyboard() });
+    return;
+  }
+
+  const results = await conversation.external(() => searchProducts(query));
+  if (results.length === 0) {
+    await ctx.reply(
+      `По запросу «<b>${escapeHtml(query)}</b>» ничего не найдено.\n\n` +
+        'Попробуйте другое слово или отправьте фото нужной вещи через «💬 Поддержка / Поиск по фото» — мы найдём её для вас!',
+      { parse_mode: 'HTML', reply_markup: mainMenuKeyboard() }
+    );
+    return;
+  }
+
+  await ctx.reply(`Найдено товаров: <b>${results.length}</b>`, {
+    parse_mode: 'HTML',
+    reply_markup: mainMenuKeyboard(),
+  });
+
+  // Показываем до 3 первых найденных карточек напрямую (с рабочими кнопками размеров!)
+  const toShow = results.slice(0, 3);
+  for (let i = 0; i < toShow.length; i++) {
+    await renderProductCard(ctx, 'ALL', i, { edit: false, photoIndex: 0, productsList: toShow });
+  }
+  if (results.length > 3) {
+    await ctx.reply(
+      `Показаны первые 3 из ${results.length}. Уточните запрос или откройте <b>👟 Каталог</b>.`,
+      { parse_mode: 'HTML' }
+    );
+  }
+}
+
 export function registerCatalogHandlers(bot) {
   bot.hears(MENU_BUTTONS.CATALOG, async (ctx) => {
     await showCategoriesMenu(ctx);
@@ -121,6 +180,19 @@ export function registerCatalogHandlers(bot) {
 
   bot.command('catalog', async (ctx) => {
     await showCategoriesMenu(ctx);
+  });
+
+  bot.hears(MENU_BUTTONS.SEARCH, async (ctx) => {
+    await ctx.conversation.enter('search');
+  });
+
+  bot.command('search', async (ctx) => {
+    await ctx.conversation.enter('search');
+  });
+
+  bot.callbackQuery('search:start', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    await ctx.conversation.enter('search');
   });
 
   bot.callbackQuery('cat_menu', async (ctx) => {
@@ -131,14 +203,22 @@ export function registerCatalogHandlers(bot) {
   bot.callbackQuery(/^cat:(.+)$/, async (ctx) => {
     const category = ctx.match[1];
     await ctx.answerCallbackQuery();
-    await renderProductCard(ctx, category, 0, { edit: true });
+    await renderProductCard(ctx, category, 0, { edit: true, photoIndex: 0 });
   });
 
   bot.callbackQuery(/^nav:(.+):(\d+)$/, async (ctx) => {
     const category = ctx.match[1];
     const index = Number(ctx.match[2]);
     await ctx.answerCallbackQuery();
-    await renderProductCard(ctx, category, index, { edit: true });
+    await renderProductCard(ctx, category, index, { edit: true, photoIndex: 0 });
+  });
+
+  bot.callbackQuery(/^pic:(.+):(\d+):(\d+)$/, async (ctx) => {
+    const category = ctx.match[1];
+    const index = Number(ctx.match[2]);
+    const photoIndex = Number(ctx.match[3]);
+    await ctx.answerCallbackQuery();
+    await renderProductCard(ctx, category, index, { edit: true, photoIndex });
   });
 
   bot.callbackQuery(/^add:(\d+):(.+)$/, async (ctx) => {

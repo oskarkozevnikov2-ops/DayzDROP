@@ -2,12 +2,21 @@ import http from 'node:http';
 import { Bot, GrammyError, HttpError, session } from 'grammy';
 import { conversations, createConversation } from '@grammyjs/conversations';
 import { config, validateConfig } from './config.js';
-import { initDatabase, db } from './db.js';
-import { registerAdminHandlers, newProductConversation } from './handlers/admin.js';
+import { initDatabase, registerSubscriber, syncProductsFromSupabase } from './db.js';
+import {
+  broadcastConversation,
+  newProductConversation,
+  registerAdminHandlers,
+} from './handlers/admin.js';
 import { registerCartHandlers } from './handlers/cart.js';
-import { registerCatalogHandlers, showCategoriesMenu } from './handlers/catalog.js';
+import {
+  registerCatalogHandlers,
+  searchConversation,
+  showCategoriesMenu,
+} from './handlers/catalog.js';
 import { checkoutConversation, registerCheckoutHandlers } from './handlers/checkout.js';
 import { registerOrdersHandlers } from './handlers/orders.js';
+import { registerSupportHandlers, supportConversation } from './handlers/support.js';
 import { entryChoiceKeyboard, mainMenuKeyboard, MENU_BUTTONS } from './keyboards.js';
 import { escapeHtml } from './utils.js';
 
@@ -25,23 +34,14 @@ async function bootstrap() {
   bot.use(conversations());
   bot.use(createConversation(checkoutConversation, 'checkout'));
   bot.use(createConversation(newProductConversation, 'new_product'));
+  bot.use(createConversation(searchConversation, 'search'));
+  bot.use(createConversation(supportConversation, 'support'));
+  bot.use(createConversation(broadcastConversation, 'broadcast'));
 
   // Старт и выбор формата (Mini App или бот)
   bot.command('start', async (ctx) => {
-    const u = ctx.from;
-    if (u?.id) {
-      const now = new Date().toISOString();
-      db.execute({
-        sql: `INSERT INTO subscribers (telegram_id, client_id, username, first_name, last_name, phone, subscribed, last_seen_at, created_at)
-              VALUES (?, ?, ?, ?, ?, '', 1, ?, ?)
-              ON CONFLICT(telegram_id) DO UPDATE SET
-                username = CASE WHEN excluded.username != '' THEN excluded.username ELSE subscribers.username END,
-                first_name = CASE WHEN excluded.first_name != '' THEN excluded.first_name ELSE subscribers.first_name END,
-                last_name = CASE WHEN excluded.last_name != '' THEN excluded.last_name ELSE subscribers.last_name END,
-                last_seen_at = excluded.last_seen_at`,
-        args: [String(u.id), `tg_${u.id}`, u.username || '', u.first_name || '', u.last_name || '', now, now],
-      }).catch(() => {});
-    }
+    registerSubscriber(ctx.from).catch(() => {});
+
     const firstName = ctx.from?.first_name ? `, ${escapeHtml(ctx.from.first_name)}` : '';
     await ctx.reply(
       [
@@ -52,7 +52,7 @@ async function bootstrap() {
         '',
         '<b>Как удобнее сделать заказ?</b>',
         '• <b>📱 Mini App</b> — полный каталог в удобном веб-формате прямо внутри Telegram',
-        '• <b>🤖 Через бота</b> — быстрый заказ по кнопкам прямо в этом чате',
+        '• <b>🤖 Через бота</b> — быстрый заказ, поиск и поддержка прямо в этом чате',
       ].join('\n'),
       {
         parse_mode: 'HTML',
@@ -63,6 +63,7 @@ async function bootstrap() {
 
   bot.callbackQuery('entry:bot', async (ctx) => {
     await ctx.answerCallbackQuery();
+    registerSubscriber(ctx.from).catch(() => {});
     try {
       await ctx.deleteMessage();
     } catch {
@@ -93,8 +94,11 @@ async function bootstrap() {
         '• <b>Узбекистан</b> — почтой / BTS (1–3 дня)',
         '',
         '<b>💳 Оплата:</b>',
-        '• Переводом на карту (Click / Payme) с фото чека',
+        '• Переводом на карту (Uzcard / Humo / Click / Payme) с фото чека',
         '• Наличными при получении',
+        '',
+        '<b>🏷 Промокоды:</b>',
+        'Можно ввести при оформлении заказа для получения скидки.',
         '',
         '<b>📦 Отслеживание:</b>',
         'Статус каждого заказа обновляется в разделе <b>«📦 Мои заказы»</b> и приходит уведомлением сюда.',
@@ -103,7 +107,7 @@ async function bootstrap() {
     );
   });
 
-  // Команда отмены на всякий случай вне диалога
+  // Команда отмены вне диалога
   bot.hears('❌ Отмена', async (ctx) => {
     await ctx.reply('Главное меню Dayz Drop.', { reply_markup: mainMenuKeyboard() });
   });
@@ -113,6 +117,7 @@ async function bootstrap() {
   registerCartHandlers(bot);
   registerCheckoutHandlers(bot);
   registerOrdersHandlers(bot);
+  registerSupportHandlers(bot);
   registerAdminHandlers(bot);
 
   // Обработка ошибок
@@ -128,6 +133,16 @@ async function bootstrap() {
       console.error('Непредвиденная ошибка:', e);
     }
   });
+
+  // Периодическая автосинхронизация каталога с Supabase каждые 15 минут
+  const syncTimer = setInterval(() => {
+    syncProductsFromSupabase()
+      .then((res) => {
+        if (res.ok) console.log(`[Auto-Sync] Каталог обновлён из Supabase (${res.count} товаров).`);
+      })
+      .catch((err) => console.warn('[Auto-Sync] Ошибка:', err?.message || err));
+  }, 15 * 60 * 1000);
+  syncTimer.unref?.();
 
   // Лёгкий HTTP health-check сервер для запуска на Render как бесплатный Web Service
   const port = Number(process.env.PORT || 0);
@@ -150,20 +165,23 @@ async function bootstrap() {
   // Корректное завершение (graceful shutdown)
   const shutdown = (signal) => {
     console.log(`\nПолучен сигнал ${signal}. Останавливаем бота...`);
+    clearInterval(syncTimer);
     if (healthServer) healthServer.close();
     bot.stop();
   };
   process.once('SIGINT', () => shutdown('SIGINT'));
   process.once('SIGTERM', () => shutdown('SIGTERM'));
 
-  // Регистрация команд в меню Telegram (не критично при ошибке сети)
+  // Регистрация команд в меню Telegram
   bot.api
     .setMyCommands([
-      { command: 'start', description: 'Главное меню' },
+      { command: 'start', description: 'Главное меню / выбор формата' },
       { command: 'catalog', description: 'Открыть каталог' },
+      { command: 'search', description: 'Поиск товара' },
       { command: 'cart', description: 'Моя корзина' },
       { command: 'orders', description: 'Мои заказы' },
-      { command: 'new_product', description: 'Добавить товар (админ)' },
+      { command: 'support', description: 'Поддержка / поиск по фото' },
+      { command: 'admin', description: 'Админ-панель (для админов)' },
     ])
     .catch((err) => console.warn('Не удалось обновить список команд:', err?.message || err));
 

@@ -1,12 +1,12 @@
 import { InlineKeyboard, Keyboard } from 'grammy';
 import { config } from '../config.js';
-import { createOrderFromCart, getCart } from '../db.js';
-import { mainMenuKeyboard } from '../keyboards.js';
+import { createOrderFromCart, getCart, getStorePaymentInfo } from '../db.js';
+import { ALL_MENU_TEXTS, mainMenuKeyboard } from '../keyboards.js';
 import { escapeHtml, formatPrice, stepProgress } from '../utils.js';
 import { notifyAdminAboutOrder } from './admin.js';
 
 function isCancelText(text) {
-  return typeof text === 'string' && text.trim() === '❌ Отмена';
+  return typeof text === 'string' && (text.trim() === '❌ Отмена' || ALL_MENU_TEXTS.has(text.trim()));
 }
 
 export async function checkoutConversation(conversation, ctx) {
@@ -28,7 +28,7 @@ export async function checkoutConversation(conversation, ctx) {
   nameKb.text('❌ Отмена').resized();
 
   await ctx.reply(
-    `<b>Оформление заказа</b>\n${stepProgress(1)}\n━━━━━━━━━━━━━━━━\n\nКак к вам обращаться? Нажмите кнопку ниже или введите имя текстом:`,
+    `<b>Оформление заказа</b>\n${stepProgress(1, 6)}\n━━━━━━━━━━━━━━━━\n\nКак к вам обращаться? Нажмите кнопку ниже или введите имя текстом:`,
     { parse_mode: 'HTML', reply_markup: nameKb }
   );
 
@@ -47,7 +47,7 @@ export async function checkoutConversation(conversation, ctx) {
     .resized();
 
   await ctx.reply(
-    `<b>Оформление заказа</b>\n${stepProgress(2)}\n━━━━━━━━━━━━━━━━\n\nОтправьте номер телефона кнопкой ниже или введите вручную:\n<i>Например: <code>+998 90 123 45 67</code></i>`,
+    `<b>Оформление заказа</b>\n${stepProgress(2, 6)}\n━━━━━━━━━━━━━━━━\n\nОтправьте номер телефона кнопкой ниже или введите вручную:\n<i>Например: <code>+998 90 123 45 67</code></i>`,
     { parse_mode: 'HTML', reply_markup: phoneKb }
   );
 
@@ -81,11 +81,8 @@ export async function checkoutConversation(conversation, ctx) {
     .resized();
 
   await ctx.reply(
-    `<b>Оформление заказа</b>\n${stepProgress(3)}\n━━━━━━━━━━━━━━━━\n\nВыберите способ доставки:`,
-    {
-      parse_mode: 'HTML',
-      reply_markup: deliveryKb,
-    }
+    `<b>Оформление заказа</b>\n${stepProgress(3, 6)}\n━━━━━━━━━━━━━━━━\n\nВыберите способ доставки:`,
+    { parse_mode: 'HTML', reply_markup: deliveryKb }
   );
 
   const deliveryCtx = await conversation.wait();
@@ -108,7 +105,39 @@ export async function checkoutConversation(conversation, ctx) {
     return;
   }
 
-  // Шаг 4: Способ оплаты
+  // Шаг 4: Промокод (необязательно)
+  const promoKb = new Keyboard().text('➡️ Без промокода').row().text('❌ Отмена').resized();
+  await ctx.reply(
+    `<b>Оформление заказа</b>\n${stepProgress(4, 6)}\n━━━━━━━━━━━━━━━━\n\nЕсли у вас есть промокод на скидку, введите его сейчас или нажмите <b>«➡️ Без промокода»</b>:`,
+    { parse_mode: 'HTML', reply_markup: promoKb }
+  );
+
+  let promoCode = '';
+  let discount = 0;
+  const promoCtx = await conversation.wait();
+  const promoRaw = promoCtx.message?.text?.trim() || '';
+  if (isCancelText(promoRaw)) {
+    await ctx.reply('Оформление заказа отменено.', { reply_markup: mainMenuKeyboard() });
+    return;
+  }
+  if (promoRaw && promoRaw !== '➡️ Без промокода') {
+    const upper = promoRaw.toUpperCase();
+    const rate = config.promoDiscounts[upper] || 0;
+    if (rate > 0) {
+      promoCode = upper;
+      discount = Math.round(cart.totalAmount * rate);
+      await ctx.reply(
+        `🏷 Промокод <code>${escapeHtml(promoCode)}</code> применён! Скидка: <b>−${formatPrice(discount)}</b>`,
+        { parse_mode: 'HTML' }
+      );
+    } else {
+      await ctx.reply('Промокод не найден — продолжаем без скидки.');
+    }
+  }
+
+  const finalTotal = Math.max(0, cart.totalAmount - discount);
+
+  // Шаг 5: Способ оплаты
   const payTransferLabel = '💳 Перевод на карту (Click / Payme)';
   const payCashLabel = '💵 Наличными при получении';
   const payKb = new Keyboard()
@@ -120,11 +149,8 @@ export async function checkoutConversation(conversation, ctx) {
     .resized();
 
   await ctx.reply(
-    `<b>Оформление заказа</b>\n${stepProgress(4)}\n━━━━━━━━━━━━━━━━\n\nВыберите удобный способ оплаты:`,
-    {
-      parse_mode: 'HTML',
-      reply_markup: payKb,
-    }
+    `<b>Оформление заказа</b>\n${stepProgress(5, 6)}\n━━━━━━━━━━━━━━━━\n\nВыберите удобный способ оплаты:`,
+    { parse_mode: 'HTML', reply_markup: payKb }
   );
 
   const payCtx = await conversation.wait();
@@ -141,13 +167,16 @@ export async function checkoutConversation(conversation, ctx) {
     paymentRaw.toLowerCase().includes('click') ||
     paymentRaw.toLowerCase().includes('payme');
 
-  const paymentMethod = isTransfer ? 'Перевод на карту (Click / Payme)' : 'Наличными при получении';
+  const paymentMethodCode = isTransfer ? 'uzcard_humo' : 'cash';
+  const paymentMethodLabel = isTransfer ? 'Перевод на карту (Click / Payme)' : 'Наличными при получении';
   let receiptFileId = '';
 
   if (isTransfer) {
+    const payInfo = await conversation.external(() => getStorePaymentInfo());
+    const cardBlock = payInfo.isHtml ? payInfo.html : escapeHtml(payInfo.html);
     await ctx.reply(
-      `<b>Реквизиты для перевода:</b>\n${escapeHtml(config.paymentCardInfo)}\n\n` +
-        `<b>К оплате:</b> ${formatPrice(cart.totalAmount)}\n\n` +
+      `<b>Реквизиты для перевода:</b>\n${cardBlock}\n\n` +
+        `💰 <b>К оплате:</b> ${formatPrice(finalTotal)}\n\n` +
         'Отправьте фото или скриншот чека об оплате:',
       { parse_mode: 'HTML', reply_markup: cancelKb }
     );
@@ -174,37 +203,40 @@ export async function checkoutConversation(conversation, ctx) {
     }
   }
 
-  // Шаг 5: Подтверждение
+  // Шаг 6: Подтверждение
   const itemsList = cart.items
     .map(
       (i, idx) =>
-        `${idx + 1}. ${escapeHtml(i.name)} (${escapeHtml(i.size)}) × ${i.quantity} — ${formatPrice(i.lineTotal)}`
+        `${idx + 1}. ${escapeHtml(i.name)} (<code>${escapeHtml(i.size)}</code>) × ${i.quantity} — <b>${formatPrice(
+          i.lineTotal
+        )}</b>`
     )
     .join('\n');
 
   const summary = [
     '<b>Оформление заказа</b>',
-    stepProgress(5),
+    stepProgress(6, 6),
     '━━━━━━━━━━━━━━━━',
     '',
     `👤 <b>Имя:</b> ${escapeHtml(customerName)}`,
-    `📞 <b>Телефон:</b> ${escapeHtml(phone)}`,
+    `📞 <b>Телефон:</b> <code>${escapeHtml(phone)}</code>`,
     `🚚 <b>Доставка:</b> ${escapeHtml(deliveryType)}`,
     `📍 <b>Адрес:</b> ${escapeHtml(address)}`,
-    `💳 <b>Оплата:</b> ${escapeHtml(paymentMethod)}`,
+    `💳 <b>Оплата:</b> ${escapeHtml(paymentMethodLabel)}`,
     receiptFileId ? '🧾 <b>Чек:</b> прикреплён ✅' : '',
     '',
     '<b>Состав заказа:</b>',
     itemsList,
+    promoCode ? `\n🏷 <b>Промокод:</b> <code>${escapeHtml(promoCode)}</code> (−${formatPrice(discount)})` : '',
     '',
     '━━━━━━━━━━━━━━━━',
-    `💰 <b>Итого к оплате: ${formatPrice(cart.totalAmount)}</b>`,
+    `💰 <b>Итого к оплате: ${formatPrice(finalTotal)}</b>`,
   ]
     .filter(Boolean)
     .join('\n');
 
   const confirmKb = new InlineKeyboard()
-    .text('✅ Подтвердить', 'chk:confirm')
+    .text('✅ Подтвердить заказ', 'chk:confirm')
     .text('❌ Отмена', 'chk:cancel');
 
   await ctx.reply(summary, { parse_mode: 'HTML', reply_markup: confirmKb });
@@ -227,8 +259,9 @@ export async function checkoutConversation(conversation, ctx) {
       phone,
       deliveryType,
       address,
-      paymentMethod,
+      paymentMethodCode,
       receiptFileId,
+      promoCode,
     })
   );
 
@@ -253,16 +286,18 @@ export async function checkoutConversation(conversation, ctx) {
   await ctx.reply(
     [
       `✅ <b>Заказ ${escapeHtml(order.order_number)} принят!</b>`,
+      '━━━━━━━━━━━━━━━━',
       '',
       `Статус: 🆕 <b>${escapeHtml(order.status)}</b>`,
+      `Оплата: <i>${escapeHtml(order.payment_status_label)}</i>`,
       `Сумма: <b>${formatPrice(order.total_amount)}</b>`,
       '',
-      'Мы скоро свяжемся с вами для подтверждения. Статус можно отслеживать в разделе «📦 Мои заказы».',
+      'Мы скоро свяжемся с вами для подтверждения. Статус заказа можно отслеживать в разделе <b>«📦 Мои заказы»</b>.',
     ].join('\n'),
     { parse_mode: 'HTML', reply_markup: mainMenuKeyboard() }
   );
 
-  // Отправляем карточку заказа (и чек) администратору
+  // Отправляем карточку заказа (и чек) администраторам
   await conversation.external(() => notifyAdminAboutOrder(ctx.api, order));
 }
 
