@@ -753,16 +753,16 @@ $('find-request-form')?.addEventListener('submit', async (e) => {
 
 let activePageTab = 'catalog';
 const DESKTOP_SITE_MQ = window.matchMedia('(min-width: 768px)');
-const ALL_PAGE_SECTIONS = ['hero-section', 'advantages', 'spin-shutter', 'dayzdrop-find', 'store-reviews'];
+const ALL_PAGE_SECTIONS = ['hero-section', 'advantages', 'catalog', 'find', 'reviews'];
 const PAGE_SECTIONS = {
-  catalog: ['hero-section', 'advantages', 'spin-shutter'],
-  find: ['dayzdrop-find'],
-  reviews: ['store-reviews'],
+  catalog: ['hero-section', 'advantages', 'catalog'],
+  find: ['find'],
+  reviews: ['reviews'],
 };
 const TAB_SCROLL_TARGETS = {
-  catalog: 'spin-shutter',
-  find: 'dayzdrop-find',
-  reviews: 'store-reviews',
+  catalog: 'catalog',
+  find: 'find',
+  reviews: 'reviews',
 };
 
 const BOTTOM_NAV_TABS = ['catalog', 'find', 'reviews', 'chat'];
@@ -795,11 +795,18 @@ function syncDesktopOrMobileSections() {
     el.classList.toggle('hidden', !visibleIds.has(id));
   });
   setActiveBottomTab(activePageTab);
+  if (typeof observeScrollReveals === 'function') {
+    requestAnimationFrame(() => observeScrollReveals(document));
+  }
 }
 
 function switchPageTab(tab, scrollTargetId = null, shouldScroll = true) {
   const nextTab = PAGE_SECTIONS[tab] ? tab : 'catalog';
   activePageTab = nextTab;
+  const nextHash = scrollTargetId || TAB_SCROLL_TARGETS[nextTab] || nextTab;
+  if (nextHash && window.history?.replaceState) {
+    try { window.history.replaceState(null, '', `#${nextHash}`); } catch { /* ignore */ }
+  }
 
   if (DESKTOP_SITE_MQ.matches) {
     // На компьютерах показываем один полный сайт со всеми секциями и плавно прокручиваем
