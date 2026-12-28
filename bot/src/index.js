@@ -2,7 +2,7 @@ import http from 'node:http';
 import { Bot, GrammyError, HttpError, session } from 'grammy';
 import { conversations, createConversation } from '@grammyjs/conversations';
 import { config, validateConfig } from './config.js';
-import { initDatabase } from './db.js';
+import { initDatabase, db } from './db.js';
 import { registerAdminHandlers, newProductConversation } from './handlers/admin.js';
 import { registerCartHandlers } from './handlers/cart.js';
 import { registerCatalogHandlers, showCategoriesMenu } from './handlers/catalog.js';
@@ -28,6 +28,20 @@ async function bootstrap() {
 
   // Старт и выбор формата (Mini App или бот)
   bot.command('start', async (ctx) => {
+    const u = ctx.from;
+    if (u?.id) {
+      const now = new Date().toISOString();
+      db.execute({
+        sql: `INSERT INTO subscribers (telegram_id, client_id, username, first_name, last_name, phone, subscribed, last_seen_at, created_at)
+              VALUES (?, ?, ?, ?, ?, '', 1, ?, ?)
+              ON CONFLICT(telegram_id) DO UPDATE SET
+                username = CASE WHEN excluded.username != '' THEN excluded.username ELSE subscribers.username END,
+                first_name = CASE WHEN excluded.first_name != '' THEN excluded.first_name ELSE subscribers.first_name END,
+                last_name = CASE WHEN excluded.last_name != '' THEN excluded.last_name ELSE subscribers.last_name END,
+                last_seen_at = excluded.last_seen_at`,
+        args: [String(u.id), `tg_${u.id}`, u.username || '', u.first_name || '', u.last_name || '', now, now],
+      }).catch(() => {});
+    }
     const firstName = ctx.from?.first_name ? `, ${escapeHtml(ctx.from.first_name)}` : '';
     await ctx.reply(
       [

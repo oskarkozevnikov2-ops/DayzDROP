@@ -1,7 +1,9 @@
 require('dotenv').config();
 
 const path = require('path');
+const fs = require('fs');
 const zlib = require('zlib');
+const { spawn } = require('child_process');
 const express = require('express');
 const { getDb, ensureSchema } = require('./lib/db');
 const {
@@ -361,11 +363,50 @@ app.use(express.static(path.join(__dirname), {
   },
 }));
 
+let botChild = null;
+let isShuttingDown = false;
+
+function startEmbeddedTelegramBot() {
+  const shouldRun = process.env.RUN_BOT === 'true';
+  const hasToken = Boolean((process.env.ORDER_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || '').trim());
+  const botEntry = path.join(__dirname, 'bot', 'src', 'index.js');
+  if (!shouldRun || !hasToken || !fs.existsSync(botEntry)) return;
+
+  const launch = () => {
+    if (isShuttingDown) return;
+    console.log('Запуск встроенного Telegram-бота...');
+    const child = spawn(process.execPath, [botEntry], {
+      cwd: path.join(__dirname, 'bot'),
+      env: { ...process.env, PORT: '' },
+      stdio: 'inherit',
+    });
+    botChild = child;
+    child.on('exit', (code, signal) => {
+      if (botChild === child) botChild = null;
+      if (isShuttingDown) return;
+      console.warn(`Telegram-бот остановился (code=${code}, signal=${signal}). Перезапуск через 5с...`);
+      setTimeout(launch, 5000);
+    });
+  };
+  launch();
+}
+
+const stopEmbeddedBot = () => {
+  isShuttingDown = true;
+  if (botChild) {
+    try { botChild.kill('SIGTERM'); } catch { /* ignore */ }
+  }
+  process.exit(0);
+};
+process.once('SIGINT', stopEmbeddedBot);
+process.once('SIGTERM', stopEmbeddedBot);
+
 ensureSchema()
   .then(() => {
     app.listen(PORT, () => {
       const target = process.env.TURSO_DATABASE_URL ? 'Turso' : 'local.db (локальный SQLite)';
       console.log(`Dayz Drop запущен: http://localhost:${PORT} [Заказы/Оплата: ${target}, Товары: Supabase]`);
+      startEmbeddedTelegramBot();
     });
   })
   .catch((err) => {
