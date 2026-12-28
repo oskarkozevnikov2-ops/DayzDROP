@@ -6,12 +6,23 @@ const express = require('express');
 const { getDb, ensureSchema } = require('./lib/db');
 const {
   createOrder,
+  attachOrderReceipt,
   listCustomerOrders,
   listAllOrders,
-  updateOrderStatus,
+  updateOrder,
   deleteOrder,
   OrderValidationError,
 } = require('./lib/orders');
+const {
+  getPaymentSettings,
+  savePaymentSettings,
+  registerSubscriber,
+  listSubscribersStats,
+  syncFavorite,
+  sendBroadcast,
+  notifyPriceDrop,
+  listBroadcastLogs,
+} = require('./lib/features');
 const { verifyAdminAuthHeader } = require('./lib/admin-auth');
 const { notifyFindRequest, notifyChatMessage } = require('./lib/telegram');
 
@@ -169,13 +180,129 @@ app.patch('/api/orders', async (req, res) => {
     if (!adminUser) {
       return res.status(401).json({ error: 'Требуется авторизация администратора' });
     }
-    const order = await updateOrderStatus(req.body?.orderId, req.body?.orderStatus);
+    const order = await updateOrder(req.body?.orderId, {
+      orderStatus: req.body?.orderStatus,
+      paymentStatus: req.body?.paymentStatus,
+      paymentNote: req.body?.paymentNote,
+    });
     res.json({ ok: true, order });
   } catch (err) {
     if (err instanceof OrderValidationError) {
       return res.status(err.statusCode || 400).json({ error: err.message });
     }
     res.status(500).json({ error: 'Ошибка обновления статуса: ' + err.message });
+  }
+});
+
+// Прикрепление чека оплаты к существующему заказу покупателем
+app.post('/api/orders/receipt', async (req, res) => {
+  try {
+    const { orderId, clientId, receiptUrl } = req.body || {};
+    const order = await attachOrderReceipt(orderId, clientId, receiptUrl);
+    res.json({ ok: true, order });
+  } catch (err) {
+    if (err instanceof OrderValidationError) {
+      return res.status(err.statusCode || 400).json({ error: err.message });
+    }
+    res.status(500).json({ error: 'Ошибка сохранения чека: ' + err.message });
+  }
+});
+
+// Реквизиты для перевода (публичное чтение + сохранение админом)
+app.get('/api/payment-settings', async (_req, res) => {
+  try {
+    const settings = await getPaymentSettings();
+    res.json({ ok: true, settings });
+  } catch (err) {
+    res.status(500).json({ error: 'Ошибка загрузки реквизитов: ' + err.message });
+  }
+});
+
+app.put('/api/payment-settings', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) {
+      return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    }
+    const settings = await savePaymentSettings(req.body);
+    res.json({ ok: true, settings });
+  } catch (err) {
+    res.status(500).json({ error: 'Ошибка сохранения реквизитов: ' + err.message });
+  }
+});
+
+// Регистрация подписчика Telegram для рассылок и уведомлений о скидках
+app.post('/api/subscribers', async (req, res) => {
+  try {
+    const out = await registerSubscriber(req.body);
+    res.json(out);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/subscribers', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) {
+      return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    }
+    const stats = await listSubscribersStats();
+    res.json({ ok: true, ...stats });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Синхронизация избранного для автоматических уведомлений о снижении цены
+app.post('/api/favorites', async (req, res) => {
+  try {
+    const out = await syncFavorite(req.body);
+    if (!out.ok) return res.status(400).json(out);
+    res.json(out);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Массовые рассылки и история отправок (только для администратора)
+app.get('/api/broadcasts', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) {
+      return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    }
+    const [logs, stats] = await Promise.all([listBroadcastLogs(), listSubscribersStats()]);
+    res.json({ ok: true, logs, totalSubscribers: stats.total, activeSubscribers: stats.active });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/broadcasts', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) {
+      return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    }
+    const result = await sendBroadcast(req.body || {});
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'Ошибка отправки рассылки' });
+  }
+});
+
+// Персональные уведомления пользователям о снижении цены товара из избранного
+app.post('/api/price-drop', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) {
+      return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    }
+    const result = await notifyPriceDrop(req.body || {});
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Ошибка отправки уведомлений о скидке' });
   }
 });
 

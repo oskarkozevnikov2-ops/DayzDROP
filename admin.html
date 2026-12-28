@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Dayz Drop — Админ-панель</title>
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="icon" type="image/png" href="assets/favicon.png?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://ybrwrqauestyfjigjngy.supabase.co" crossorigin />
@@ -51,8 +51,8 @@
       <header class="sticky top-0 z-40 border-b border-slate-400/15 bg-[#100e0b]/80 backdrop-blur-xl">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
           <div class="flex items-center gap-3">
-            <div class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#ededed]">
-              <img src="assets/logo.jpg" alt="Dayz Drop" width="40" height="40" decoding="async" class="h-full w-full object-cover" />
+            <div class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-black">
+              <img src="assets/logo.jpg?v=2" alt="Dayz Drop" width="40" height="40" decoding="async" class="h-full w-full object-cover" />
             </div>
             <div class="leading-none">
               <span class="block text-base font-black tracking-tight text-primary sm:text-lg">DAYZ DROP</span>
@@ -121,6 +121,7 @@
           <button type="button" data-admin-tab="products" class="admin-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground transition-colors">Товары</button>
           <button type="button" data-admin-tab="orders" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Заказы <span id="admin-orders-badge" class="ml-1 hidden rounded-full bg-sky-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
           <button type="button" data-admin-tab="reviews" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Отзывы <span id="admin-reviews-count-badge" class="ml-1 hidden rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">0</span></button>
+          <button type="button" data-admin-tab="broadcasts" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Рассылки <span id="admin-subs-badge" class="ml-1 hidden rounded-full bg-purple-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
           <button type="button" data-admin-tab="find" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Поиск по фото <span id="admin-find-badge" class="ml-1 hidden rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
           <button type="button" data-admin-tab="chat" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Чат <span id="admin-chat-badge" class="ml-1 hidden rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
         </nav>
@@ -364,7 +365,15 @@
             </div>
 
             <div class="mt-4 flex flex-col gap-2.5 sm:flex-row">
-              <input id="admin-orders-search" type="text" placeholder="Поиск по #DD, имени, телефону или адресу..." class="min-w-0 flex-1 rounded-xl border border-slate-400/20 bg-[#12100d]/90 px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+              <input id="admin-orders-search" type="text" placeholder="Поиск по DD-00001, имени, телефону или адресу..." class="min-w-0 flex-1 rounded-xl border border-slate-400/20 bg-[#12100d]/90 px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-slate-300/60 focus:outline-none" />
+              <select id="admin-orders-pay-filter" class="rounded-xl border border-slate-400/20 bg-[#12100d]/90 px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none">
+                <option value="all">Все оплаты</option>
+                <option value="pending_verification">⏳ Ждут подтверждения</option>
+                <option value="pending_payment">🕒 Ожидают оплаты</option>
+                <option value="paid">✅ Оплачены</option>
+                <option value="rejected">❌ Отклонены</option>
+                <option value="cash_on_delivery">💵 При получении</option>
+              </select>
               <select id="admin-orders-status-filter" class="rounded-xl border border-slate-400/20 bg-[#12100d]/90 px-3 py-2 text-xs text-slate-100 focus:border-slate-300/60 focus:outline-none">
                 <option value="all">Все статусы</option>
                 <option value="new">🆕 Новые</option>
@@ -377,6 +386,37 @@
 
             <div id="admin-orders-list" class="mt-4 space-y-3.5"></div>
           </div>
+
+          <!-- Реквизиты для перевода (Uzcard / Humo, Visa, ФИО) -->
+          <div class="rounded-2xl border border-slate-400/15 bg-[#171411]/85 p-5 backdrop-blur-xl sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-display text-base font-black uppercase tracking-tight text-white">Реквизиты для оплаты переводом</h2>
+                <p class="text-xs text-slate-400">Отображаются покупателям при оформлении заказа (без привязки их карт).</p>
+              </div>
+            </div>
+            <form id="payment-settings-form" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label for="pay-set-uzcard" class="block text-[11px] font-medium text-slate-400">Карта Uzcard / Humo</label>
+                <input id="pay-set-uzcard" type="text" maxlength="40" placeholder="8600 0000 0000 0000" class="mt-1 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 py-2 font-mono text-xs text-slate-100 focus:border-white/30 focus:outline-none" />
+              </div>
+              <div>
+                <label for="pay-set-visa" class="block text-[11px] font-medium text-slate-400">Карта Visa</label>
+                <input id="pay-set-visa" type="text" maxlength="40" placeholder="4000 0000 0000 0000" class="mt-1 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 py-2 font-mono text-xs text-slate-100 focus:border-white/30 focus:outline-none" />
+              </div>
+              <div>
+                <label for="pay-set-holder" class="block text-[11px] font-medium text-slate-400">ФИО владельца карты</label>
+                <input id="pay-set-holder" type="text" maxlength="80" placeholder="OSKAR KOZEVNIKOV" class="mt-1 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 py-2 text-xs text-slate-100 focus:border-white/30 focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-3">
+                <label for="pay-set-note" class="block text-[11px] font-medium text-slate-400">Подсказка покупателю о проверке оплаты</label>
+                <input id="pay-set-note" type="text" maxlength="300" placeholder="Проверка платежа обычно занимает до 30 минут..." class="mt-1 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 py-2 text-xs text-slate-100 focus:border-white/30 focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
+                <button id="save-pay-settings-btn" type="submit" class="btn-dynamic rounded-xl bg-primary px-5 py-2.5 text-xs font-extrabold text-primary-foreground hover:bg-primary-hover">Сохранить реквизиты</button>
+              </div>
+            </form>
+          </div>
         </section>
 
         <!-- Раздел: ⭐️ Отзывы клиентов -->
@@ -384,9 +424,11 @@
           <div class="lg:col-span-5">
             <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl sm:p-6">
               <div class="flex items-center justify-between border-b border-white/[0.07] pb-4">
-                <h2 class="font-display text-base font-extrabold text-white">Новый отзыв</h2>
+                <h2 id="rev-form-title" class="font-display text-base font-extrabold text-white">Новый отзыв</h2>
+                <button id="rev-cancel-edit-btn" type="button" class="hidden rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:bg-white/[0.12]">Отмена</button>
               </div>
               <form id="admin-review-form" class="mt-4 space-y-3.5">
+                <input id="rev-edit-id" type="hidden" value="" />
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label for="rev-author" class="block text-[11px] font-medium text-slate-400">Имя / ник клиента</label>
@@ -418,15 +460,31 @@
                   <textarea id="rev-text" rows="3" required maxlength="500" placeholder="Текст реального отзыва клиента..." class="mt-1 w-full resize-none rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none"></textarea>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-medium text-slate-400">Фото отзыва (если клиент разрешил)</label>
+                  <div class="flex items-center justify-between">
+                    <label class="block text-[11px] font-medium text-slate-400">Фото полученного товара</label>
+                    <button id="toggle-rev-storage-picker" type="button" class="text-[11px] font-semibold text-slate-400 transition-colors hover:text-white">Из Storage</button>
+                  </div>
                   <label for="rev-photo-input" class="mt-1 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-white/15 bg-[#100e0b]/70 px-3 py-2.5 text-xs text-slate-300 hover:border-white/35">
-                    <span id="rev-upload-status">Загрузить фото</span>
+                    <span id="rev-upload-status">Загрузить фото товара</span>
                     <input id="rev-photo-input" type="file" accept="image/*" class="sr-only" />
                   </label>
+                  <div id="rev-storage-picker-grid" class="hidden mt-2 grid grid-cols-4 gap-1.5 rounded-lg border border-white/10 bg-[#100e0b] p-2 max-h-44 overflow-y-auto"></div>
                   <div id="rev-photo-preview-wrap" class="hidden mt-2 flex items-center gap-2 rounded-lg border border-white/10 bg-[#100e0b] p-2">
                     <img id="rev-photo-preview" alt="" class="h-12 w-12 rounded object-cover" />
-                    <span class="flex-1 truncate text-[11px] text-slate-300">Фото прикреплено</span>
+                    <span class="flex-1 truncate text-[11px] text-slate-300">Фото товара прикреплено</span>
                     <button id="rev-photo-clear" type="button" class="rounded bg-white/10 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/20">✕</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-400">Скриншот переписки / подтверждения заказа</label>
+                  <label for="rev-proof-input" class="mt-1 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-emerald-400/25 bg-[#100e0b]/70 px-3 py-2.5 text-xs text-emerald-200 hover:border-emerald-400/50">
+                    <span id="rev-proof-upload-status">Загрузить скриншот</span>
+                    <input id="rev-proof-input" type="file" accept="image/*" class="sr-only" />
+                  </label>
+                  <div id="rev-proof-preview-wrap" class="hidden mt-2 flex items-center gap-2 rounded-lg border border-emerald-400/25 bg-[#100e0b] p-2">
+                    <img id="rev-proof-preview" alt="" class="h-12 w-12 rounded object-cover" />
+                    <span class="flex-1 truncate text-[11px] text-emerald-200">Скриншот прикреплён</span>
+                    <button id="rev-proof-clear" type="button" class="rounded bg-white/10 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/20">✕</button>
                   </div>
                 </div>
                 <button id="save-review-btn" type="submit" class="btn-dynamic btn-shine w-full rounded-lg bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Опубликовать отзыв</button>
@@ -444,6 +502,73 @@
                 <button id="refresh-reviews-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Обновить</button>
               </div>
               <div id="admin-reviews-list" class="mt-4 space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Раздел: 📣 Рассылки и уведомления -->
+        <section id="admin-broadcasts-section" class="hidden grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div class="lg:col-span-5 space-y-4">
+            <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl sm:p-6">
+              <div class="flex items-center justify-between border-b border-white/[0.07] pb-4">
+                <div>
+                  <h2 class="font-display text-base font-extrabold text-white">Новая рассылка в Telegram</h2>
+                  <p id="admin-subs-stat" class="mt-0.5 text-[11px] text-slate-400">Подписчиков: загрузка...</p>
+                </div>
+              </div>
+
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                <button type="button" data-bc-tpl="Скоро весна! Уже готовим для вас новую весеннюю коллекцию. Не пропустите новинки DayzDrop." class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold text-slate-300 hover:bg-white/[0.1]">🌸 Скоро весна</button>
+                <button type="button" data-bc-tpl="Новая коллекция уже доступна! Переходите в приложение и выбирайте понравившиеся вещи." class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold text-slate-300 hover:bg-white/[0.1]">✨ Новая коллекция</button>
+                <button type="button" data-bc-tpl="На некоторые позиции снизились цены. Успейте оформить заказ!" class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold text-slate-300 hover:bg-white/[0.1]">🔥 Снижение цен</button>
+              </div>
+
+              <form id="admin-broadcast-form" class="mt-4 space-y-3.5">
+                <div>
+                  <label for="bc-title" class="block text-[11px] font-medium text-slate-400">Заголовок (необязательно)</label>
+                  <input id="bc-title" type="text" maxlength="120" placeholder="Например: Новая коллекция DayzDrop" class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                </div>
+                <div>
+                  <label for="bc-message" class="block text-[11px] font-medium text-slate-400">Текст сообщения</label>
+                  <textarea id="bc-message" rows="4" required maxlength="3000" placeholder="Введите текст рассылки для всех подписчиков..." class="mt-1 w-full resize-none rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none"></textarea>
+                </div>
+                <div>
+                  <label for="bc-product-id" class="block text-[11px] font-medium text-slate-400">Ссылка на товар в приложении (опц.)</label>
+                  <select id="bc-product-id" class="mt-1 w-full rounded-lg border border-white/10 bg-[#100e0b] px-3 py-2 text-xs text-slate-100 focus:border-white/30 focus:outline-none">
+                    <option value="">Без ссылки на товар</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="flex items-center justify-between">
+                    <label class="block text-[11px] font-medium text-slate-400">Фото / баннер (опц.)</label>
+                    <button id="toggle-bc-storage-picker" type="button" class="text-[11px] font-semibold text-slate-400 transition-colors hover:text-white">Из Storage</button>
+                  </div>
+                  <label for="bc-photo-input" class="mt-1 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-white/15 bg-[#100e0b]/70 px-3 py-2.5 text-xs text-slate-300 hover:border-white/35">
+                    <span id="bc-upload-status">Загрузить изображение</span>
+                    <input id="bc-photo-input" type="file" accept="image/*" class="sr-only" />
+                  </label>
+                  <div id="bc-storage-picker-grid" class="hidden mt-2 grid grid-cols-4 gap-1.5 rounded-lg border border-white/10 bg-[#100e0b] p-2 max-h-44 overflow-y-auto"></div>
+                  <div id="bc-photo-preview-wrap" class="hidden mt-2 flex items-center gap-2 rounded-lg border border-white/10 bg-[#100e0b] p-2">
+                    <img id="bc-photo-preview" alt="" class="h-12 w-12 rounded object-cover" />
+                    <span class="flex-1 truncate text-[11px] text-slate-300">Баннер прикреплён</span>
+                    <button id="bc-photo-clear" type="button" class="rounded bg-white/10 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/20">✕</button>
+                  </div>
+                </div>
+                <button id="send-broadcast-btn" type="submit" class="btn-dynamic btn-shine w-full rounded-lg bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:bg-primary-hover">Отправить всем подписчикам</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="rounded-2xl border border-slate-400/15 bg-[#171411]/85 p-5 backdrop-blur-xl sm:p-6">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="font-display text-lg font-black uppercase tracking-tight text-white">История рассылок и скидок</h2>
+                  <p class="text-xs text-slate-400">Массовые сообщения и автоматические уведомления о снижении цены.</p>
+                </div>
+                <button id="refresh-broadcasts-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Обновить</button>
+              </div>
+              <div id="admin-broadcasts-list" class="mt-4 space-y-3"></div>
             </div>
           </div>
         </section>
@@ -1097,6 +1222,7 @@
       $('admin-workspace').classList.toggle('hidden', tab !== 'products');
       $('admin-orders-section')?.classList.toggle('hidden', tab !== 'orders');
       $('admin-reviews-section').classList.toggle('hidden', tab !== 'reviews');
+      $('admin-broadcasts-section')?.classList.toggle('hidden', tab !== 'broadcasts');
       $('admin-find-section').classList.toggle('hidden', tab !== 'find');
       $('admin-chat-section').classList.toggle('hidden', tab !== 'chat');
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
@@ -1108,8 +1234,13 @@
       if (tab === 'orders') {
         if (adminOrders.length) renderAdminOrders();
         fetchAdminOrders(false);
+        fetchAdminPaymentSettings();
       }
       if (tab === 'reviews') fetchAdminReviews();
+      if (tab === 'broadcasts') {
+        syncBroadcastProductSelect();
+        fetchAdminBroadcasts();
+      }
       if (tab === 'find') fetchAdminFindRequests();
       if (tab === 'chat') fetchAdminChatThreads();
     }
@@ -1125,6 +1256,7 @@
         $('admin-workspace').classList.add('hidden');
         $('admin-orders-section')?.classList.add('hidden');
         $('admin-reviews-section').classList.add('hidden');
+        $('admin-broadcasts-section')?.classList.add('hidden');
         $('admin-find-section').classList.add('hidden');
         $('admin-chat-section').classList.add('hidden');
         $('admin-logout-btn').classList.add('hidden');
@@ -1141,7 +1273,9 @@
         await Promise.all([detectSchema(), loadAllStorageFiles()]);
         fetchProducts();
         fetchAdminOrders();
+        fetchAdminPaymentSettings();
         fetchAdminReviews();
+        fetchAdminBroadcasts();
         fetchAdminFindRequests();
         fetchAdminChatThreads();
         clearInterval(adminPollTimer);
@@ -1156,6 +1290,7 @@
         $('admin-workspace').classList.add('hidden');
         $('admin-orders-section')?.classList.add('hidden');
         $('admin-reviews-section').classList.add('hidden');
+        $('admin-broadcasts-section')?.classList.add('hidden');
         $('admin-find-section').classList.add('hidden');
         $('admin-chat-section').classList.add('hidden');
         clearInterval(adminPollTimer);
@@ -1433,10 +1568,36 @@
 
         if (res.error) return showToast('Ошибка сохранения: ' + res.error.message);
         clearStorefrontCache();
+
+        // Автоматическая проверка снижения цены → персональные уведомления тем, кто добавил товар в избранное
+        let priceDropNote = '';
+        if (editId && editingItem && Number(editingItem.price) > priceNum && priceNum > 0) {
+          try {
+            const token = await getAdminAccessToken();
+            if (token) {
+              const pdRes = await fetch('/api/price-drop', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({
+                  productId: editId,
+                  productTitle: `${brandVal ? brandVal + ' ' : ''}${resolvedTitle}`.trim(),
+                  oldPrice: Number(editingItem.price),
+                  newPrice: priceNum,
+                  photoUrl: currentImages[0] || '',
+                }),
+              });
+              const pdData = await pdRes.json().catch(() => ({}));
+              if (pdRes.ok && pdData.sentCount > 0) {
+                priceDropNote = ` • Уведомлены о скидке: ${pdData.sentCount} чел.`;
+              }
+            }
+          } catch { /* ignore */ }
+        }
+
         if (skipped.length) {
           showToast(`Сохранено без полей (${skipped.join(', ')}): добавьте эти колонки в Supabase`);
         } else {
-          showToast(editId ? 'Товар обновлён' : 'Товар добавлен в каталог');
+          showToast((editId ? 'Товар обновлён' : 'Товар добавлен в каталог') + priceDropNote);
         }
         resetProductForm();
         fetchProducts();
@@ -1466,10 +1627,77 @@
     }
 
     // =========================================================================
-    // ⭐️ РАЗДЕЛ ОТЗЫВОВ
+    // ⭐️ РАЗДЕЛ ОТЗЫВОВ (добавление, редактирование, фото товара и скриншот)
     // =========================================================================
     let adminReviews = [];
     let pendingReviewPhotoUrl = '';
+    let pendingReviewProofUrl = '';
+
+    function resetReviewForm() {
+      $('admin-review-form')?.reset();
+      $('rev-edit-id').value = '';
+      $('rev-form-title').textContent = 'Новый отзыв';
+      $('save-review-btn').textContent = 'Опубликовать отзыв';
+      $('rev-cancel-edit-btn')?.classList.add('hidden');
+      pendingReviewPhotoUrl = '';
+      pendingReviewProofUrl = '';
+      $('rev-photo-preview')?.removeAttribute('src');
+      $('rev-photo-preview-wrap')?.classList.add('hidden');
+      $('rev-storage-picker-grid')?.classList.add('hidden');
+      $('rev-proof-preview')?.removeAttribute('src');
+      $('rev-proof-preview-wrap')?.classList.add('hidden');
+    }
+
+    let activeRevStorageFolder = 'all';
+    function renderRevStoragePicker() {
+      const box = $('rev-storage-picker-grid');
+      if (!box) return;
+      if (!storageFilesCache.length) {
+        box.innerHTML = '<span class="col-span-4 py-3 text-center text-[11px] text-slate-400">В бакете пока нет файлов</span>';
+        return;
+      }
+      const folders = Array.from(new Set(storageFilesCache.map((u) => u.folder))).sort();
+      if (activeRevStorageFolder !== 'all' && !folders.includes(activeRevStorageFolder)) activeRevStorageFolder = 'all';
+      const visible = activeRevStorageFolder === 'all'
+        ? storageFilesCache
+        : storageFilesCache.filter((u) => u.folder === activeRevStorageFolder);
+      const tabsHtml = `<div class="col-span-4 mb-1 flex flex-wrap gap-1">
+        <button type="button" data-rev-storage-folder="all" class="rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${activeRevStorageFolder === 'all' ? 'bg-primary text-primary-foreground' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12]'}">Все (${storageFilesCache.length})</button>
+        ${folders.map((f) => `<button type="button" data-rev-storage-folder="${esc(f)}" class="rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${activeRevStorageFolder === f ? 'bg-primary text-primary-foreground' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12]'}">${esc(f)}</button>`).join('')}
+      </div>`;
+      const itemsHtml = visible.map((u) => {
+        const picked = pendingReviewPhotoUrl === u.url;
+        return `<button type="button" data-rev-pick-url="${esc(u.url)}" title="${esc(u.path)}" class="relative aspect-square overflow-hidden rounded-lg border ${picked ? 'border-primary ring-1 ring-primary' : 'border-slate-400/20'} bg-[#171411] p-1 hover:border-primary"><img src="${esc(u.url)}" alt="${esc(u.name)}" loading="lazy" decoding="async" class="h-full w-full object-contain" /><span class="${picked ? '' : 'hidden '}absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground">✓</span></button>`;
+      }).join('');
+      box.innerHTML = tabsHtml + itemsHtml;
+    }
+
+    $('toggle-rev-storage-picker')?.addEventListener('click', async () => {
+      const box = $('rev-storage-picker-grid');
+      if (!box) return;
+      if (!box.classList.toggle('hidden') && sb) {
+        box.innerHTML = '<span class="col-span-4 py-3 text-center text-[11px] text-slate-400">Загрузка списка Storage...</span>';
+        await loadAllStorageFiles();
+        renderRevStoragePicker();
+      }
+    });
+
+    $('rev-storage-picker-grid')?.addEventListener('click', (e) => {
+      const folderBtn = e.target.closest('[data-rev-storage-folder]');
+      if (folderBtn) {
+        activeRevStorageFolder = folderBtn.dataset.revStorageFolder;
+        renderRevStoragePicker();
+        return;
+      }
+      const btn = e.target.closest('[data-rev-pick-url]');
+      if (!btn) return;
+      const url = btn.dataset.revPickUrl;
+      pendingReviewPhotoUrl = url;
+      $('rev-photo-preview').src = url;
+      $('rev-photo-preview-wrap').classList.remove('hidden');
+      renderRevStoragePicker();
+      showToast('Фото товара выбрано из Storage');
+    });
 
     $('rev-photo-input').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
@@ -1479,11 +1707,11 @@
         pendingReviewPhotoUrl = await uploadToDayzUploads(file, 'reviews');
         $('rev-photo-preview').src = pendingReviewPhotoUrl;
         $('rev-photo-preview-wrap').classList.remove('hidden');
-        showToast('Фото отзыва загружено');
+        showToast('Фото товара загружено');
       } catch (err) {
         showToast('Ошибка загрузки: ' + err.message);
       } finally {
-        $('rev-upload-status').textContent = 'Загрузить фото';
+        $('rev-upload-status').textContent = 'Загрузить фото товара';
         e.target.value = '';
       }
     });
@@ -1492,6 +1720,29 @@
       $('rev-photo-preview').removeAttribute('src');
       $('rev-photo-preview-wrap').classList.add('hidden');
     });
+
+    $('rev-proof-input')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !sb) return;
+      $('rev-proof-upload-status').textContent = 'Загрузка...';
+      try {
+        pendingReviewProofUrl = await uploadToDayzUploads(file, 'reviews');
+        $('rev-proof-preview').src = pendingReviewProofUrl;
+        $('rev-proof-preview-wrap').classList.remove('hidden');
+        showToast('Скриншот подтверждения загружен');
+      } catch (err) {
+        showToast('Ошибка загрузки: ' + err.message);
+      } finally {
+        $('rev-proof-upload-status').textContent = 'Загрузить скриншот';
+        e.target.value = '';
+      }
+    });
+    $('rev-proof-clear')?.addEventListener('click', () => {
+      pendingReviewProofUrl = '';
+      $('rev-proof-preview').removeAttribute('src');
+      $('rev-proof-preview-wrap').classList.add('hidden');
+    });
+    $('rev-cancel-edit-btn')?.addEventListener('click', resetReviewForm);
 
     async function fetchAdminReviews() {
       if (!sb) return;
@@ -1516,18 +1767,25 @@
       list.innerHTML = adminReviews.map((r) => `
         <div class="flex flex-col gap-3 rounded-xl border border-slate-400/15 bg-[#12100d]/75 p-3.5 sm:flex-row sm:items-start sm:justify-between">
           <div class="flex min-w-0 gap-3">
-            ${r.photo_url ? `<img src="${esc(r.photo_url)}" alt="" class="h-16 w-16 shrink-0 rounded-lg border border-white/10 object-cover" />` : ''}
+            ${(r.photo_url || r.proof_url) ? `<div class="flex shrink-0 gap-1.5">
+              ${r.photo_url ? `<a href="${esc(r.photo_url)}" target="_blank" rel="noopener noreferrer" title="Фото товара"><img src="${esc(r.photo_url)}" alt="Фото товара" class="h-16 w-16 rounded-lg border border-white/10 object-cover" /></a>` : ''}
+              ${r.proof_url ? `<a href="${esc(r.proof_url)}" target="_blank" rel="noopener noreferrer" title="Скриншот переписки / заказа"><img src="${esc(r.proof_url)}" alt="Скриншот" class="h-16 w-16 rounded-lg border border-emerald-400/35 object-cover" /></a>` : ''}
+            </div>` : ''}
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="font-extrabold text-white">${esc(r.author)}</span>
                 ${r.city ? `<span class="text-slate-400">${esc(r.city)}</span>` : ''}
                 <span class="text-amber-300">${'★'.repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)))}</span>
                 <span class="text-[11px] text-slate-500">${esc(r.review_date || '')}</span>
+                ${r.proof_url ? `<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-300">Скрин</span>` : ''}
               </div>
               <p class="mt-1 text-xs leading-relaxed text-slate-300">${esc(r.text)}</p>
             </div>
           </div>
-          <button type="button" data-del-review="${esc(r.id)}" class="shrink-0 self-start rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20">Удалить</button>
+          <div class="flex shrink-0 items-center gap-1.5 self-start">
+            <button type="button" data-edit-review="${esc(r.id)}" class="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/[0.14]">Изменить</button>
+            <button type="button" data-del-review="${esc(r.id)}" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20">Удалить</button>
+          </div>
         </div>
       `).join('');
     }
@@ -1535,43 +1793,270 @@
     $('admin-review-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!sb) return;
+      const editId = $('rev-edit-id').value.trim();
       const btn = $('save-review-btn');
       btn.disabled = true;
       btn.textContent = 'Сохранение...';
       try {
         const defaultDate = new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' });
-        const { error } = await sb.from('reviews').insert([{
+        const payload = {
           author: $('rev-author').value.trim(),
           city: $('rev-city').value.trim(),
           rating: Number($('rev-rating').value) || 5,
           review_date: $('rev-date').value.trim() || defaultDate,
           text: $('rev-text').value.trim(),
           photo_url: pendingReviewPhotoUrl,
-        }]);
+          proof_url: pendingReviewProofUrl,
+        };
+        let { error } = editId
+          ? await sb.from('reviews').update(payload).eq('id', editId)
+          : await sb.from('reviews').insert([payload]);
+        if (error && /proof_url/i.test(String(error.message || ''))) {
+          delete payload.proof_url;
+          const retry = editId
+            ? await sb.from('reviews').update(payload).eq('id', editId)
+            : await sb.from('reviews').insert([payload]);
+          error = retry.error;
+          if (!error) showToast('Отзыв сохранён (для скриншотов выполните ALTER TABLE в Supabase)');
+        }
         if (error) throw error;
-        e.target.reset();
-        pendingReviewPhotoUrl = '';
-        $('rev-photo-preview').removeAttribute('src');
-        $('rev-photo-preview-wrap').classList.add('hidden');
-        showToast('Отзыв опубликован на витрине!');
+        resetReviewForm();
+        showToast(editId ? 'Отзыв обновлён' : 'Отзыв опубликован на витрине!');
         fetchAdminReviews();
       } catch (err) {
         showToast('Ошибка: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Опубликовать отзыв';
+        btn.textContent = $('rev-edit-id').value ? 'Сохранить изменения' : 'Опубликовать отзыв';
       }
     });
 
     $('admin-reviews-list').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit-review]');
+      if (editBtn) {
+        const r = adminReviews.find((item) => String(item.id) === String(editBtn.dataset.editReview));
+        if (!r) return;
+        $('rev-edit-id').value = r.id;
+        $('rev-author').value = r.author || '';
+        $('rev-city').value = r.city || '';
+        $('rev-rating').value = String(Number(r.rating) || 5);
+        $('rev-date').value = r.review_date || '';
+        $('rev-text').value = r.text || '';
+        pendingReviewPhotoUrl = r.photo_url || '';
+        pendingReviewProofUrl = r.proof_url || '';
+        if (pendingReviewPhotoUrl) {
+          $('rev-photo-preview').src = pendingReviewPhotoUrl;
+          $('rev-photo-preview-wrap').classList.remove('hidden');
+        } else {
+          $('rev-photo-preview').removeAttribute('src');
+          $('rev-photo-preview-wrap').classList.add('hidden');
+        }
+        if (pendingReviewProofUrl) {
+          $('rev-proof-preview').src = pendingReviewProofUrl;
+          $('rev-proof-preview-wrap').classList.remove('hidden');
+        } else {
+          $('rev-proof-preview').removeAttribute('src');
+          $('rev-proof-preview-wrap').classList.add('hidden');
+        }
+        $('rev-form-title').textContent = 'Редактирование отзыва';
+        $('save-review-btn').textContent = 'Сохранить изменения';
+        $('rev-cancel-edit-btn')?.classList.remove('hidden');
+        $('admin-review-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       const btn = e.target.closest('[data-del-review]');
       if (!btn || !(await adminConfirm('Удалить этот отзыв?'))) return;
       const { error } = await sb.from('reviews').delete().eq('id', btn.dataset.delReview);
       if (error) return showToast('Ошибка: ' + error.message);
+      if (String($('rev-edit-id').value) === String(btn.dataset.delReview)) resetReviewForm();
       showToast('Отзыв удалён');
       fetchAdminReviews();
     });
     $('refresh-reviews-btn').addEventListener('click', fetchAdminReviews);
+
+    // =========================================================================
+    // 📣 РАЗДЕЛ РАССЫЛОК И УВЕДОМЛЕНИЙ (/api/broadcasts)
+    // =========================================================================
+    let pendingBroadcastPhotoUrl = '';
+
+    function syncBroadcastProductSelect() {
+      const sel = $('bc-product-id');
+      if (!sel) return;
+      const prev = sel.value;
+      const opts = ['<option value="">Без ссылки на товар</option>'];
+      (allProducts || []).forEach((p) => {
+        const label = `${p.brand ? p.brand + ' — ' : ''}${p.title} (${fmtPrice(p.price)})`;
+        opts.push(`<option value="${esc(p.id)}">${esc(label)}</option>`);
+      });
+      sel.innerHTML = opts.join('');
+      if (prev) sel.value = prev;
+    }
+
+    document.querySelectorAll('[data-bc-tpl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $('bc-message').value = btn.dataset.bcTpl || '';
+        $('bc-message').focus();
+      });
+    });
+
+    $('bc-photo-input')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !sb) return;
+      $('bc-upload-status').textContent = 'Загрузка...';
+      try {
+        pendingBroadcastPhotoUrl = await uploadToDayzUploads(file, 'broadcasts');
+        $('bc-photo-preview').src = pendingBroadcastPhotoUrl;
+        $('bc-photo-preview-wrap').classList.remove('hidden');
+        showToast('Изображение загружено');
+      } catch (err) {
+        showToast('Ошибка загрузки: ' + err.message);
+      } finally {
+        $('bc-upload-status').textContent = 'Загрузить изображение';
+        e.target.value = '';
+      }
+    });
+    $('bc-photo-clear')?.addEventListener('click', () => {
+      pendingBroadcastPhotoUrl = '';
+      $('bc-photo-preview').removeAttribute('src');
+      $('bc-photo-preview-wrap').classList.add('hidden');
+      renderBcStoragePicker();
+    });
+
+    let activeBcStorageFolder = 'all';
+    function renderBcStoragePicker() {
+      const box = $('bc-storage-picker-grid');
+      if (!box) return;
+      if (!storageFilesCache.length) {
+        box.innerHTML = '<span class="col-span-4 py-3 text-center text-[11px] text-slate-400">В бакете пока нет файлов</span>';
+        return;
+      }
+      const folders = Array.from(new Set(storageFilesCache.map((u) => u.folder))).sort();
+      if (activeBcStorageFolder !== 'all' && !folders.includes(activeBcStorageFolder)) activeBcStorageFolder = 'all';
+      const visible = activeBcStorageFolder === 'all'
+        ? storageFilesCache
+        : storageFilesCache.filter((u) => u.folder === activeBcStorageFolder);
+      const tabsHtml = `<div class="col-span-4 mb-1 flex flex-wrap gap-1">
+        <button type="button" data-bc-storage-folder="all" class="rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${activeBcStorageFolder === 'all' ? 'bg-primary text-primary-foreground' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12]'}">Все (${storageFilesCache.length})</button>
+        ${folders.map((f) => `<button type="button" data-bc-storage-folder="${esc(f)}" class="rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${activeBcStorageFolder === f ? 'bg-primary text-primary-foreground' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.12]'}">${esc(f)}</button>`).join('')}
+      </div>`;
+      const itemsHtml = visible.map((u) => {
+        const picked = pendingBroadcastPhotoUrl === u.url;
+        return `<button type="button" data-bc-pick-url="${esc(u.url)}" title="${esc(u.path)}" class="relative aspect-square overflow-hidden rounded-lg border ${picked ? 'border-primary ring-1 ring-primary' : 'border-slate-400/20'} bg-[#171411] p-1 hover:border-primary"><img src="${esc(u.url)}" alt="${esc(u.name)}" loading="lazy" decoding="async" class="h-full w-full object-contain" /><span class="${picked ? '' : 'hidden '}absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground">✓</span></button>`;
+      }).join('');
+      box.innerHTML = tabsHtml + itemsHtml;
+    }
+
+    $('toggle-bc-storage-picker')?.addEventListener('click', async () => {
+      const box = $('bc-storage-picker-grid');
+      if (!box) return;
+      if (!box.classList.toggle('hidden') && sb) {
+        box.innerHTML = '<span class="col-span-4 py-3 text-center text-[11px] text-slate-400">Загрузка списка Storage...</span>';
+        await loadAllStorageFiles();
+        renderBcStoragePicker();
+      }
+    });
+
+    $('bc-storage-picker-grid')?.addEventListener('click', (e) => {
+      const folderBtn = e.target.closest('[data-bc-storage-folder]');
+      if (folderBtn) {
+        activeBcStorageFolder = folderBtn.dataset.bcStorageFolder;
+        renderBcStoragePicker();
+        return;
+      }
+      const btn = e.target.closest('[data-bc-pick-url]');
+      if (!btn) return;
+      const url = btn.dataset.bcPickUrl;
+      pendingBroadcastPhotoUrl = url;
+      $('bc-photo-preview').src = url;
+      $('bc-photo-preview-wrap').classList.remove('hidden');
+      renderBcStoragePicker();
+      showToast('Изображение выбрано из Storage');
+    });
+
+    async function fetchAdminBroadcasts() {
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      try {
+        const res = await fetch('/api/broadcasts', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const active = Number(data.activeSubscribers) || 0;
+        const total = Number(data.totalSubscribers) || 0;
+        const badge = $('admin-subs-badge');
+        if (badge) {
+          badge.textContent = String(active);
+          badge.classList.toggle('hidden', active === 0);
+        }
+        if ($('admin-subs-stat')) {
+          $('admin-subs-stat').textContent = `Подписчиков в Telegram: ${active} активных (${total} всего)`;
+        }
+        const logs = Array.isArray(data.logs) ? data.logs : [];
+        const list = $('admin-broadcasts-list');
+        if (!list) return;
+        if (!logs.length) {
+          list.innerHTML = '<div class="rounded-xl border border-white/10 bg-[#12100d]/60 p-8 text-center text-xs text-slate-400">История рассылок и уведомлений о снижении цены пока пуста.</div>';
+          return;
+        }
+        list.innerHTML = logs.map((l) => {
+          const isDrop = l.kind === 'price_drop';
+          const dateStr = l.createdAt ? new Date(l.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+          return `<div class="rounded-xl border border-white/10 bg-[#12100d]/80 p-3.5 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${isDrop ? 'bg-amber-500/20 text-amber-300' : 'bg-purple-500/20 text-purple-300'}">${isDrop ? '🔥 Скидка из избранного' : '📣 Рассылка'}</span>
+                ${l.title ? `<span class="font-bold text-white">${esc(l.title)}</span>` : ''}
+              </div>
+              <span class="text-[11px] text-slate-500">${esc(dateStr)}</span>
+            </div>
+            <p class="text-xs leading-relaxed text-slate-300">${esc(l.message)}</p>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 pt-1">
+              <span>Получателей: <strong class="text-slate-200">${l.totalTargets}</strong></span>
+              <span class="text-emerald-300">Доставлено: ${l.sentCount}</span>
+              ${l.failedCount > 0 ? `<span class="text-rose-300">Ошибок: ${l.failedCount}</span>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+      } catch { /* ignore */ }
+    }
+
+    $('admin-broadcast-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = await getAdminAccessToken();
+      if (!token) return showToast('Сессия истекла');
+      const message = $('bc-message').value.trim();
+      if (!message) return showToast('Введите текст рассылки');
+      const btn = $('send-broadcast-btn');
+      btn.disabled = true;
+      btn.textContent = 'Отправка...';
+      try {
+        const res = await fetch('/api/broadcasts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            title: $('bc-title').value.trim(),
+            message,
+            photoUrl: pendingBroadcastPhotoUrl,
+            productId: $('bc-product-id').value.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Ошибка отправки рассылки');
+        showToast(`Рассылка завершена: доставлено ${data.sentCount} из ${data.totalTargets}`);
+        e.target.reset();
+        pendingBroadcastPhotoUrl = '';
+        $('bc-photo-preview').removeAttribute('src');
+        $('bc-photo-preview-wrap').classList.add('hidden');
+        fetchAdminBroadcasts();
+      } catch (err) {
+        showToast('Ошибка: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Отправить всем подписчикам';
+      }
+    });
+    $('refresh-broadcasts-btn')?.addEventListener('click', fetchAdminBroadcasts);
 
     // =========================================================================
     // 📸 РАЗДЕЛ DAYZDROP FIND — ПОИСК ПО ФОТО
@@ -2034,41 +2519,52 @@
       cancelled: { label: '❌ Отменён', cls: 'border-rose-400/35 bg-rose-500/15 text-rose-300' },
     };
     const ORDER_PAY_LABELS = {
-      card: 'Карта',
+      uzcard_humo: 'Uzcard / Humo',
+      visa: 'Visa',
+      card: 'Uzcard / Humo',
       payme: 'Payme',
       click: 'Click',
       cash: 'При получении',
     };
+    const ORDER_PAY_STATUS_META = {
+      pending_payment: { label: '🕒 Ожидает оплаты', cls: 'border-slate-400/35 bg-slate-500/15 text-slate-300' },
+      pending_verification: { label: '⏳ Ожидает подтверждения', cls: 'border-amber-400/35 bg-amber-500/15 text-amber-300' },
+      paid: { label: '✅ Оплачено', cls: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300' },
+      rejected: { label: '❌ Отклонено', cls: 'border-rose-400/35 bg-rose-500/15 text-rose-300' },
+      cash_on_delivery: { label: '💵 При получении', cls: 'border-sky-400/35 bg-sky-500/15 text-sky-300' },
+    };
     const DEMO_ADMIN_ORDERS = [
       {
-        id: '#DD-48210',
+        id: 'DD-00001',
         isDemo: true,
         customerName: 'Тимур Алимов',
         customerPhone: '+998 90 345 12 89',
         telegramUsername: 'timur_tash',
         deliveryAddress: 'Ташкент, Мирабадский р-н, ул. Тараса Шевченко, 24',
         orderStatus: 'new',
-        paymentMethod: 'cash',
-        paymentStatus: 'Оплата при получении',
+        paymentMethod: 'uzcard_humo',
+        paymentStatus: 'pending_verification',
+        paymentStatusLabel: 'Ожидает подтверждения',
         promoCode: 'DAYZ10',
         subtotal: 2490000,
         discount: 249000,
         total: 2241000,
-        createdAt: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
+        createdAt: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
         items: [
           { brand: 'Nike', title: 'Air Jordan 4 Retro Black Cat', size: '42', color: 'Чёрный', qty: 1, price: 2490000 },
         ],
       },
       {
-        id: '#DD-48195',
+        id: 'DD-00002',
         isDemo: true,
         customerName: 'Алина Каримова',
         customerPhone: '+998 93 511 08 44',
         telegramUsername: 'alina_krm',
         deliveryAddress: 'Ташкент, Юнусабад-11, дом 18, кв. 42',
         orderStatus: 'shipped',
-        paymentMethod: 'payme',
-        paymentStatus: 'Оплачено успешно',
+        paymentMethod: 'visa',
+        paymentStatus: 'paid',
+        paymentStatusLabel: 'Оплачено',
         promoCode: '',
         subtotal: 1890000,
         discount: 0,
@@ -2079,6 +2575,49 @@
         ],
       },
     ];
+
+    async function fetchAdminPaymentSettings() {
+      try {
+        const res = await fetch('/api/payment-settings');
+        if (!res.ok) return;
+        const data = await res.json();
+        const s = data.settings;
+        if (!s) return;
+        if ($('pay-set-uzcard')) $('pay-set-uzcard').value = s.uzcardCard || '';
+        if ($('pay-set-visa')) $('pay-set-visa').value = s.visaCard || '';
+        if ($('pay-set-holder')) $('pay-set-holder').value = s.cardHolder || '';
+        if ($('pay-set-note')) $('pay-set-note').value = s.bankNote || '';
+      } catch { /* ignore */ }
+    }
+
+    $('payment-settings-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = await getAdminAccessToken();
+      if (!token) return showToast('Сессия истекла');
+      const btn = $('save-pay-settings-btn');
+      btn.disabled = true;
+      btn.textContent = 'Сохранение...';
+      try {
+        const res = await fetch('/api/payment-settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            uzcardCard: $('pay-set-uzcard').value.trim(),
+            visaCard: $('pay-set-visa').value.trim(),
+            cardHolder: $('pay-set-holder').value.trim(),
+            bankNote: $('pay-set-note').value.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Ошибка сохранения');
+        showToast('Реквизиты для оплаты сохранены!');
+      } catch (err) {
+        showToast('Ошибка: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Сохранить реквизиты';
+      }
+    });
 
     let adminOrders = [];
     let adminOrdersSig = '';
@@ -2123,7 +2662,7 @@
           badge.textContent = String(newCount);
           badge.classList.toggle('hidden', newCount === 0);
         }
-        const nextSig = JSON.stringify(adminOrders.map((o) => [o.id, o.orderStatus, o.total]));
+        const nextSig = JSON.stringify(adminOrders.map((o) => [o.id, o.orderStatus, o.paymentStatus, o.receiptUrl, o.total]));
         if (!silent || nextSig !== adminOrdersSig) {
           adminOrdersSig = nextSig;
           renderAdminOrders();
@@ -2150,8 +2689,10 @@
       const sourceList = realTotal ? adminOrders : DEMO_ADMIN_ORDERS;
       const q = ($('admin-orders-search')?.value || '').trim().toLowerCase();
       const stFilter = $('admin-orders-status-filter')?.value || 'all';
+      const payFilter = $('admin-orders-pay-filter')?.value || 'all';
       const filtered = sourceList.filter((o) => {
         if (stFilter !== 'all' && o.orderStatus !== stFilter) return false;
+        if (payFilter !== 'all' && o.paymentStatus !== payFilter) return false;
         if (!q) return true;
         const hay = `${o.id} ${o.customerName} ${o.customerPhone} ${o.telegramUsername || ''} ${o.deliveryAddress}`.toLowerCase();
         return hay.includes(q);
@@ -2170,6 +2711,7 @@
 
       listEl.innerHTML = filtered.map((o) => {
         const st = ORDER_STATUS_META[o.orderStatus] || ORDER_STATUS_META.new;
+        const pst = ORDER_PAY_STATUS_META[o.paymentStatus] || { label: o.paymentStatusLabel || o.paymentStatus || 'Ожидает оплаты', cls: 'border-slate-400/35 bg-slate-500/15 text-slate-300' };
         const dateStr = o.createdAt
           ? new Date(o.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
           : '';
@@ -2196,6 +2738,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-mono text-sm font-black text-white">${esc(o.id)}</span>
               ${o.isDemo ? `<span class="rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase text-amber-300">Демо-пример</span>` : ''}
+              <span class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${pst.cls}">${pst.label}</span>
               <span class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${st.cls}">${st.label}</span>
               <span class="text-[11px] text-slate-500">${esc(dateStr)}</span>
             </div>
@@ -2219,10 +2762,27 @@
             </div>
             <div class="space-y-1">
               <p><span class="text-slate-500">Адрес:</span> <span class="text-slate-200">${esc(o.deliveryAddress)}</span></p>
-              <p><span class="text-slate-500">Оплата:</span> <span class="font-semibold text-slate-200">${esc(payLabel)} (${esc(o.paymentStatus)})</span></p>
+              <p><span class="text-slate-500">Оплата:</span> <span class="font-semibold text-slate-200">${esc(payLabel)}</span></p>
               ${o.promoCode ? `<p><span class="text-slate-500">Промокод:</span> <span class="font-mono font-bold text-emerald-300">${esc(o.promoCode)} (−${fmtPrice(o.discount)})</span></p>` : ''}
+              ${o.paymentNote ? `<p class="text-[11px] text-rose-300">Причина отклонения: ${esc(o.paymentNote)}</p>` : ''}
             </div>
           </div>
+
+          ${(!o.isDemo && (o.receiptUrl || o.paymentStatus === 'pending_verification' || o.paymentStatus === 'pending_payment')) ? `<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#100e0b]/70 p-3">
+            <div class="flex items-center gap-3">
+              ${o.receiptUrl
+                ? `<a href="${esc(o.receiptUrl)}" target="_blank" rel="noopener noreferrer" class="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-black"><img src="${esc(o.receiptUrl)}" alt="Чек оплаты" class="h-full w-full object-cover" /></a>`
+                : `<div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-white/15 text-[10px] text-slate-500">Нет чека</div>`}
+              <div class="text-xs">
+                <p class="font-bold text-white">${o.receiptUrl ? 'Чек оплаты прикреплён' : 'Чек ещё не прикреплён'}</p>
+                ${o.receiptUrl ? `<a href="${esc(o.receiptUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-300 hover:underline">Открыть чек в полном размере</a>` : `<span class="text-[11px] text-slate-400">Ожидаем перевод от покупателя</span>`}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-pay-confirm="${esc(o.id)}" class="btn-dynamic rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/30">✅ Подтвердить оплату</button>
+              <button type="button" data-pay-reject="${esc(o.id)}" class="btn-dynamic rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">❌ Отклонить</button>
+            </div>
+          </div>` : ''}
 
           <div class="space-y-1.5">${itemsHtml}</div>
 
@@ -2237,7 +2797,45 @@
     $('refresh-orders-btn')?.addEventListener('click', () => fetchAdminOrders(false));
     $('admin-orders-search')?.addEventListener('input', renderAdminOrders);
     $('admin-orders-status-filter')?.addEventListener('change', renderAdminOrders);
+    $('admin-orders-pay-filter')?.addEventListener('change', renderAdminOrders);
     $('admin-orders-list')?.addEventListener('click', async (e) => {
+      const confirmBtn = e.target.closest('[data-pay-confirm]');
+      const rejectBtn = e.target.closest('[data-pay-reject]');
+      if (confirmBtn || rejectBtn) {
+        const orderId = (confirmBtn || rejectBtn).dataset.payConfirm || (confirmBtn || rejectBtn).dataset.payReject;
+        const isConfirm = Boolean(confirmBtn);
+        let paymentNote = '';
+        if (!isConfirm) {
+          paymentNote = window.prompt(`Причина отклонения оплаты по заказу ${orderId} (необязательно):`, 'Перевод не найден или сумма не совпадает');
+          if (paymentNote === null) return;
+        }
+        const token = await getAdminAccessToken();
+        if (!token) return showToast('Сессия истекла, войдите заново');
+        (confirmBtn || rejectBtn).disabled = true;
+        try {
+          const res = await fetch('/api/orders', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              orderId,
+              paymentStatus: isConfirm ? 'paid' : 'rejected',
+              paymentNote: isConfirm ? '' : paymentNote,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Ошибка обновления оплаты');
+          const idx = adminOrders.findIndex((o) => o.id === orderId);
+          if (idx !== -1 && data.order) adminOrders[idx] = data.order;
+          adminOrdersSig = '';
+          renderAdminOrders();
+          showToast(isConfirm ? `Оплата ${orderId} подтверждена! Покупателю отправлено уведомление.` : `Оплата ${orderId} отклонена.`);
+        } catch (err) {
+          (confirmBtn || rejectBtn).disabled = false;
+          showToast(err.message || 'Ошибка обновления оплаты');
+        }
+        return;
+      }
+
       const delBtn = e.target.closest('[data-del-order-id]');
       if (!delBtn) return;
       const orderId = delBtn.dataset.delOrderId;

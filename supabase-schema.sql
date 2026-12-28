@@ -82,9 +82,12 @@ create table if not exists public.reviews (
   rating integer not null default 5 check (rating between 1 and 5),
   text text not null,
   photo_url text not null default '',
+  proof_url text not null default '',
   review_date text not null default '',
   created_at timestamptz not null default now()
 );
+
+alter table public.reviews add column if not exists proof_url text not null default '';
 
 create index if not exists idx_reviews_created_at on public.reviews (created_at desc);
 alter table public.reviews enable row level security;

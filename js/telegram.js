@@ -117,6 +117,22 @@ const tgMiniApp = (() => {
     if (findContactEl && !findContactEl.value && username) findContactEl.value = `@${username}`;
     const reviewAuthorEl = document.getElementById('str-author');
     if (reviewAuthorEl && !reviewAuthorEl.value && fullName) reviewAuthorEl.value = fullName;
+
+    // Регистрируем пользователя Telegram как подписчика для рассылок и уведомлений о скидках
+    try {
+      fetch('/api/subscribers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          telegramId: String(u.id),
+          clientId: typeof getClientId === 'function' ? getClientId() : `tg_${u.id}`,
+          username,
+          firstName: u.first_name || '',
+          lastName: u.last_name || '',
+          phone: state.user?.phone || '',
+        }),
+      }).catch(() => {});
+    } catch { /* ignore */ }
   };
 
   // Запрос номера телефона в 1 клик через нативное окно Telegram (tg.requestContact)

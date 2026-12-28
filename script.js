@@ -188,13 +188,32 @@ function formatProductSpecsHtml(p) {
 }
 
 
-// Доступные способы оплаты при оформлении заказа
+// Доступные способы оплаты при оформлении заказа (перевод на карту по реквизитам + чек)
 const PAYMENT_METHODS = [
-  { id: 'card', title: 'Банковская карта', short: 'Карта' },
-  { id: 'payme', title: 'Payme', short: 'Payme' },
-  { id: 'click', title: 'Click', short: 'Click' },
+  { id: 'uzcard_humo', title: 'Uzcard / Humo', short: 'Uzcard / Humo' },
+  { id: 'visa', title: 'Visa', short: 'Visa' },
   { id: 'cash', title: 'При получении', short: 'Наличные' },
 ];
+
+let paymentSettings = {
+  uzcardCard: '8600 0000 0000 0000',
+  visaCard: '4000 0000 0000 0000',
+  cardHolder: 'OSKAR KOZEVNIKOV',
+  bankNote: 'Проверка платежа обычно занимает до 30 минут. Это ориентировочное время — заказ подтверждается вручную после проверки перевода.',
+};
+let paymentSettingsLoaded = false;
+
+async function fetchPaymentSettings() {
+  try {
+    const res = await fetch('/api/payment-settings');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.settings) {
+      paymentSettings = { ...paymentSettings, ...data.settings };
+      paymentSettingsLoaded = true;
+    }
+  } catch { /* fallback defaults */ }
+}
 
 // Ключи localStorage для сохранения корзины, отзывов и аккаунта между перезагрузками
 const STORAGE_KEYS = {
@@ -264,10 +283,13 @@ const state = {
   selectedSize: '',
   selectedColor: '',
   selectedImageIdx: 0,
-  paymentMethod: 'card',
+  paymentMethod: 'uzcard_humo',
   promoCode: '',
   promoDiscount: 0,
   checkoutForm: { name: '', phone: '', address: '' },
+  checkoutReceiptUrl: '',
+  checkoutReceiptName: '',
+  checkoutReceiptUploading: false,
   checkoutSuccess: null,
   sneakerReviews: loadStoredArray(STORAGE_KEYS.sneakerReviews, DEFAULT_SNEAKER_REVIEWS),
   storeReviews: loadStoredArray(STORAGE_KEYS.storeReviews, DEFAULT_STORE_REVIEWS),
@@ -997,28 +1019,62 @@ function openCheckoutModal() {
   if (!state.cart.length) return showToast('Сначала добавьте товары в корзину');
   if (!state.checkoutForm.name && state.user?.name) state.checkoutForm.name = state.user.name;
   if (!state.checkoutForm.phone && state.user?.phone) state.checkoutForm.phone = state.user.phone;
-  state.checkoutSuccess = null; renderCheckoutModal(); setModalOpen('checkout-modal', true);
+  state.checkoutSuccess = null;
+  renderCheckoutModal();
+  setModalOpen('checkout-modal', true);
+  if (!paymentSettingsLoaded) {
+    fetchPaymentSettings().then(() => {
+      if (!$('checkout-modal')?.classList.contains('hidden')) renderCheckoutModal();
+    });
+  }
 }
 const closeCheckoutModal = () => setModalOpen('checkout-modal', false);
 
-// Поля оплаты в зависимости от выбранного способа (карта, Payme/Click, наличные)
+// Блок реквизитов для перевода (Uzcard / Humo, Visa) и загрузки чека
 function renderPaymentDetailsHtml() {
-  if (state.paymentMethod === 'card') {
-    return `<div class="mt-2.5 space-y-2 rounded-xl border border-border bg-background p-3">
-      <input id="pay-card-number" name="cardNumber" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" required aria-label="Номер карты" placeholder="Номер карты • 0000 0000 0000 0000" class="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium tracking-wider focus:border-primary focus:outline-none" />
-      <div class="grid grid-cols-2 gap-2">
-        <input id="pay-card-exp" name="cardExp" type="text" inputmode="numeric" autocomplete="cc-exp" maxlength="5" required aria-label="Срок действия" placeholder="MM/YY" class="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium focus:border-primary focus:outline-none" />
-        <input id="pay-card-cvv" name="cardCvv" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" aria-label="CVV" placeholder="CVV (если есть)" class="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm font-medium focus:border-primary focus:outline-none" />
+  if (state.paymentMethod === 'cash') {
+    return `<p class="mt-2.5 rounded-xl border border-border bg-background px-3 py-2.5 text-xs text-secondary-foreground">Оплата курьеру после примерки — наличными или картой.</p>`;
+  }
+
+  const isVisa = state.paymentMethod === 'visa';
+  const cardNumber = isVisa ? paymentSettings.visaCard : paymentSettings.uzcardCard;
+  const cardLabel = isVisa ? 'Visa' : 'Uzcard / Humo';
+  const holder = paymentSettings.cardHolder || 'OSKAR KOZEVNIKOV';
+  const note = paymentSettings.bankNote || 'Проверка платежа обычно занимает до 30 минут.';
+
+  return `<div class="mt-2.5 space-y-2.5 rounded-2xl border border-white/10 bg-black/30 p-3.5 text-xs">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Карта для перевода • ${escapeHtml(cardLabel)}</span>
+        <p class="mt-1 font-mono text-sm font-black tracking-wider text-white select-all">${escapeHtml(cardNumber)}</p>
+        <p class="mt-0.5 text-[11px] font-semibold text-slate-300">Получатель: <span class="text-white">${escapeHtml(holder)}</span></p>
       </div>
-    </div>`;
-  }
-  if (state.paymentMethod === 'payme' || state.paymentMethod === 'click') {
-    const label = state.paymentMethod === 'payme' ? 'Payme' : 'Click';
-    return `<div class="mt-2.5 rounded-xl border border-border bg-background p-3">
-      <input id="pay-wallet-phone" name="walletPhone" type="tel" inputmode="tel" autocomplete="tel" required value="${escapeHtml(state.checkoutForm.phone)}" aria-label="Телефон для ${label}" placeholder="Телефон для счёта в ${label}" class="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm focus:border-primary focus:outline-none" />
-    </div>`;
-  }
-  return `<p class="mt-2.5 rounded-xl border border-border bg-background px-3 py-2.5 text-xs text-secondary-foreground">Оплата курьеру после примерки — наличными или картой.</p>`;
+      <button type="button" data-copy-card="${escapeHtml(cardNumber)}" class="btn-dynamic shrink-0 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2 text-[11px] font-bold text-white hover:bg-white/[0.15]">Копировать</button>
+    </div>
+
+    <div class="border-t border-white/[0.08] pt-2.5">
+      <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Чек / скриншот перевода</span>
+      ${state.checkoutReceiptUrl
+        ? `<div class="flex items-center gap-2.5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-2">
+            <button type="button" data-lightbox-src="${escapeHtml(state.checkoutReceiptUrl)}" class="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/40">
+              <img src="${escapeHtml(state.checkoutReceiptUrl)}" alt="Чек" class="h-full w-full object-cover" />
+            </button>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[11px] font-bold text-emerald-200">Чек прикреплён</p>
+              <p class="truncate text-[10px] text-slate-400">${escapeHtml(state.checkoutReceiptName || 'Изображение чека')}</p>
+            </div>
+            <button type="button" id="co-receipt-clear" class="rounded-lg bg-white/10 px-2 py-1 text-[10px] font-bold text-slate-200 hover:bg-white/20">✕</button>
+          </div>`
+        : `<label for="co-receipt-input" class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 bg-white/[0.03] px-3 py-3 text-center text-xs font-semibold text-slate-200 transition-colors hover:border-white/40 hover:bg-white/[0.06]">
+            <svg class="h-4 w-4 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M12 12V4m0 0l-3.5 3.5M12 4l3.5 3.5"/></svg>
+            <span>${state.checkoutReceiptUploading ? 'Загрузка чека...' : 'Прикрепить фото / скриншот чека'}</span>
+            <input id="co-receipt-input" type="file" accept="image/*" class="sr-only" ${state.checkoutReceiptUploading ? 'disabled' : ''} />
+          </label>`}
+      <p class="mt-2 rounded-xl border border-amber-400/20 bg-amber-500/10 px-2.5 py-2 text-[10px] leading-relaxed text-amber-200">
+        ⏱ ${escapeHtml(note)}
+      </p>
+    </div>
+  </div>`;
 }
 
 // Доступные промокоды на скидку (10%)
@@ -1029,18 +1085,25 @@ function renderCheckoutModal() {
   const body = $('checkout-modal-body');
   if (state.checkoutSuccess) {
     const s = state.checkoutSuccess;
+    const isPendingVerify = s.paymentStatus === 'pending_verification' || /ожидает подтвержд/i.test(s.paymentStatusLabel || '');
+    const isPendingPay = s.paymentStatus === 'pending_payment' || /ожидает оплаты/i.test(s.paymentStatusLabel || '');
     body.innerHTML = `<div class="py-4 text-center sm:py-6">
       <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md"><svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg></div>
-      <h3 class="mt-4 text-xl font-black text-primary sm:text-2xl">Заказ ${escapeHtml(s.orderId)} оформлен!</h3>
-      <p class="mt-1.5 text-sm text-muted-foreground">Спасибо, ${escapeHtml(s.name)}. Подробности отправлены на номер ${escapeHtml(s.phone)}.</p>
+      <p class="mt-4 inline-block rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 font-mono text-xs font-black text-white">${escapeHtml(s.orderId)}</p>
+      <h3 class="mt-2 text-xl font-black text-primary sm:text-2xl">Заказ оформлен!</h3>
+      <p class="mt-1.5 text-sm text-muted-foreground">Спасибо, ${escapeHtml(s.name)}. Сохраните номер заказа <strong class="font-mono text-foreground">${escapeHtml(s.orderId)}</strong>.</p>
       <div class="mx-auto mt-5 max-w-md space-y-2 rounded-2xl border border-border bg-background p-4 text-left text-xs sm:text-sm">
+        <div class="flex justify-between gap-3"><span class="text-muted-foreground">Номер заказа:</span><span class="font-mono font-black text-foreground text-right">${escapeHtml(s.orderId)}</span></div>
         <div class="flex justify-between gap-3"><span class="text-muted-foreground">Способ оплаты:</span><span class="font-bold text-foreground text-right">${escapeHtml(s.methodTitle)}</span></div>
-        <div class="flex justify-between gap-3"><span class="text-muted-foreground">Статус оплаты:</span><span class="font-bold text-primary text-right">${escapeHtml(s.paymentStatus)}</span></div>
-        ${s.walletPhone ? `<div class="flex justify-between gap-3"><span class="text-muted-foreground">Счёт на номер:</span><span class="font-semibold text-foreground text-right">${escapeHtml(s.walletPhone)}</span></div>` : ''}
+        <div class="flex justify-between gap-3"><span class="text-muted-foreground">Статус оплаты:</span><span class="font-bold text-primary text-right">${escapeHtml(s.paymentStatusLabel || s.paymentStatus)}</span></div>
         <div class="flex justify-between gap-3"><span class="text-muted-foreground">Адрес доставки:</span><span class="font-semibold text-foreground text-right">${escapeHtml(s.address)}</span></div>
         <div class="flex justify-between gap-3 border-t border-border pt-2"><span class="font-bold text-foreground">Сумма заказа:</span><span class="font-black text-primary">${formatPrice(s.total)}</span></div>
       </div>
-      <button id="checkout-done-btn" type="button" class="mt-6 w-full rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover sm:w-auto">Вернуться к коллекции</button>
+      ${isPendingVerify ? `<p class="mx-auto mt-3 max-w-md rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">⏱ Чек получен! Проверка платежа обычно занимает до 30 минут. После подтверждения вам придёт уведомление.</p>` : ''}
+      ${isPendingPay ? `<p class="mx-auto mt-3 max-w-md rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-300">Вы можете прикрепить чек об оплате в любое время в разделе «Мои заказы».</p>` : ''}
+      <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <button id="checkout-done-btn" type="button" class="rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover">Вернуться к коллекции</button>
+      </div>
     </div>`;
     $('checkout-done-btn').addEventListener('click', closeCheckoutModal);
     return;
@@ -1080,14 +1143,14 @@ function renderCheckoutModal() {
     </div>
 
     <div>
-      <div class="grid grid-cols-2 gap-2">${PAYMENT_METHODS.map((m) => {
+      <div class="grid grid-cols-3 gap-2">${PAYMENT_METHODS.map((m) => {
         const active = m.id === state.paymentMethod;
-        return `<button type="button" data-pay-method="${m.id}" aria-pressed="${active}" class="btn-dynamic ${active ? 'border-primary bg-muted/70 text-primary ring-1 ring-primary' : 'border-border bg-card text-secondary-foreground hover:border-border-strong'} rounded-xl border px-3 py-2.5 text-center text-xs font-bold">${m.short || m.title}</button>`;
+        return `<button type="button" data-pay-method="${m.id}" aria-pressed="${active}" class="btn-dynamic ${active ? 'border-primary bg-muted/70 text-primary ring-1 ring-primary' : 'border-border bg-card text-secondary-foreground hover:border-border-strong'} rounded-xl border px-2.5 py-2.5 text-center text-[11px] font-bold sm:text-xs">${m.short || m.title}</button>`;
       }).join('')}</div>
       ${renderPaymentDetailsHtml()}
     </div>
 
-    <button type="submit" class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary-hover">${isCash ? `Подтвердить • ${formatPrice(total)}` : `Оплатить ${formatPrice(total)}`}</button>
+    <button type="submit" ${state.checkoutReceiptUploading ? 'disabled' : ''} class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary-hover disabled:opacity-60">${isCash ? `Подтвердить заказ • ${formatPrice(total)}` : (state.checkoutReceiptUrl ? `Я оплатил • ${formatPrice(total)}` : `Оформить заказ • ${formatPrice(total)}`)}</button>
   </form>`;
 
   ['name', 'phone', 'address'].forEach((f) => $('co-' + f)?.addEventListener('input', (e) => { state.checkoutForm[f] = e.target.value; }));
@@ -1121,8 +1184,37 @@ function renderCheckoutModal() {
     renderCheckoutModal();
     showToast('Промокод удалён');
   });
-  $('pay-card-number')?.addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 '); });
-  $('pay-card-exp')?.addEventListener('input', (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; });
+  body.querySelectorAll('[data-copy-card]').forEach((btn) => btn.addEventListener('click', async () => {
+    const val = btn.dataset.copyCard || '';
+    try {
+      await navigator.clipboard.writeText(val);
+      showToast('Номер карты скопирован');
+    } catch {
+      showToast(val);
+    }
+  }));
+  $('co-receipt-clear')?.addEventListener('click', () => {
+    state.checkoutReceiptUrl = '';
+    state.checkoutReceiptName = '';
+    renderCheckoutModal();
+  });
+  $('co-receipt-input')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    state.checkoutReceiptUploading = true;
+    renderCheckoutModal();
+    try {
+      const url = await uploadClientPhotoToSupabase(file, 'receipts');
+      state.checkoutReceiptUrl = url;
+      state.checkoutReceiptName = file.name || 'Чек оплаты';
+      showToast('Чек успешно прикреплён');
+    } catch (err) {
+      showToast(err.message || 'Не удалось загрузить чек');
+    } finally {
+      state.checkoutReceiptUploading = false;
+      renderCheckoutModal();
+    }
+  });
   $('checkout-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const customerName = $('co-name').value.trim();
@@ -1130,33 +1222,22 @@ function renderCheckoutModal() {
     const customerAddress = $('co-address').value.trim();
     if (!customerName || !customerAddress) return showToast('Заполните имя и адрес доставки');
     if (customerPhone.replace(/\D/g, '').length < 7) return showToast('Введите корректный номер телефона');
-    if (state.paymentMethod === 'card') {
-      if ($('pay-card-number').value.replace(/\D/g, '').length < 16) return showToast('Введите 16 цифр номера карты');
-      const exp = $('pay-card-exp').value.trim();
-      const expMatch = /^(\d{2})\/(\d{2})$/.exec(exp);
-      if (!expMatch) return showToast('Укажите срок действия карты в формате MM/YY');
-      const expMonth = Number(expMatch[1]), expYear = 2000 + Number(expMatch[2]);
-      const now = new Date();
-      if (expMonth < 1 || expMonth > 12 || expYear < now.getFullYear() || (expYear === now.getFullYear() && expMonth < now.getMonth() + 1)) {
-        return showToast('Срок действия карты некорректен или истёк');
-      }
-    }
-    const walletPhone = (state.paymentMethod === 'payme' || state.paymentMethod === 'click') ? ($('pay-wallet-phone')?.value.trim() || '') : '';
-    if ((state.paymentMethod === 'payme' || state.paymentMethod === 'click') && walletPhone.replace(/\D/g, '').length < 7) {
-      return showToast('Введите корректный номер телефона для оплаты');
-    }
+    if (state.checkoutReceiptUploading) return showToast('Дождитесь завершения загрузки чека');
+
     const submitBtn = e.target.querySelector('button[type="submit"]');
     const origText = submitBtn ? submitBtn.textContent : '';
-    const cardLast4 = state.paymentMethod === 'card' ? $('pay-card-number').value.replace(/\D/g, '').slice(-4) : '';
     const orderItems = state.cart.map((c) => {
       const p = findProduct(c.productId) || c.customProduct;
       return { productId: c.productId, title: p ? formatProductDisplayName(p) : c.productId, brand: p ? p.brand : '', size: c.size, color: c.color || '', image: p ? p.image : '', qty: c.qty, price: p ? p.price : 0 };
     });
     const method = PAYMENT_METHODS.find((m) => m.id === state.paymentMethod);
-    let orderId = '#DD-' + Math.floor(10000 + Math.random() * 90000);
-    let paymentStatus = state.paymentMethod === 'cash' ? 'Оплата при получении' : 'Оплачено успешно';
+    const tgUid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || state.user?.telegramId || '';
+    let orderId = '';
+    let paymentStatus = state.paymentMethod === 'cash' ? 'cash_on_delivery' : (state.checkoutReceiptUrl ? 'pending_verification' : 'pending_payment');
+    let paymentStatusLabel = state.paymentMethod === 'cash' ? 'Оплата при получении' : (state.checkoutReceiptUrl ? 'Ожидает подтверждения' : 'Ожидает оплаты');
     let finalTotal = total;
     let createdAt = new Date().toISOString();
+    const receiptUrl = state.paymentMethod === 'cash' ? '' : (state.checkoutReceiptUrl || '');
     try {
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Оформление...'; }
       const res = await fetch('/api/orders', {
@@ -1167,6 +1248,7 @@ function renderCheckoutModal() {
           phone: customerPhone,
           address: customerAddress,
           clientId: typeof getClientId === 'function' ? getClientId() : '',
+          telegramId: tgUid ? String(tgUid) : '',
           telegramUsername: state.user?.telegramUsername || '',
           items: orderItems,
           subtotal,
@@ -1174,14 +1256,14 @@ function renderCheckoutModal() {
           total,
           promoCode: state.promoCode || '',
           paymentMethod: state.paymentMethod,
-          cardLast4,
-          walletPhone,
+          receiptUrl,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Не удалось оформить заказ');
-      orderId = data.orderId || orderId;
+      orderId = data.orderId || 'DD-00001';
       paymentStatus = data.paymentStatus || paymentStatus;
+      paymentStatusLabel = data.paymentStatusLabel || paymentStatusLabel;
       createdAt = data.createdAt || createdAt;
       if (typeof data.total === 'number' && Number.isFinite(data.total)) finalTotal = data.total;
     } catch (err) {
@@ -1205,15 +1287,18 @@ function renderCheckoutModal() {
       promoCode: state.promoCode || '',
       paymentMethod: state.paymentMethod,
       paymentStatus,
+      paymentStatusLabel,
+      receiptUrl,
       orderStatus: 'new',
       createdAt,
     });
     tgMiniApp.haptic('notification', 'success');
     state.checkoutSuccess = {
       orderId, name: customerName, phone: customerPhone, address: customerAddress,
-      walletPhone, methodTitle: method ? method.title : 'Оплата', paymentStatus, total: finalTotal,
+      methodTitle: method ? method.title : 'Перевод на карту', paymentStatus, paymentStatusLabel, total: finalTotal,
     };
     state.cart = []; state.promoCode = ''; state.promoDiscount = 0; state.checkoutForm = { name: '', phone: '', address: '' };
+    state.checkoutReceiptUrl = ''; state.checkoutReceiptName = ''; state.checkoutReceiptUploading = false;
     saveStored(STORAGE_KEYS.cart, state.cart);
     renderCartBadge(); renderCheckoutModal(); showToast(`Заказ ${orderId} успешно оформлен!`);
   });
@@ -1292,7 +1377,10 @@ function renderStoreReviews() {
         Проверен
       </span>
     </div>
-    ${r.photoUrl ? `<button type="button" data-lightbox-src="${escapeHtml(r.photoUrl)}" class="mt-3 block w-full overflow-hidden rounded-xl border border-white/10 bg-black/30"><img src="${escapeHtml(r.photoUrl)}" alt="Фото отзыва" loading="lazy" decoding="async" class="h-44 w-full object-cover transition-transform duration-300 hover:scale-[1.03]" /></button>` : ''}
+    ${(r.photoUrl || r.proofUrl) ? `<div class="mt-3 grid ${r.photoUrl && r.proofUrl ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+      ${r.photoUrl ? `<button type="button" data-lightbox-src="${escapeHtml(r.photoUrl)}" class="group relative block w-full overflow-hidden rounded-xl border border-white/10 bg-black/30"><img src="${escapeHtml(r.photoUrl)}" alt="Фото товара от покупателя" loading="lazy" decoding="async" class="h-40 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" /><span class="absolute bottom-1.5 left-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-100 backdrop-blur-sm">Фото товара</span></button>` : ''}
+      ${r.proofUrl ? `<button type="button" data-lightbox-src="${escapeHtml(r.proofUrl)}" class="group relative block w-full overflow-hidden rounded-xl border border-emerald-400/20 bg-black/30"><img src="${escapeHtml(r.proofUrl)}" alt="Скриншот подтверждения заказа" loading="lazy" decoding="async" class="h-40 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" /><span class="absolute bottom-1.5 left-1.5 rounded-md bg-emerald-500/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-950 backdrop-blur-sm">Скриншот</span></button>` : ''}
+    </div>` : ''}
     <p class="mt-3.5 text-[13.5px] leading-relaxed text-slate-200/95">${escapeHtml(r.text)}</p>
     <div class="mt-4 flex items-center gap-3 border-t border-white/[0.06] pt-3.5">
       <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-200/15 to-slate-500/10 text-xs font-extrabold tracking-tight text-slate-100 ring-1 ring-white/10">${escapeHtml(getAuthorInitials(r.author))}</div>

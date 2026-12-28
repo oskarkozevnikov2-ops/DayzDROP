@@ -103,6 +103,7 @@ async function loadReviewsFromSupabase() {
       date: r.review_date || (r.created_at ? new Date(r.created_at).toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' }) : ''),
       text: r.text || '',
       photoUrl: r.photo_url || '',
+      proofUrl: r.proof_url || '',
     }));
     const localOnly = state.storeReviews.filter((r) => r && r.isLocal);
     state.storeReviews = [...localOnly, ...mapped];
