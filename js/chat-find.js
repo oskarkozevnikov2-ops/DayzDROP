@@ -803,9 +803,10 @@ function syncDesktopOrMobileSections() {
 function switchPageTab(tab, scrollTargetId = null, shouldScroll = true) {
   const nextTab = PAGE_SECTIONS[tab] ? tab : 'catalog';
   activePageTab = nextTab;
-  const nextHash = scrollTargetId || TAB_SCROLL_TARGETS[nextTab] || nextTab;
-  if (nextHash && window.history?.replaceState) {
-    try { window.history.replaceState(null, '', `#${nextHash}`); } catch { /* ignore */ }
+  if (shouldScroll && window.history?.replaceState) {
+    const nextHash = scrollTargetId || (nextTab === 'catalog' ? '' : TAB_SCROLL_TARGETS[nextTab]);
+    const nextUrl = nextHash ? `#${nextHash}` : (window.location.pathname + window.location.search);
+    try { window.history.replaceState(null, '', nextUrl); } catch { /* ignore */ }
   }
 
   if (DESKTOP_SITE_MQ.matches) {

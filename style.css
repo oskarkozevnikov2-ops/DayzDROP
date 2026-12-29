@@ -1,7 +1,7 @@
-/* Базовые настройки страницы и блокировка прокрутки при открытых окнах */
-html{overflow-x:clip;scroll-behavior:smooth}
+/* Базовые настройки страницы, запрет масштабирования и блокировка прокрутки при открытых окнах */
+html{overflow-x:clip;scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{background-color:#100e0b;color:#f1f5f9;font-family:'Manrope','Inter',system-ui,sans-serif;overflow-x:clip;padding-bottom:76px}
+body{background-color:#100e0b;color:#f1f5f9;font-family:'Manrope','Inter',system-ui,sans-serif;overflow-x:clip;padding-bottom:76px;touch-action:pan-x pan-y}
 @media (min-width:768px){body{padding-bottom:0}}
 .chat-topic-btn.is-active{background:rgba(248,250,252,.16);border-color:rgba(248,250,252,.45);color:#fff}
 #miniapp-bottom-nav{touch-action:none;-webkit-user-select:none;user-select:none}
