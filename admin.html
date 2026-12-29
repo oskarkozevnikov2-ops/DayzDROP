@@ -124,6 +124,7 @@
           <button type="button" data-admin-tab="broadcasts" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Рассылки <span id="admin-subs-badge" class="ml-1 hidden rounded-full bg-purple-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
           <button type="button" data-admin-tab="find" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Поиск по фото <span id="admin-find-badge" class="ml-1 hidden rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
           <button type="button" data-admin-tab="chat" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Чат <span id="admin-chat-badge" class="ml-1 hidden rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
+          <button type="button" data-admin-tab="club" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-amber-200 transition-colors hover:bg-white/[0.08] hover:text-white">DAYZDROP CLUB</button>
         </nav>
 
         <!-- Рабочая область администратора -->
@@ -212,6 +213,26 @@
                       <input id="prod-old-price" name="oldPrice" type="number" min="0" step="1000" placeholder="Опционально" class="h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] pl-3 pr-10 text-xs text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
                       <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-500">сум</span>
                     </div>
+                  </div>
+                </div>
+
+                <!-- Ряд 3.5: Вес товара (внутренний учёт логистики) + Отметка -->
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="prod-weight" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Вес (г) <span class="font-normal normal-case text-slate-500">(только админ)</span></label>
+                    <div class="relative mt-1">
+                      <input id="prod-weight" name="weightGrams" type="number" min="0" step="10" placeholder="250 / 600 / 1100" class="h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] pl-3 pr-8 text-xs text-slate-100 placeholder:text-slate-600 transition-colors focus:border-white/30 focus:outline-none" />
+                      <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-500">г</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label for="prod-badge" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Отметка на витрине</label>
+                    <select id="prod-badge" name="badge" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-2.5 text-xs text-slate-100 transition-colors focus:border-white/30 focus:outline-none">
+                      <option value="">Без отметки</option>
+                      <option value="new">Новинка</option>
+                      <option value="hit">Хит</option>
+                      <option value="soon">Скоро в наличии</option>
+                    </select>
                   </div>
                 </div>
 
@@ -619,6 +640,125 @@
             </form>
           </div>
         </section>
+
+        <!-- Раздел: DAYZDROP CLUB (Бонусы и промокоды) -->
+        <section id="admin-club-section" class="hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#171411]/85 p-5 backdrop-blur-xl">
+            <div>
+              <span class="text-[10px] font-black uppercase tracking-[0.22em] text-amber-200">Система лояльности</span>
+              <h2 class="mt-0.5 font-display text-lg font-black uppercase tracking-tight text-white">DAYZDROP CLUB</h2>
+              <p class="text-xs text-slate-400">Управление бонусными балансами покупателей, персональными и общими промокодами.</p>
+            </div>
+            <button id="refresh-club-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Обновить данные</button>
+          </div>
+
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <!-- Левая колонка: формы начисления бонусов и создания промокодов -->
+            <div class="space-y-5 lg:col-span-5">
+              <!-- Начисление / списание бонусов -->
+              <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl">
+                <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Бонусы пользователя</h3>
+                <p class="mt-0.5 text-[11px] text-slate-400">1 бонус = 1 сум. При начислении придёт уведомление в Telegram.</p>
+                <form id="club-bonus-form" class="mt-3.5 space-y-3">
+                  <div>
+                    <label for="club-bonus-user" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Покупатель</label>
+                    <select id="club-bonus-user" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 focus:border-white/30 focus:outline-none">
+                      <option value="">Выберите из списка или введите ID ниже...</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="club-bonus-manual-id" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Или Telegram ID / Client ID вручную</label>
+                    <input id="club-bonus-manual-id" type="text" placeholder="Например: 123456789 или cl_..." class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="club-bonus-amount" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Сумма бонусов</label>
+                      <input id="club-bonus-amount" type="number" min="1" step="1000" required placeholder="50000" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    </div>
+                    <div>
+                      <label for="club-bonus-reason" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Причина</label>
+                      <input id="club-bonus-reason" type="text" maxlength="120" placeholder="Бонус за покупку" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="submit" data-bonus-op="add" class="btn-dynamic btn-shine h-9 rounded-xl bg-primary text-xs font-extrabold text-primary-foreground hover:bg-primary-hover">+ Начислить</button>
+                    <button type="submit" data-bonus-op="deduct" class="btn-dynamic h-9 rounded-xl border border-rose-500/35 bg-rose-500/15 text-xs font-bold text-rose-200 hover:bg-rose-500/25">− Списать</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Создание промокода -->
+              <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl">
+                <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Новый промокод</h3>
+                <p class="mt-0.5 text-[11px] text-slate-400">Создайте общий промокод для всех или персональный для одного клиента.</p>
+                <form id="club-promo-form" class="mt-3.5 space-y-3">
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="club-promo-code" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Код</label>
+                      <input id="club-promo-code" type="text" required maxlength="32" placeholder="VIP15" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 font-mono text-xs uppercase text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    </div>
+                    <div>
+                      <label for="club-promo-type" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Тип скидки</label>
+                      <select id="club-promo-type" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 focus:border-white/30 focus:outline-none">
+                        <option value="percent">Процент (%)</option>
+                        <option value="fixed">Фиксированная (сум)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="club-promo-value" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Размер скидки</label>
+                      <input id="club-promo-value" type="number" min="1" required placeholder="15 или 50000" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    </div>
+                    <div>
+                      <label for="club-promo-min" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Мин. заказ (сум)</label>
+                      <input id="club-promo-min" type="number" min="0" step="10000" placeholder="0" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="club-promo-expires" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Действует до</label>
+                      <input id="club-promo-expires" type="date" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 focus:border-white/30 focus:outline-none" />
+                    </div>
+                    <div>
+                      <label for="club-promo-max-uses" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Лимит использований</label>
+                      <input id="club-promo-max-uses" type="number" min="0" placeholder="0 = без лимита" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                    </div>
+                  </div>
+                  <div>
+                    <label for="club-promo-user" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Персонально для клиента (опционально)</label>
+                    <select id="club-promo-user" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 focus:border-white/30 focus:outline-none">
+                      <option value="">Для всех покупателей</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="club-promo-note" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Описание / комментарий</label>
+                    <input id="club-promo-note" type="text" maxlength="140" placeholder="Например: Персональная скидка участнику клуба" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                  </div>
+                  <button type="submit" class="btn-dynamic btn-shine h-9 w-full rounded-xl bg-primary text-xs font-extrabold text-primary-foreground hover:bg-primary-hover">Создать промокод</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Правая колонка: промокоды, участники клуба и история операций -->
+            <div class="space-y-5 lg:col-span-7">
+              <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl">
+                <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Промокоды</h3>
+                <div id="club-promos-list" class="mt-3 space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+              </div>
+
+              <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl">
+                <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Участники DAYZDROP CLUB</h3>
+                <div id="club-members-list" class="mt-3 space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+              </div>
+
+              <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl">
+                <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Последние бонусные операции</h3>
+                <div id="club-tx-list" class="mt-3 space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -670,7 +810,7 @@
     let currentColorStatuses = {};
     let currentColorImages = {};
     let editingItem = null;
-    let schemaCaps = { images: false, image_url: true, colorway: false, old_price: false, material: false, season: false, description: false, availability_status: false, color_statuses: false, color_images: false };
+    let schemaCaps = { images: false, image_url: true, colorway: false, old_price: false, material: false, season: false, description: false, availability_status: false, color_statuses: false, color_images: false, weight_grams: false, badge: false };
     let storageFilesCache = [];
     let storageExactPaths = new Set();
     let storageByFileName = new Map();
@@ -839,7 +979,7 @@
 
     async function detectSchema() {
       if (!sb) return;
-      const checks = ['images', 'image_url', 'colorway', 'old_price', 'material', 'season', 'description', 'availability_status', 'color_statuses', 'color_images'];
+      const checks = ['images', 'image_url', 'colorway', 'old_price', 'material', 'season', 'description', 'availability_status', 'color_statuses', 'color_images', 'weight_grams', 'badge'];
       await Promise.all(checks.map(async (col) => {
         const { error } = await sb.from('products').select(col).limit(0);
         schemaCaps[col] = !error;
@@ -866,6 +1006,8 @@
       if (schemaCaps.material) out.material = raw.material || '';
       if (schemaCaps.season) out.season = raw.season || '';
       if (schemaCaps.description) out.description = raw.description || '';
+      if (schemaCaps.weight_grams) out.weight_grams = raw.weight_grams ?? null;
+      if (schemaCaps.badge) out.badge = raw.badge || '';
       return out;
     }
 
@@ -1067,6 +1209,8 @@
       $('prod-id').value = '';
       $('prod-instock').checked = true;
       if ($('prod-availability-status')) $('prod-availability-status').value = 'in_stock';
+      if ($('prod-weight')) $('prod-weight').value = '';
+      if ($('prod-badge')) $('prod-badge').value = '';
       $('form-heading').textContent = 'Новый товар';
       $('save-product-btn').textContent = 'Сохранить товар';
       $('cancel-edit-btn').classList.add('hidden');
@@ -1141,6 +1285,8 @@
                   : effectiveStatus === 'out_of_stock'
                     ? `<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] text-rose-300">🔴 Нет в наличии</span>`
                     : `<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] text-emerald-300">🟢 В наличии</span>`}
+                ${item.badge === 'new' ? '<span class="rounded bg-white px-1.5 py-0.5 text-[9px] font-black text-black">Новинка</span>' : (item.badge === 'hit' ? '<span class="rounded bg-amber-400/20 px-1.5 py-0.5 text-[9px] text-amber-200">Хит</span>' : (item.badge === 'soon' ? '<span class="rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] text-sky-200">Скоро</span>' : ''))}
+                ${item.weight_grams ? `<span class="rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] text-slate-300">${Number(item.weight_grams)} г</span>` : ''}
                 ${outColors.length && effectiveStatus !== 'out_of_stock' ? `<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] text-rose-300">Нет: ${esc(outColors.join(', '))}</span>` : ''}
                 ${preorderColors.length && effectiveStatus === 'in_stock' ? `<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] text-amber-300">Под заказ: ${esc(preorderColors.join(', '))}</span>` : ''}
               </div>
@@ -1171,6 +1317,8 @@
         $('prod-colorway').value = item.colorway || '';
         $('prod-price').value = item.price ?? '';
         $('prod-old-price').value = item.old_price ?? '';
+        if ($('prod-weight')) $('prod-weight').value = item.weight_grams ?? '';
+        if ($('prod-badge')) $('prod-badge').value = item.badge || '';
         $('prod-material').value = item.material || '';
         $('prod-season').value = item.season || '';
         $('prod-desc').value = item.description || '';
@@ -1252,6 +1400,7 @@
       $('admin-broadcasts-section')?.classList.toggle('hidden', tab !== 'broadcasts');
       $('admin-find-section').classList.toggle('hidden', tab !== 'find');
       $('admin-chat-section').classList.toggle('hidden', tab !== 'chat');
+      $('admin-club-section')?.classList.toggle('hidden', tab !== 'club');
       document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
         const isActive = btn.dataset.adminTab === tab;
         btn.className = isActive
@@ -1270,6 +1419,7 @@
       }
       if (tab === 'find') fetchAdminFindRequests();
       if (tab === 'chat') fetchAdminChatThreads();
+      if (tab === 'club') fetchAdminClub();
     }
 
     document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
@@ -1286,6 +1436,7 @@
         $('admin-broadcasts-section')?.classList.add('hidden');
         $('admin-find-section').classList.add('hidden');
         $('admin-chat-section').classList.add('hidden');
+        $('admin-club-section')?.classList.add('hidden');
         $('admin-logout-btn').classList.add('hidden');
         clearInterval(adminPollTimer);
         return;
@@ -1564,6 +1715,9 @@
       const availabilityStatus = colorsArr.length >= 2
         ? deriveOverallStatusFromColors(colorsArr, colorStatusesObj, baseAvailabilityStatus)
         : baseAvailabilityStatus;
+      const weightRaw = $('prod-weight')?.value.trim() || '';
+      const weightNum = weightRaw ? Math.round(Number(weightRaw)) : null;
+      const badgeVal = $('prod-badge')?.value || '';
       const rawData = {
         category,
         brand: brandVal,
@@ -1571,6 +1725,8 @@
         colorway: colorwayVal,
         price: priceNum,
         old_price: oldPriceNum,
+        weight_grams: Number.isFinite(weightNum) && weightNum > 0 ? weightNum : null,
+        badge: ['new', 'hit', 'soon'].includes(badgeVal) ? badgeVal : '',
         sizes,
         images: currentImages,
         material: $('prod-material').value.trim(),
@@ -2796,8 +2952,10 @@
             </div>
             <div class="space-y-1">
               <p><span class="text-slate-500">Адрес:</span> <span class="text-slate-200">${esc(o.deliveryAddress)}</span></p>
+              <p><span class="text-slate-500">Доставка:</span> <span class="font-semibold ${o.deliveryMethod === 'express' ? 'text-amber-200' : 'text-slate-200'}">${o.deliveryMethod === 'express' ? '⚡ Экспресс (до 10 раб. дней)' : '📦 Обычная (10–18 раб. дней)'}</span></p>
               <p><span class="text-slate-500">Оплата:</span> <span class="font-semibold text-slate-200">${esc(payLabel)}</span></p>
               ${o.promoCode ? `<p><span class="text-slate-500">Промокод:</span> <span class="font-mono font-bold text-emerald-300">${esc(o.promoCode)} (−${fmtPrice(o.discount)})</span></p>` : ''}
+              ${Number(o.bonusUsed) > 0 ? `<p><span class="text-slate-500">Бонусы CLUB:</span> <span class="font-bold text-amber-200">−${fmtPrice(o.bonusUsed)}</span></p>` : ''}
               ${o.paymentNote ? `<p class="text-[11px] text-rose-300">Причина отклонения: ${esc(o.paymentNote)}</p>` : ''}
             </div>
           </div>
@@ -3085,6 +3243,207 @@
         closeAll();
       }, { passive: true, capture: true });
     }
+
+    // ================= DAYZDROP CLUB (Админ-управление бонусами и промокодами) =================
+    let adminClubData = { members: [], promos: [], recentTransactions: [] };
+
+    async function fetchAdminClub() {
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      try {
+        const res = await fetch('/api/admin/club', { headers: { Authorization: `Bearer ${token}` } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Ошибка загрузки DAYZDROP CLUB');
+        adminClubData = data;
+        renderAdminClub();
+      } catch (err) {
+        showToast(err.message || 'Не удалось загрузить DAYZDROP CLUB');
+      }
+    }
+
+    function renderAdminClub() {
+      const members = Array.isArray(adminClubData.members) ? adminClubData.members : [];
+      const promos = Array.isArray(adminClubData.promos) ? adminClubData.promos : [];
+      const txs = Array.isArray(adminClubData.recentTransactions) ? adminClubData.recentTransactions : [];
+
+      const memberOpts = members.map((m) => {
+        const val = JSON.stringify({ clientId: m.clientId || '', telegramId: m.telegramId || '', telegramUsername: m.telegramUsername || '', customerName: m.customerName || '' });
+        const label = [m.customerName || 'Покупатель', m.telegramUsername ? `@${m.telegramUsername}` : '', m.telegramId ? `TG:${m.telegramId}` : m.clientId, `(${PRICE_FMT.format(Math.floor(m.balance || 0))} бон.)`].filter(Boolean).join(' • ');
+        return `<option value="${esc(val)}">${esc(label)}</option>`;
+      }).join('');
+
+      const bonusSel = $('club-bonus-user');
+      if (bonusSel) {
+        const prev = bonusSel.value;
+        bonusSel.innerHTML = `<option value="">Выберите из списка или введите ID ниже...</option>${memberOpts}`;
+        bonusSel.value = prev;
+      }
+      const promoSel = $('club-promo-user');
+      if (promoSel) {
+        const prev = promoSel.value;
+        promoSel.innerHTML = `<option value="">Для всех покупателей</option>${memberOpts}`;
+        promoSel.value = prev;
+      }
+
+      const promosList = $('club-promos-list');
+      if (promosList) {
+        promosList.innerHTML = promos.length
+          ? promos.map((p) => {
+              const disc = p.discountType === 'percent' ? `−${p.discountValue}%` : `−${fmtPrice(p.discountValue)}`;
+              const exp = p.expiresAt ? `до ${new Date(p.expiresAt).toLocaleDateString('ru-RU')}` : 'бессрочно';
+              const target = p.targetTelegramId ? `TG:${p.targetTelegramId}` : (p.targetClientId ? `ID:${p.targetClientId}` : 'Все');
+              return `<div class="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#100e0b]/80 px-3.5 py-2.5 text-xs">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-mono text-sm font-black text-white">${esc(p.code)}</span>
+                    <span class="rounded-full bg-white px-2 py-0.5 text-[10px] font-black text-black">${disc}</span>
+                    <span class="rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] text-slate-300">${esc(target)}</span>
+                  </div>
+                  <p class="mt-0.5 text-[10px] text-slate-400">${esc(exp)} • использован: ${p.usedCount}${p.maxUses ? ` / ${p.maxUses}` : ''}${p.note ? ` • ${esc(p.note)}` : ''}</p>
+                </div>
+                <button type="button" data-del-promo="${esc(p.code)}" class="shrink-0 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/20">Удалить</button>
+              </div>`;
+            }).join('')
+          : '<p class="py-4 text-center text-xs text-slate-500">Промокодов пока нет.</p>';
+      }
+
+      const membersList = $('club-members-list');
+      if (membersList) {
+        membersList.innerHTML = members.length
+          ? members.map((m) => {
+              const title = [m.customerName || 'Покупатель', m.telegramUsername ? `@${m.telegramUsername}` : ''].filter(Boolean).join(' • ');
+              const sub = [m.telegramId ? `TG: ${m.telegramId}` : '', m.clientId ? `ID: ${m.clientId.slice(0, 12)}` : '', `Заказов: ${m.ordersCount || 0}`].filter(Boolean).join(' • ');
+              return `<div class="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#100e0b]/80 px-3.5 py-2.5 text-xs">
+                <div class="min-w-0">
+                  <p class="truncate font-bold text-white">${esc(title)}</p>
+                  <p class="truncate text-[10px] text-slate-400">${esc(sub)}</p>
+                </div>
+                <div class="shrink-0 text-right">
+                  <p class="font-display text-sm font-black text-amber-200">${PRICE_FMT.format(Math.floor(m.balance || 0))} бон.</p>
+                  <p class="text-[10px] text-slate-500">+${PRICE_FMT.format(Math.floor(m.totalEarned || 0))} / −${PRICE_FMT.format(Math.floor(m.totalSpent || 0))}</p>
+                </div>
+              </div>`;
+            }).join('')
+          : '<p class="py-4 text-center text-xs text-slate-500">Участников пока нет — они появятся после первого визита или заказа.</p>';
+      }
+
+      const txList = $('club-tx-list');
+      if (txList) {
+        txList.innerHTML = txs.length
+          ? txs.map((tx) => {
+              const isPos = Number(tx.amount) >= 0;
+              const dateStr = tx.createdAt ? new Date(tx.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+              return `<div class="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-[#100e0b]/70 px-3 py-2 text-xs">
+                <div class="min-w-0">
+                  <p class="truncate font-semibold text-slate-200">${esc(tx.reason || 'Операция')}</p>
+                  <p class="truncate text-[10px] text-slate-400">${esc(tx.ownerKey)} • ${esc(dateStr)}${tx.orderId ? ` • ${esc(tx.orderId)}` : ''}</p>
+                </div>
+                <span class="shrink-0 font-display font-black ${isPos ? 'text-emerald-300' : 'text-rose-300'}">${isPos ? '+' : ''}${PRICE_FMT.format(Math.round(tx.amount))}</span>
+              </div>`;
+            }).join('')
+          : '<p class="py-4 text-center text-xs text-slate-500">Операций пока нет.</p>';
+      }
+    }
+
+    $('refresh-club-btn')?.addEventListener('click', fetchAdminClub);
+
+    $('club-bonus-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const op = e.submitter?.dataset?.bonusOp === 'deduct' ? 'deduct' : 'add';
+      const rawAmount = Math.abs(Number($('club-bonus-amount').value) || 0);
+      if (!rawAmount) return showToast('Укажите сумму бонусов');
+      let target = { clientId: '', telegramId: '', telegramUsername: '', customerName: '' };
+      const selVal = $('club-bonus-user').value;
+      if (selVal) {
+        try { target = JSON.parse(selVal); } catch {}
+      }
+      const manual = $('club-bonus-manual-id').value.trim();
+      if (!target.clientId && !target.telegramId && manual) {
+        if (/^\d+$/.test(manual)) target.telegramId = manual;
+        else target.clientId = manual;
+      }
+      if (!target.clientId && !target.telegramId) return showToast('Выберите покупателя или укажите Telegram ID / Client ID');
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      try {
+        const res = await fetch('/api/admin/club/bonus', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            ...target,
+            amount: op === 'deduct' ? -rawAmount : rawAmount,
+            reason: $('club-bonus-reason').value.trim() || (op === 'deduct' ? 'Списание администратором' : 'Начисление от DAYZDROP CLUB'),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Не удалось обновить бонусы');
+        $('club-bonus-amount').value = '';
+        $('club-bonus-reason').value = '';
+        showToast(op === 'deduct' ? `Списано ${PRICE_FMT.format(rawAmount)} бонусов` : `Начислено +${PRICE_FMT.format(rawAmount)} бонусов`);
+        fetchAdminClub();
+      } catch (err) {
+        showToast(err.message || 'Ошибка операции с бонусами');
+      }
+    });
+
+    $('club-promo-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = $('club-promo-code').value.trim().toUpperCase();
+      const discountType = $('club-promo-type').value;
+      const discountValue = Number($('club-promo-value').value) || 0;
+      if (!code || discountValue <= 0) return showToast('Укажите код и размер скидки');
+      let target = { clientId: '', telegramId: '' };
+      const selVal = $('club-promo-user').value;
+      if (selVal) {
+        try { target = JSON.parse(selVal); } catch {}
+      }
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      try {
+        const res = await fetch('/api/admin/club/promos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            code,
+            discountType,
+            discountValue,
+            minOrder: Number($('club-promo-min').value) || 0,
+            expiresAt: $('club-promo-expires').value || '',
+            maxUses: Number($('club-promo-max-uses').value) || 0,
+            targetClientId: target.clientId || '',
+            targetTelegramId: target.telegramId || '',
+            note: $('club-promo-note').value.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Не удалось создать промокод');
+        e.target.reset();
+        showToast(`Промокод ${code} создан!`);
+        fetchAdminClub();
+      } catch (err) {
+        showToast(err.message || 'Ошибка создания промокода');
+      }
+    });
+
+    $('club-promos-list')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-promo]');
+      if (!btn) return;
+      const code = btn.dataset.delPromo;
+      if (!(await adminConfirm(`Удалить промокод ${code}?`))) return;
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`/api/admin/club/promos?code=${encodeURIComponent(code)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) throw new Error('Не удалось удалить промокод');
+        showToast(`Промокод ${code} удалён`);
+        fetchAdminClub();
+      } catch (err) {
+        showToast(err.message || 'Ошибка удаления');
+      }
+    });
 
     initAdminCustomSelects();
     syncCategoryFields('sneakers');

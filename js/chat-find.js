@@ -765,7 +765,7 @@ const TAB_SCROLL_TARGETS = {
   reviews: 'reviews',
 };
 
-const BOTTOM_NAV_TABS = ['catalog', 'find', 'reviews', 'chat'];
+const BOTTOM_NAV_TABS = ['catalog', 'find', 'reviews', 'chat', 'account'];
 let currentBottomTab = 'catalog';
 
 function setActiveBottomTab(tab) {
@@ -775,10 +775,6 @@ function setActiveBottomTab(tab) {
   document.querySelectorAll('[data-bottom-tab]').forEach((el) => {
     el.classList.toggle('is-active', el.dataset.bottomTab === currentBottomTab);
   });
-  const indicator = $('bottom-nav-indicator');
-  if (indicator && !indicator.classList.contains('is-dragging')) {
-    indicator.style.transform = `translate3d(${safeIdx * 100}%, 0, 0)`;
-  }
   document.querySelectorAll('.site-nav-tab').forEach((el) => {
     const isAct = el.dataset.pageTab === tab;
     el.classList.toggle('text-foreground', isAct);
@@ -795,6 +791,7 @@ function syncDesktopOrMobileSections() {
     el.classList.toggle('hidden', !visibleIds.has(id));
   });
   setActiveBottomTab(activePageTab);
+  if (typeof renderRecentlyViewed === 'function') renderRecentlyViewed();
   if (typeof observeScrollReveals === 'function') {
     requestAnimationFrame(() => observeScrollReveals(document));
   }
@@ -816,6 +813,7 @@ function switchPageTab(tab, scrollTargetId = null, shouldScroll = true) {
       if (el) el.classList.remove('hidden');
     });
     setActiveBottomTab(nextTab);
+    if (typeof renderRecentlyViewed === 'function') renderRecentlyViewed();
     closeMobileMenu();
     showSmartHeader();
     if (state.viewMode === 'orbit') spinShutterApi?.wake();
@@ -867,159 +865,10 @@ document.addEventListener('click', (e) => {
   switchPageTab(tabEl.dataset.pageTab, tabEl.dataset.scrollTarget || null);
 });
 
-// Переключение между вкладками (Каталог ↔ По фото ↔ Отзывы ↔ Чат) свайпом:
-// 1) Свайп/перетаскивание прямо по самой нижней панели с живым движением пилюли
-// 2) Свайп влево/вправо по экрану (только на телефонах)
-(() => {
-  const SWIPE_TABS = BOTTOM_NAV_TABS;
-  const activateTab = (targetTab) => {
-    if (!SWIPE_TABS.includes(targetTab)) return;
-    if (targetTab === 'chat') openChatModal();
-    else switchPageTab(targetTab);
-  };
-
-  // 1) Живой свайп / скраб прямо по нижней панели навигации
-  const track = $('bottom-nav-track');
-  const indicator = $('bottom-nav-indicator');
-  if (track && indicator) {
-    let dragging = false;
-    let moved = false;
-    let activePointerId = null;
-    let startX = 0;
-    let startT = 0;
-    let startIdx = 0;
-    let hoveredIdx = 0;
-    let trackRect = null;
-    let suppressClickUntil = 0;
-
-    const previewTabAt = (idx) => {
-      const clamped = Math.max(0, Math.min(SWIPE_TABS.length - 1, idx));
-      if (clamped !== hoveredIdx) {
-        hoveredIdx = clamped;
-        tgMiniApp.haptic('selection');
-      }
-      const tabName = SWIPE_TABS[clamped];
-      track.querySelectorAll('[data-bottom-tab]').forEach((el) => {
-        el.classList.toggle('is-active', el.dataset.bottomTab === tabName);
-      });
-    };
-
-    const getPosFromClientX = (clientX) => {
-      const slotW = trackRect.width / SWIPE_TABS.length;
-      return Math.max(0, Math.min(SWIPE_TABS.length - 1, ((clientX - trackRect.left) / slotW) - 0.5));
-    };
-
-    track.addEventListener('pointerdown', (e) => {
-      if (e.button && e.button !== 0) return;
-      dragging = true;
-      moved = false;
-      activePointerId = e.pointerId;
-      startX = e.clientX;
-      startT = Date.now();
-      startIdx = Math.max(0, SWIPE_TABS.indexOf(currentBottomTab));
-      hoveredIdx = startIdx;
-      trackRect = track.getBoundingClientRect();
-    });
-
-    track.addEventListener('pointermove', (e) => {
-      if (!dragging || e.pointerId !== activePointerId || !trackRect || !trackRect.width) return;
-      const dx = e.clientX - startX;
-      if (!moved && Math.abs(dx) >= 8) {
-        moved = true;
-        try { track.setPointerCapture(e.pointerId); } catch {}
-        indicator.classList.add('is-dragging');
-      }
-      if (!moved) return;
-      const pos = getPosFromClientX(e.clientX);
-      indicator.style.transform = `translate3d(${(pos * 100).toFixed(2)}%, 0, 0)`;
-      previewTabAt(Math.round(pos));
-    });
-
-    const finishDrag = (e, cancelled = false) => {
-      if (!dragging || (e && e.pointerId !== activePointerId)) return;
-      const wasMoved = moved;
-      const dx = e ? (e.clientX - startX) : 0;
-      const dt = Date.now() - startT;
-      dragging = false;
-      moved = false;
-      activePointerId = null;
-      indicator.classList.remove('is-dragging');
-
-      if (!wasMoved) return;
-      suppressClickUntil = Date.now() + 320;
-
-      if (cancelled) {
-        setActiveBottomTab(currentBottomTab);
-        return;
-      }
-
-      let targetIdx = hoveredIdx;
-      if (targetIdx === startIdx && dt < 280 && Math.abs(dx) >= 22) {
-        targetIdx = Math.max(0, Math.min(SWIPE_TABS.length - 1, startIdx + (dx > 0 ? 1 : -1)));
-      }
-      const targetTab = SWIPE_TABS[targetIdx];
-      indicator.style.transform = `translate3d(${targetIdx * 100}%, 0, 0)`;
-      if (targetTab !== currentBottomTab) {
-        activateTab(targetTab);
-      } else {
-        setActiveBottomTab(targetTab);
-      }
-    };
-
-    track.addEventListener('pointerup', (e) => finishDrag(e, false));
-    track.addEventListener('pointercancel', (e) => finishDrag(e, true));
-    track.addEventListener('click', (e) => {
-      if (Date.now() < suppressClickUntil) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }, true);
-  }
-
-  // 2) Свайп влево/вправо по контенту страницы
-  const IGNORE_SEL = '#miniapp-bottom-nav, #spin-shutter-stage, #category-tabs, #chat-topic-bar, .modal-gallery-track, [role="listbox"], input, textarea, select';
-  let startX = 0, startY = 0, startT = 0, tracking = false;
-
-  document.addEventListener('touchstart', (e) => {
-    if (DESKTOP_SITE_MQ.matches) { tracking = false; return; }
-    if (e.touches.length !== 1) { tracking = false; return; }
-    const chatOpen = $('chat-modal') && !$('chat-modal').classList.contains('hidden');
-    if (isScrollLocked && !chatOpen) { tracking = false; return; }
-    if (e.target.closest(IGNORE_SEL)) { tracking = false; return; }
-    const t = e.touches[0];
-    startX = t.clientX;
-    startY = t.clientY;
-    startT = Date.now();
-    tracking = true;
-  }, { passive: true });
-
-  document.addEventListener('touchend', (e) => {
-    if (!tracking || !e.changedTouches.length) return;
-    tracking = false;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - startX;
-    const dy = t.clientY - startY;
-    const dt = Date.now() - startT;
-    if (dt > 800 || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
-
-    const chatOpen = $('chat-modal') && !$('chat-modal').classList.contains('hidden');
-    if (chatOpen) {
-      if (dx > 0) {
-        tgMiniApp.haptic('selection');
-        closeChatModal();
-        switchPageTab('reviews');
-      }
-      return;
-    }
-
-    const curIdx = SWIPE_TABS.indexOf(activePageTab);
-    if (curIdx === -1) return;
-    const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
-    if (nextIdx < 0 || nextIdx >= SWIPE_TABS.length) return;
-    tgMiniApp.haptic('selection');
-    activateTab(SWIPE_TABS[nextIdx]);
-  }, { passive: true });
-})();
+// Кнопка «Кабинет» на нижней мобильной панели (без скольжения и свайпов между блоками)
+$('bottom-account-btn')?.addEventListener('click', () => {
+  if (typeof openAuthModal === 'function') openAuthModal('profile');
+});
 
 // Запуск всех модулей магазина и Telegram Mini App
 const applySiteTheme = initThemeToggle();

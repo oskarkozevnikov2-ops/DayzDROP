@@ -16,10 +16,14 @@ create table if not exists public.products (
   availability_status text not null default 'in_stock' check (availability_status in ('in_stock', 'preorder', 'out_of_stock')),
   color_statuses jsonb not null default '{}'::jsonb,
   color_images jsonb not null default '{}'::jsonb,
+  weight_grams integer,
+  badge text not null default '',
   created_at timestamptz not null default now()
 );
 
 alter table public.products add column if not exists color_images jsonb not null default '{}'::jsonb;
+alter table public.products add column if not exists weight_grams integer;
+alter table public.products add column if not exists badge text not null default '';
 
 -- Индексы для быстрой сортировки новинок и фильтрации по категории
 create index if not exists idx_products_created_at on public.products (created_at desc);

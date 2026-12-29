@@ -162,13 +162,32 @@ const dayzOrders = (() => {
         <p class="mt-1 text-xs text-slate-400">Оформленные заказы, статус оплаты и доставки появятся здесь.</p>
       </div>`;
     }
-    return orders.map((o) => {
+    const activeCount = orders.filter((o) => !['delivered', 'cancelled'].includes(o.orderStatus)).length;
+    const deliveredCount = orders.filter((o) => o.orderStatus === 'delivered').length;
+    const summaryHtml = `<div class="grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 text-center">
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Всего</p>
+        <p class="mt-0.5 font-display text-sm font-black text-white">${orders.length}</p>
+      </div>
+      <div class="border-x border-white/[0.07]">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Активных</p>
+        <p class="mt-0.5 font-display text-sm font-black text-amber-200">${activeCount}</p>
+      </div>
+      <div>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Выполнено</p>
+        <p class="mt-0.5 font-display text-sm font-black text-emerald-300">${deliveredCount}</p>
+      </div>
+    </div>`;
+
+    const cardsHtml = orders.map((o) => {
       const st = STATUS_BADGES[o.orderStatus] || STATUS_BADGES.new;
       const pstKey = PAY_STATUS_BADGES[o.paymentStatus] ? o.paymentStatus : (/оплачено/i.test(o.paymentStatusLabel || o.paymentStatus) ? 'paid' : (/ожидает подтвержд/i.test(o.paymentStatusLabel || o.paymentStatus) ? 'pending_verification' : (/отклон/i.test(o.paymentStatusLabel || o.paymentStatus) ? 'rejected' : (/при получении/i.test(o.paymentStatusLabel || o.paymentStatus) ? 'cash_on_delivery' : 'pending_payment'))));
       const pst = PAY_STATUS_BADGES[pstKey] || PAY_STATUS_BADGES.pending_payment;
       const dateStr = o.createdAt
         ? new Date(o.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
         : '';
+      const isExpress = o.deliveryMethod === 'express';
+      const deliveryLabel = isExpress ? 'Экспресс-доставка (до 10 раб. дней)' : 'Обычная доставка (10–18 раб. дней)';
       const items = Array.isArray(o.items) ? o.items : [];
       const itemsLines = items.map((it) => {
         const title = escapeHtml(it.title || 'Товар');
@@ -185,6 +204,10 @@ const dayzOrders = (() => {
         : (pstKey === 'rejected' && o.paymentNote
             ? `<p class="rounded-lg border border-rose-400/25 bg-rose-500/10 px-2.5 py-1.5 text-[10px] leading-relaxed text-rose-200">Причина отклонения: ${escapeHtml(o.paymentNote)}</p>`
             : '');
+      const perksLine = [
+        o.promoCode && Number(o.discount) > 0 ? `Промо ${escapeHtml(o.promoCode)}: −${formatPrice(o.discount)}` : '',
+        Number(o.bonusUsed) > 0 ? `Бонусы CLUB: −${formatPrice(o.bonusUsed)}` : '',
+      ].filter(Boolean).join(' • ');
 
       return `<div class="rounded-2xl border border-white/10 bg-black/30 p-3.5 text-left space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
@@ -195,6 +218,14 @@ const dayzOrders = (() => {
           </div>
         </div>
         <div class="space-y-1 border-t border-white/[0.06] pt-2">${itemsLines}</div>
+        <div class="space-y-0.5 rounded-xl bg-white/[0.03] px-2.5 py-2 text-[10px] text-slate-300">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-400">Доставка:</span>
+            <span class="font-semibold ${isExpress ? 'text-amber-200' : 'text-slate-200'} text-right">${deliveryLabel}</span>
+          </div>
+          ${o.deliveryAddress ? `<div class="flex items-start justify-between gap-2"><span class="text-slate-400 shrink-0">Адрес:</span><span class="text-right text-slate-200">${escapeHtml(o.deliveryAddress)}</span></div>` : ''}
+          ${perksLine ? `<div class="pt-0.5 text-emerald-300 font-semibold">${perksLine}</div>` : ''}
+        </div>
         ${noteHtml}
         <div class="flex items-center justify-between border-t border-white/[0.06] pt-2 text-xs">
           <span class="text-[11px] text-slate-400">${escapeHtml(dateStr)}</span>
@@ -210,6 +241,8 @@ const dayzOrders = (() => {
         </div>
       </div>`;
     }).join('');
+
+    return summaryHtml + cardsHtml;
   };
 
   return {

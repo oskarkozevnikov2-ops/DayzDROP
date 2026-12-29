@@ -98,6 +98,8 @@ function normalizeProduct(raw, idx = 0) {
     const vals = colors.map((c) => colorStatuses[c] || baseStatus);
     availabilityStatus = vals.includes('in_stock') ? 'in_stock' : (vals.includes('preorder') ? 'preorder' : 'out_of_stock');
   }
+  const rawBadge = String(raw.badge || '').trim().toLowerCase();
+  const badge = ['new', 'hit', 'soon'].includes(rawBadge) ? rawBadge : '';
   return {
     id: String(raw.id),
     category,
@@ -115,10 +117,25 @@ function normalizeProduct(raw, idx = 0) {
     material: raw.material ? String(raw.material) : '',
     season: raw.season ? String(raw.season) : '',
     description: raw.description ? String(raw.description) : '',
+    badge,
     availabilityStatus,
     inStock: availabilityStatus !== 'out_of_stock',
     createdAt: raw.created_at ? (Date.parse(raw.created_at) || 0) : (Date.now() - idx * 1000),
   };
+}
+
+// Минималистичная отметка товара («Новинка», «Хит», «Скоро в наличии»)
+function renderProductBadgeHtml(badge) {
+  if (badge === 'new') {
+    return '<span class="inline-flex items-center rounded-full border border-white/15 bg-white text-[9px] font-black uppercase tracking-wider text-black px-2 py-0.5 shadow-sm">Новинка</span>';
+  }
+  if (badge === 'hit') {
+    return '<span class="inline-flex items-center rounded-full border border-amber-300/35 bg-amber-400/20 text-[9px] font-black uppercase tracking-wider text-amber-200 px-2 py-0.5 backdrop-blur-md">Хит</span>';
+  }
+  if (badge === 'soon') {
+    return '<span class="inline-flex items-center rounded-full border border-sky-300/30 bg-sky-500/20 text-[9px] font-black uppercase tracking-wider text-sky-200 px-2 py-0.5 backdrop-blur-md">Скоро в наличии</span>';
+  }
+  return '';
 }
 
 // Минималистичный бейдж статуса товара (тонкая точка-индикатор вместо эмодзи)
@@ -229,6 +246,7 @@ const STORAGE_KEYS = {
   sneakerReviews: 'dayz_drop_sneaker_reviews_v1',
   storeReviews: 'dayz_drop_store_reviews_v3',
   user: 'dayz_drop_user_v1',
+  recent: 'dayz_drop_recent_v1',
 };
 
 // Загрузка массива и сохранение данных в localStorage с защитой от ошибок
@@ -292,8 +310,13 @@ const state = {
   selectedColor: '',
   selectedImageIdx: 0,
   paymentMethod: 'uzcard_humo',
+  deliveryMethod: 'standard',
   promoCode: '',
   promoDiscount: 0,
+  promoDiscountAmount: 0,
+  promoLabel: '',
+  bonusUsed: 0,
+  clubProfile: null,
   checkoutForm: { name: '', phone: '', address: '' },
   checkoutReceiptUrl: '',
   checkoutReceiptName: '',
@@ -636,6 +659,7 @@ function openProductModal(id, sourceEl = null) {
   const canFly = Boolean(srcRect && srcRect.width > 12 && srcRect.height > 12);
 
   state.selectedId = id;
+  if (typeof trackRecentlyViewed === 'function') trackRecentlyViewed(id);
   state.selectedSize = (state.sizeFilter && p.sizes.includes(state.sizeFilter)) ? state.sizeFilter : defaultSize(p.sizes);
   state.selectedColor = getDefaultAvailableColor(p);
   const initMappedUrl = state.selectedColor && p.colorImages && p.colorImages[state.selectedColor];
@@ -817,7 +841,10 @@ function renderProductModal(animate = false) {
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 pr-9 md:pr-10">
             <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 md:text-[11px]">${escapeHtml(top)}</span>
-            <span id="modal-status-badge">${renderStatusBadgeHtml(activeStatus, true)}</span>
+            <div class="flex items-center gap-1.5">
+              ${p.badge ? renderProductBadgeHtml(p.badge) : ''}
+              <span id="modal-status-badge">${renderStatusBadgeHtml(activeStatus, true)}</span>
+            </div>
           </div>
           <h3 class="mt-1 font-display text-xl font-black leading-tight tracking-tight text-white sm:text-2xl">${escapeHtml(main)}</h3>
           <div class="mt-2.5 flex flex-wrap items-baseline gap-2.5">
@@ -1140,6 +1167,11 @@ function openCheckoutModal() {
       if (!$('checkout-modal')?.classList.contains('hidden')) renderCheckoutModal();
     });
   }
+  if (typeof fetchClubProfile === 'function') {
+    fetchClubProfile().then(() => {
+      if (!$('checkout-modal')?.classList.contains('hidden')) renderCheckoutModal();
+    });
+  }
 }
 const closeCheckoutModal = () => setModalOpen('checkout-modal', false);
 
@@ -1190,8 +1222,21 @@ function renderPaymentDetailsHtml() {
   </div>`;
 }
 
-// Доступные промокоды на скидку (10%)
-const PROMO_DISCOUNTS = { DAYZ10: 0.1, OSKAR10: 0.1 };
+// Валидация промокода через сервер (DAYZDROP CLUB) с фолбэком
+const INSTAGRAM_DIRECT_URL = 'https://ig.me/m/dayz.drop';
+
+async function validatePromoServer(code, subtotal) {
+  const clientId = typeof getClientId === 'function' ? getClientId() : '';
+  const tgUid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || state.user?.telegramId || '';
+  const res = await fetch('/api/club/validate-promo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code, subtotal, clientId, telegramId: tgUid ? String(tgUid) : '' }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.valid) throw new Error(data.error || 'Промокод не найден');
+  return data;
+}
 
 // Отрисовка формы оформления заказа или экрана успешного заказа
 function renderCheckoutModal() {
@@ -1200,6 +1245,7 @@ function renderCheckoutModal() {
     const s = state.checkoutSuccess;
     const isPendingVerify = s.paymentStatus === 'pending_verification' || /ожидает подтвержд/i.test(s.paymentStatusLabel || '');
     const isPendingPay = s.paymentStatus === 'pending_payment' || /ожидает оплаты/i.test(s.paymentStatusLabel || '');
+    const deliveryLabel = s.deliveryMethod === 'express' ? 'Экспресс-доставка (до 10 раб. дней)' : 'Обычная доставка (10–18 раб. дней)';
     body.innerHTML = `<div class="py-4 text-center sm:py-6">
       <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md"><svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg></div>
       <p class="mt-4 inline-block rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 font-mono text-xs font-black text-white">${escapeHtml(s.orderId)}</p>
@@ -1207,11 +1253,17 @@ function renderCheckoutModal() {
       <p class="mt-1.5 text-sm text-muted-foreground">Спасибо, ${escapeHtml(s.name)}. Сохраните номер заказа <strong class="font-mono text-foreground">${escapeHtml(s.orderId)}</strong>.</p>
       <div class="mx-auto mt-5 max-w-md space-y-2 rounded-2xl border border-border bg-background p-4 text-left text-xs sm:text-sm">
         <div class="flex justify-between gap-3"><span class="text-muted-foreground">Номер заказа:</span><span class="font-mono font-black text-foreground text-right">${escapeHtml(s.orderId)}</span></div>
+        <div class="flex justify-between gap-3"><span class="text-muted-foreground">Доставка:</span><span class="font-semibold text-foreground text-right">${escapeHtml(deliveryLabel)}</span></div>
         <div class="flex justify-between gap-3"><span class="text-muted-foreground">Способ оплаты:</span><span class="font-bold text-foreground text-right">${escapeHtml(s.methodTitle)}</span></div>
         <div class="flex justify-between gap-3"><span class="text-muted-foreground">Статус оплаты:</span><span class="font-bold text-primary text-right">${escapeHtml(s.paymentStatusLabel || s.paymentStatus)}</span></div>
         <div class="flex justify-between gap-3"><span class="text-muted-foreground">Адрес доставки:</span><span class="font-semibold text-foreground text-right">${escapeHtml(s.address)}</span></div>
+        ${Number(s.bonusUsed) > 0 ? `<div class="flex justify-between gap-3"><span class="text-muted-foreground">Списано бонусов:</span><span class="font-bold text-emerald-300 text-right">−${formatPrice(s.bonusUsed)}</span></div>` : ''}
         <div class="flex justify-between gap-3 border-t border-border pt-2"><span class="font-bold text-foreground">Сумма заказа:</span><span class="font-black text-primary">${formatPrice(s.total)}</span></div>
       </div>
+      ${s.deliveryMethod === 'express' ? `<div class="mx-auto mt-3 max-w-md rounded-xl border border-amber-400/25 bg-amber-500/10 p-3 text-left text-xs text-amber-100">
+        <p class="leading-relaxed">Для уточнения стоимости и сроков экспресс-доставки напишите владельцу DayzDrop в Direct Instagram.</p>
+        <a href="${INSTAGRAM_DIRECT_URL}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[11px] font-extrabold text-black hover:bg-slate-200">Написать в Instagram Direct →</a>
+      </div>` : ''}
       ${isPendingVerify ? `<p class="mx-auto mt-3 max-w-md rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">⏱ Чек получен! Проверка платежа обычно занимает до 30 минут. После подтверждения вам придёт уведомление.</p>` : ''}
       ${isPendingPay ? `<p class="mx-auto mt-3 max-w-md rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-300">Вы можете прикрепить чек об оплате в любое время в разделе «Мои заказы».</p>` : ''}
       <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
@@ -1222,26 +1274,68 @@ function renderCheckoutModal() {
     return;
   }
 
-  const subtotal = cartSubtotal(), discount = Math.round(subtotal * state.promoDiscount), total = Math.max(0, subtotal - discount);
-  const totalQty = state.cart.reduce((s, i) => s + i.qty, 0), isCash = state.paymentMethod === 'cash';
+  const subtotal = cartSubtotal();
+  const discount = state.promoDiscountAmount > 0
+    ? Math.min(subtotal, Math.round(state.promoDiscountAmount))
+    : Math.round(subtotal * state.promoDiscount);
+  const afterPromo = Math.max(0, subtotal - discount);
+  const availableBonus = Math.max(0, Math.floor(Number(state.clubProfile?.wallet?.balance) || 0));
+  const maxUsableBonus = Math.min(availableBonus, afterPromo);
+  if (state.bonusUsed > maxUsableBonus) state.bonusUsed = maxUsableBonus;
+  const bonusUsed = Math.max(0, Math.floor(Number(state.bonusUsed) || 0));
+  const total = Math.max(0, afterPromo - bonusUsed);
+  const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
+  const isCash = state.paymentMethod === 'cash';
+  const isExpress = state.deliveryMethod === 'express';
 
   body.innerHTML = `<form id="checkout-form" class="space-y-4">
     <div class="rounded-xl border border-border bg-background px-3.5 py-3">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-semibold text-muted-foreground">Заказ (${totalQty} шт.)</span>
         <div class="flex items-baseline gap-2">
-          ${discount > 0 ? `<span class="text-xs text-muted-foreground line-through">${formatPrice(subtotal)}</span>` : ''}
+          ${(discount + bonusUsed) > 0 ? `<span class="text-xs text-muted-foreground line-through">${formatPrice(subtotal)}</span>` : ''}
           <span class="text-base font-black text-primary">${formatPrice(total)}</span>
         </div>
       </div>
-      <details class="mt-2"${state.promoDiscount > 0 || state.promoCode ? ' open' : ''}>
-        <summary class="cursor-pointer select-none text-xs font-medium text-slate-400 hover:text-slate-200">${discount > 0 ? `Промокод ${escapeHtml(state.promoCode)} (−${Math.round(state.promoDiscount * 100)}%)` : 'Есть промокод?'}</summary>
+      <details class="mt-2"${discount > 0 || state.promoCode ? ' open' : ''}>
+        <summary class="cursor-pointer select-none text-xs font-medium text-slate-400 hover:text-slate-200">${discount > 0 ? `Промокод ${escapeHtml(state.promoCode)} (−${formatPrice(discount)})` : 'Есть промокод?'}</summary>
         <div class="mt-2 flex gap-2">
-          <input id="promo-input" name="promo" type="text" value="${escapeHtml(state.promoCode)}" placeholder="Промокод" class="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs uppercase focus:border-primary focus:outline-none" />
+          <input id="promo-input" name="promo" type="text" value="${escapeHtml(state.promoCode)}" placeholder="Введите промокод" class="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs uppercase focus:border-primary focus:outline-none" />
           <button id="apply-promo-btn" type="button" class="btn-dynamic shrink-0 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:border-primary">ОК</button>
-          ${state.promoDiscount > 0 ? `<button id="clear-promo-btn" type="button" aria-label="Убрать промокод" class="btn-dynamic shrink-0 rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-muted-foreground hover:border-primary hover:text-foreground">✕</button>` : ''}
+          ${discount > 0 ? `<button id="clear-promo-btn" type="button" aria-label="Убрать промокод" class="btn-dynamic shrink-0 rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs font-bold text-muted-foreground hover:border-primary hover:text-foreground">✕</button>` : ''}
         </div>
       </details>
+      ${availableBonus > 0 ? `<div class="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold text-amber-200">DAYZDROP CLUB • ${PRICE_FMT.format(availableBonus)} бонусов</p>
+          <p class="text-[10px] text-slate-400">${bonusUsed > 0 ? `Будет списано −${formatPrice(bonusUsed)}` : `Можно списать до ${formatPrice(maxUsableBonus)}`}</p>
+        </div>
+        <button id="toggle-bonus-btn" type="button" class="btn-dynamic shrink-0 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors ${bonusUsed > 0 ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200' : 'border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12]'}">${bonusUsed > 0 ? 'Отменить' : 'Списать'}</button>
+      </div>` : ''}
+    </div>
+
+    <!-- Способ доставки -->
+    <div class="space-y-2">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Способ доставки</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-delivery-method="standard" aria-pressed="${!isExpress}" class="btn-dynamic rounded-xl border p-3 text-left transition-all ${!isExpress ? 'border-primary bg-white/[0.08] ring-1 ring-primary' : 'border-white/10 bg-black/25 hover:border-white/25'}">
+          <span class="block text-xs font-extrabold text-white">Обычная доставка</span>
+          <span class="mt-0.5 block text-[10px] text-slate-400">~10–18 рабочих дней</span>
+          <span class="mt-1 inline-block rounded-full bg-white/[0.07] px-2 py-0.5 text-[9px] font-semibold text-slate-300">Стандарт</span>
+        </button>
+        <button type="button" data-delivery-method="express" aria-pressed="${isExpress}" class="btn-dynamic rounded-xl border p-3 text-left transition-all ${isExpress ? 'border-amber-300/70 bg-amber-500/10 ring-1 ring-amber-300/50' : 'border-white/10 bg-black/25 hover:border-white/25'}">
+          <span class="block text-xs font-extrabold text-white">Экспресс-доставка</span>
+          <span class="mt-0.5 block text-[10px] text-slate-400">До 10 рабочих дней</span>
+          <span class="mt-1 inline-block rounded-full bg-amber-400/15 px-2 py-0.5 text-[9px] font-semibold text-amber-200">Ускоренная</span>
+        </button>
+      </div>
+      ${isExpress ? `<div class="rounded-2xl border border-amber-400/25 bg-amber-500/[0.08] p-3.5 text-xs space-y-2.5">
+        <p class="leading-relaxed text-amber-100">Хотите получить заказ быстрее? Экспресс-доставка доступна по индивидуальному запросу. Напишите владельцу DayzDrop в Direct Instagram, чтобы обсудить стоимость, сроки и все детали.</p>
+        <a href="${INSTAGRAM_DIRECT_URL}" target="_blank" rel="noopener noreferrer" class="btn-dynamic inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[11px] font-extrabold text-black transition-colors hover:bg-slate-200">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.2-4.35-2.62-6.78-6.98-6.98C15.67.01 15.26 0 12 0zm0 5.84A6.16 6.16 0 1 0 18.16 12 6.16 6.16 0 0 0 12 5.84zM12 16a4 4 0 1 1 4-4 4 4 0 0 1-4 4zm6.4-11.85a1.44 1.44 0 1 0 1.44 1.44 1.44 1.44 0 0 0-1.44-1.44z"/></svg>
+          <span>Написать в Instagram Direct</span>
+        </a>
+      </div>` : ''}
     </div>
 
     <div class="space-y-2.5">
@@ -1276,24 +1370,46 @@ function renderCheckoutModal() {
       showToast('Номер из Telegram подставлен');
     });
   });
+  body.querySelectorAll('[data-delivery-method]').forEach((btn) => btn.addEventListener('click', () => {
+    state.deliveryMethod = btn.dataset.deliveryMethod === 'express' ? 'express' : 'standard';
+    renderCheckoutModal();
+  }));
   body.querySelectorAll('[data-pay-method]').forEach((btn) => btn.addEventListener('click', () => { state.paymentMethod = btn.dataset.payMethod; renderCheckoutModal(); }));
+  $('toggle-bonus-btn')?.addEventListener('click', () => {
+    state.bonusUsed = state.bonusUsed > 0 ? 0 : maxUsableBonus;
+    renderCheckoutModal();
+  });
   $('promo-input')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       $('apply-promo-btn')?.click();
     }
   });
-  $('apply-promo-btn').addEventListener('click', () => {
+  $('apply-promo-btn')?.addEventListener('click', async () => {
     const code = $('promo-input').value.trim().toUpperCase();
-    if (!code) { state.promoCode = ''; state.promoDiscount = 0; }
-    else if (Object.prototype.hasOwnProperty.call(PROMO_DISCOUNTS, code)) {
-      state.promoCode = code; state.promoDiscount = PROMO_DISCOUNTS[code];
-      showToast(`Промокод применён: скидка ${Math.round(state.promoDiscount * 100)}%`);
-    } else { state.promoCode = code; state.promoDiscount = 0; showToast('Промокод не найден'); }
-    renderCheckoutModal();
+    if (!code) {
+      state.promoCode = ''; state.promoDiscount = 0; state.promoDiscountAmount = 0; state.promoLabel = '';
+      renderCheckoutModal();
+      return;
+    }
+    const btn = $('apply-promo-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '...'; }
+    try {
+      const res = await validatePromoServer(code, subtotal);
+      state.promoCode = res.code || code;
+      state.promoDiscountAmount = Number(res.discountAmount) || 0;
+      state.promoDiscount = res.discountType === 'percent' ? (Number(res.discountValue) || 0) / 100 : 0;
+      state.promoLabel = res.discountType === 'percent' ? `-${res.discountValue}%` : `-${formatPrice(state.promoDiscountAmount)}`;
+      showToast(`Промокод ${state.promoCode} применён: −${formatPrice(state.promoDiscountAmount)}`);
+    } catch (err) {
+      state.promoCode = code; state.promoDiscount = 0; state.promoDiscountAmount = 0; state.promoLabel = '';
+      showToast(err.message || 'Промокод не найден');
+    } finally {
+      renderCheckoutModal();
+    }
   });
   $('clear-promo-btn')?.addEventListener('click', () => {
-    state.promoCode = ''; state.promoDiscount = 0;
+    state.promoCode = ''; state.promoDiscount = 0; state.promoDiscountAmount = 0; state.promoLabel = '';
     renderCheckoutModal();
     showToast('Промокод удалён');
   });
@@ -1349,8 +1465,10 @@ function renderCheckoutModal() {
     let paymentStatus = state.paymentMethod === 'cash' ? 'cash_on_delivery' : (state.checkoutReceiptUrl ? 'pending_verification' : 'pending_payment');
     let paymentStatusLabel = state.paymentMethod === 'cash' ? 'Оплата при получении' : (state.checkoutReceiptUrl ? 'Ожидает подтверждения' : 'Ожидает оплаты');
     let finalTotal = total;
+    let finalBonusUsed = bonusUsed;
     let createdAt = new Date().toISOString();
     const receiptUrl = state.paymentMethod === 'cash' ? '' : (state.checkoutReceiptUrl || '');
+    const selectedDelivery = state.deliveryMethod === 'express' ? 'express' : 'standard';
     try {
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Оформление...'; }
       const res = await fetch('/api/orders', {
@@ -1366,8 +1484,10 @@ function renderCheckoutModal() {
           items: orderItems,
           subtotal,
           discount,
+          bonusUsed,
           total,
           promoCode: state.promoCode || '',
+          deliveryMethod: selectedDelivery,
           paymentMethod: state.paymentMethod,
           receiptUrl,
         }),
@@ -1379,6 +1499,7 @@ function renderCheckoutModal() {
       paymentStatusLabel = data.paymentStatusLabel || paymentStatusLabel;
       createdAt = data.createdAt || createdAt;
       if (typeof data.total === 'number' && Number.isFinite(data.total)) finalTotal = data.total;
+      if (typeof data.bonusUsed === 'number' && Number.isFinite(data.bonusUsed)) finalBonusUsed = data.bonusUsed;
     } catch (err) {
       if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origText; }
       return showToast(err.message || 'Ошибка при сохранении заказа');
@@ -1393,9 +1514,11 @@ function renderCheckoutModal() {
       customerName,
       customerPhone,
       deliveryAddress: customerAddress,
+      deliveryMethod: selectedDelivery,
       items: orderItems,
       subtotal,
       discount,
+      bonusUsed: finalBonusUsed,
       total: finalTotal,
       promoCode: state.promoCode || '',
       paymentMethod: state.paymentMethod,
@@ -1408,11 +1531,14 @@ function renderCheckoutModal() {
     tgMiniApp.haptic('notification', 'success');
     state.checkoutSuccess = {
       orderId, name: customerName, phone: customerPhone, address: customerAddress,
+      deliveryMethod: selectedDelivery, bonusUsed: finalBonusUsed,
       methodTitle: method ? method.title : 'Перевод на карту', paymentStatus, paymentStatusLabel, total: finalTotal,
     };
-    state.cart = []; state.promoCode = ''; state.promoDiscount = 0; state.checkoutForm = { name: '', phone: '', address: '' };
+    state.cart = []; state.promoCode = ''; state.promoDiscount = 0; state.promoDiscountAmount = 0; state.promoLabel = ''; state.bonusUsed = 0;
+    state.deliveryMethod = 'standard'; state.checkoutForm = { name: '', phone: '', address: '' };
     state.checkoutReceiptUrl = ''; state.checkoutReceiptName = ''; state.checkoutReceiptUploading = false;
     saveStored(STORAGE_KEYS.cart, state.cart);
+    if (typeof fetchClubProfile === 'function') fetchClubProfile();
     renderCartBadge(); renderCheckoutModal(); showToast(`Заказ ${orderId} успешно оформлен!`);
   });
 }
@@ -1555,12 +1681,13 @@ function renderCatalogGrid() {
     const safeId = escapeHtml(p.id);
     const outColors = getOutOfStockColors(p);
     const liked = dayzFavorites.has(p.id);
-    const hasTopLeftBadge = p.availabilityStatus !== 'in_stock' || outColors.length > 0 || (p.inStock && pct > 0);
+    const hasTopLeftBadge = Boolean(p.badge) || p.availabilityStatus !== 'in_stock' || outColors.length > 0 || (p.inStock && pct > 0);
     const revealDelay = (idx % 4) * 85;
     return `<article style="--sr-delay:${revealDelay}ms" class="catalog-card scroll-reveal flex flex-col justify-between bg-transparent">
       <div class="catalog-media-box relative aspect-square w-full overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.03]">
         <button type="button" data-grid-open="${safeId}" class="block h-full w-full text-left">
           ${hasTopLeftBadge ? `<div class="absolute left-2 top-2 z-10 flex flex-col items-start gap-1">
+            ${p.badge ? renderProductBadgeHtml(p.badge) : ''}
             ${p.availabilityStatus !== 'in_stock' ? renderStatusBadgeHtml(p.availabilityStatus, true) : ''}
             ${outColors.length ? `<span class="inline-flex items-center rounded-full border border-white/10 bg-black/55 px-2 py-0.5 text-[9px] font-semibold text-rose-200 backdrop-blur-md">Нет: ${escapeHtml(outColors.join(', '))}</span>` : ''}
             ${p.inStock && pct > 0 ? `<span class="rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">-${pct}%</span>` : ''}
@@ -1990,8 +2117,46 @@ window.addEventListener('resize', () => {
     textInput.focus();
   });
 
+  let reviewPhotoUrl = '';
+  let reviewPhotoUploading = false;
+  const photoInput = $('str-photo-input');
+  const photoPreviewWrap = $('str-photo-preview-wrap');
+  const photoPreviewImg = $('str-photo-preview-img');
+  const photoClearBtn = $('str-photo-clear');
+  const photoLabel = $('str-photo-label');
+
+  const clearReviewPhoto = () => {
+    reviewPhotoUrl = '';
+    if (photoInput) photoInput.value = '';
+    if (photoPreviewImg) photoPreviewImg.src = '';
+    photoPreviewWrap?.classList.add('hidden');
+    if (photoLabel) photoLabel.textContent = 'Прикрепить фото (необязательно)';
+  };
+
+  photoInput?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    reviewPhotoUploading = true;
+    if (photoLabel) photoLabel.textContent = 'Загрузка фото...';
+    try {
+      const url = await uploadClientPhotoToSupabase(file, 'reviews');
+      reviewPhotoUrl = url;
+      if (photoPreviewImg) photoPreviewImg.src = url;
+      photoPreviewWrap?.classList.remove('hidden');
+      if (photoLabel) photoLabel.textContent = 'Фото прикреплено';
+      showToast('Фото для отзыва загружено');
+    } catch (err) {
+      clearReviewPhoto();
+      showToast(err.message || 'Не удалось загрузить фото');
+    } finally {
+      reviewPhotoUploading = false;
+    }
+  });
+  photoClearBtn?.addEventListener('click', clearReviewPhoto);
+
   $('store-review-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (reviewPhotoUploading) return showToast('Дождитесь завершения загрузки фото');
     const authorVal = $('str-author').value.trim();
     const textVal = textInput.value.trim();
     if (!authorVal || !textVal) return showToast('Заполните имя и текст отзыва');
@@ -2004,9 +2169,11 @@ window.addEventListener('resize', () => {
       rating: Number(ratingInput?.value) || 5,
       date: 'Сегодня',
       text: textVal,
+      photoUrl: reviewPhotoUrl || '',
     });
     saveStored(STORAGE_KEYS.storeReviews, state.storeReviews);
     e.target.reset();
+    clearReviewPhoto();
     if (ratingInput) ratingInput.value = '5';
     paintStars(5);
     syncCounter();
@@ -2370,15 +2537,214 @@ function initOfflineOverlay() {
   sync();
 }
 
-// Личный кабинет покупателя: профиль (имя + телефон без демо-кода) и вкладка «Мои заказы»
+// Недавно просмотренные товары (храним до 10 позиций в localStorage)
+function loadRecentIds() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.recent) || '[]');
+    return Array.isArray(raw) ? raw.map(String).filter(Boolean) : [];
+  } catch { return []; }
+}
+
+function trackRecentlyViewed(productId) {
+  const id = String(productId || '').trim();
+  if (!id) return;
+  const list = [id, ...loadRecentIds().filter((x) => x !== id)].slice(0, 10);
+  try { localStorage.setItem(STORAGE_KEYS.recent, JSON.stringify(list)); } catch {}
+  renderRecentlyViewed();
+}
+
+function renderRecentlyViewed() {
+  const section = $('recently-viewed');
+  const container = $('recently-viewed-list');
+  if (!section || !container) return;
+  const items = loadRecentIds().map((id) => findProduct(id)).filter(Boolean);
+  if (!items.length || (typeof activePageTab !== 'undefined' && activePageTab !== 'catalog')) {
+    section.classList.add('hidden');
+    return;
+  }
+  section.classList.remove('hidden');
+  container.innerHTML = items.map((p) => {
+    const { top, main } = getProductCardHeadings(p);
+    return `<button type="button" data-recent-open="${escapeHtml(p.id)}" class="group flex w-36 shrink-0 flex-col rounded-2xl border border-white/[0.07] bg-white/[0.03] p-2 text-left transition-all hover:border-white/20 hover:bg-white/[0.06] sm:w-44">
+      <div class="relative aspect-square w-full overflow-hidden rounded-xl bg-black/30">
+        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+        ${p.badge ? `<div class="absolute left-1.5 top-1.5">${renderProductBadgeHtml(p.badge)}</div>` : ''}
+      </div>
+      <p class="mt-2 truncate text-[9px] font-semibold uppercase tracking-wider text-slate-400">${escapeHtml(top)}</p>
+      <p class="truncate font-display text-xs font-extrabold uppercase text-slate-100">${escapeHtml(main)}</p>
+      <p class="mt-0.5 font-display text-xs font-black text-white">${formatPrice(p.price)}</p>
+    </button>`;
+  }).join('');
+}
+
+$('recently-viewed-list')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-recent-open]');
+  if (!btn) return;
+  openProductModal(btn.dataset.recentOpen, btn.querySelector('img'));
+});
+
+$('clear-recent-btn')?.addEventListener('click', () => {
+  try { localStorage.removeItem(STORAGE_KEYS.recent); } catch {}
+  renderRecentlyViewed();
+  showToast('История просмотров очищена');
+});
+
+// DAYZDROP CLUB: загрузка профиля (баланс, история бонусов, доступные и использованные промокоды)
+async function fetchClubProfile() {
+  const clientId = typeof getClientId === 'function' ? getClientId() : '';
+  const tgUid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || state.user?.telegramId || '';
+  const tgUsername = window.Telegram?.WebApp?.initDataUnsafe?.user?.username || state.user?.telegramUsername || '';
+  const customerName = state.user?.name || '';
+  if (!clientId && !tgUid) return null;
+  try {
+    const qs = new URLSearchParams({
+      clientId,
+      telegramId: tgUid ? String(tgUid) : '',
+      telegramUsername: tgUsername || '',
+      customerName: customerName || '',
+    });
+    const res = await fetch(`/api/club/profile?${qs.toString()}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    state.clubProfile = data;
+    syncClubBadges();
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function syncClubBadges() {
+  const bal = Math.max(0, Math.floor(Number(state.clubProfile?.wallet?.balance) || 0));
+  const promosCount = Array.isArray(state.clubProfile?.availablePromos) ? state.clubProfile.availablePromos.length : 0;
+  if ($('settings-club-balance')) $('settings-club-balance').textContent = PRICE_FMT.format(bal);
+  if ($('profile-club-balance')) $('profile-club-balance').textContent = `${PRICE_FMT.format(bal)} бонусов`;
+  const promoBadge = $('profile-promos-count');
+  if (promoBadge) {
+    promoBadge.textContent = String(promosCount);
+    promoBadge.classList.toggle('hidden', promosCount <= 0);
+  }
+}
+
+function renderClubBonusesHtml(profile) {
+  const w = profile?.wallet || { balance: 0, totalEarned: 0, totalSpent: 0 };
+  const txs = Array.isArray(profile?.transactions) ? profile.transactions : [];
+  const headerHtml = `<div class="rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-4 space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[10px] font-black uppercase tracking-[0.22em] text-amber-200">DAYZDROP CLUB</span>
+      <span class="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-[10px] font-bold text-slate-300">1 бонус = 1 сум</span>
+    </div>
+    <div>
+      <p class="text-[11px] text-slate-400">Текущий баланс</p>
+      <p class="font-display text-2xl font-black text-white">${PRICE_FMT.format(Math.floor(w.balance || 0))} <span class="text-sm font-bold text-slate-400">бонусов</span></p>
+    </div>
+    <div class="grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-2.5 text-xs">
+      <div>
+        <p class="text-[10px] text-slate-400">Начислено всего</p>
+        <p class="font-bold text-emerald-300">+${PRICE_FMT.format(Math.floor(w.totalEarned || 0))}</p>
+      </div>
+      <div>
+        <p class="text-[10px] text-slate-400">Использовано</p>
+        <p class="font-bold text-slate-200">−${PRICE_FMT.format(Math.floor(w.totalSpent || 0))}</p>
+      </div>
+    </div>
+  </div>`;
+
+  const historyHtml = txs.length
+    ? `<div class="space-y-2">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">История операций</p>
+        ${txs.map((tx) => {
+          const isPos = Number(tx.amount) >= 0;
+          const dateStr = tx.createdAt ? new Date(tx.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+          return `<div class="flex items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-black/30 px-3.5 py-2.5">
+            <div class="min-w-0">
+              <p class="truncate text-xs font-bold text-slate-100">${escapeHtml(tx.reason || (isPos ? 'Начисление бонусов' : 'Списание бонусов'))}</p>
+              <p class="text-[10px] text-slate-400">${escapeHtml(dateStr)}${tx.orderId ? ` • ${escapeHtml(tx.orderId)}` : ''}</p>
+            </div>
+            <span class="shrink-0 font-display text-xs font-black ${isPos ? 'text-emerald-300' : 'text-rose-300'}">${isPos ? '+' : ''}${PRICE_FMT.format(Math.round(tx.amount))}</span>
+          </div>`;
+        }).join('')}
+      </div>`
+    : `<div class="rounded-2xl border border-white/10 bg-black/25 p-5 text-center">
+        <p class="text-xs font-bold text-slate-200">Операций пока нет</p>
+        <p class="mt-1 text-[11px] text-slate-400">Начисленные и списанные бонусы DAYZDROP CLUB появятся здесь.</p>
+      </div>`;
+
+  return headerHtml + historyHtml;
+}
+
+function renderClubPromosHtml(profile) {
+  const avail = Array.isArray(profile?.availablePromos) ? profile.availablePromos : [];
+  const used = Array.isArray(profile?.usedPromos) ? profile.usedPromos : [];
+
+  const availHtml = avail.length
+    ? `<div class="space-y-2">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Доступные промокоды</p>
+        ${avail.map((p) => {
+          const discLabel = p.discountType === 'percent' ? `−${p.discountValue}%` : `−${formatPrice(p.discountValue)}`;
+          const expStr = p.expiresAt ? `До ${new Date(p.expiresAt).toLocaleDateString('ru-RU')}` : 'Бессрочный';
+          const isPersonal = Boolean(p.targetClientId || p.targetTelegramId);
+          return `<div class="rounded-2xl border border-white/10 bg-black/30 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono text-sm font-black tracking-wider text-white">${escapeHtml(p.code)}</span>
+                ${isPersonal ? '<span class="rounded-full bg-amber-400/15 px-2 py-0.5 text-[9px] font-bold uppercase text-amber-200">Персональный</span>' : ''}
+              </div>
+              <span class="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-black">${discLabel}</span>
+            </div>
+            ${p.note ? `<p class="text-[11px] text-slate-300">${escapeHtml(p.note)}</p>` : ''}
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-[10px] text-slate-400">${escapeHtml(expStr)}${p.minOrder > 0 ? ` • от ${formatPrice(p.minOrder)}` : ''}</span>
+              <button type="button" data-apply-club-promo="${escapeHtml(p.code)}" class="btn-dynamic rounded-xl bg-primary px-3 py-1.5 text-[11px] font-extrabold text-primary-foreground hover:bg-primary-hover">Применить</button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`
+    : `<div class="rounded-2xl border border-white/10 bg-black/25 p-5 text-center">
+        <p class="text-xs font-bold text-slate-200">Нет активных промокодов</p>
+        <p class="mt-1 text-[11px] text-slate-400">Персональные промокоды и акции DAYZDROP CLUB появятся здесь.</p>
+      </div>`;
+
+  const usedHtml = used.length
+    ? `<div class="space-y-2 pt-2">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Использованные</p>
+        ${used.map((u) => {
+          const dateStr = u.usedAt ? new Date(u.usedAt).toLocaleDateString('ru-RU') : '';
+          return `<div class="flex items-center justify-between gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 opacity-80">
+            <div class="min-w-0">
+              <p class="font-mono text-xs font-bold text-slate-200">${escapeHtml(u.code)}</p>
+              <p class="text-[10px] text-slate-400">${escapeHtml(dateStr)}${u.orderId ? ` • ${escapeHtml(u.orderId)}` : ''}</p>
+            </div>
+            <span class="text-xs font-bold text-emerald-300">−${formatPrice(u.discountAmount || 0)}</span>
+          </div>`;
+        }).join('')}
+      </div>`
+    : '';
+
+  return availHtml + usedHtml;
+}
+
+// Личный кабинет покупателя: профиль, «Мои заказы», «Бонусы» и «Промокоды» (DAYZDROP CLUB)
 function initAuthModal() {
   const modal = $('auth-modal'), openBtn = $('open-auth-btn'), closeBtn = $('close-auth-btn');
   const form = $('auth-form'), nameInput = $('auth-name'), phoneInput = $('auth-phone');
   const tgContactBtn = $('auth-tg-contact-btn'), logoutBtn = $('auth-logout-btn');
   const btnLabel = $('auth-btn-label'), subtitleEl = $('auth-modal-subtitle');
-  const tabProfile = $('account-tab-profile'), tabOrders = $('account-tab-orders');
-  const panelProfile = $('account-panel-profile'), panelOrders = $('account-panel-orders');
+  const tabEls = {
+    profile: $('account-tab-profile'),
+    orders: $('account-tab-orders'),
+    bonuses: $('account-tab-bonuses'),
+    promos: $('account-tab-promos'),
+  };
+  const panelEls = {
+    profile: $('account-panel-profile'),
+    orders: $('account-panel-orders'),
+    bonuses: $('account-panel-bonuses'),
+    promos: $('account-panel-promos'),
+  };
   const ordersListEl = $('profile-orders-list');
+  const bonusesContentEl = $('club-bonuses-content');
+  const promosContentEl = $('club-promos-content');
 
   if (!modal) return;
   let activeTab = 'profile';
@@ -2396,21 +2762,24 @@ function initAuthModal() {
     logoutBtn?.classList.toggle('hidden', !state.user || state.user.provider === 'telegram');
   };
 
-  const setAccountTab = async (tab) => {
-    activeTab = tab === 'orders' ? 'orders' : 'profile';
-    const isProfile = activeTab === 'profile';
-    if (tabProfile) {
-      tabProfile.setAttribute('aria-selected', String(isProfile));
-      tabProfile.className = `rounded-xl py-2 text-xs font-bold transition-colors ${isProfile ? 'bg-[#2f2f35] text-white' : 'text-slate-400 hover:text-white'}`;
-    }
-    if (tabOrders) {
-      tabOrders.setAttribute('aria-selected', String(!isProfile));
-      tabOrders.className = `inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-colors ${!isProfile ? 'bg-[#2f2f35] text-white' : 'text-slate-400 hover:text-white'}`;
-    }
-    panelProfile?.classList.toggle('hidden', !isProfile);
-    panelOrders?.classList.toggle('hidden', isProfile);
+  const renderClubTabs = (profile) => {
+    if (bonusesContentEl) bonusesContentEl.innerHTML = renderClubBonusesHtml(profile);
+    if (promosContentEl) promosContentEl.innerHTML = renderClubPromosHtml(profile);
+  };
 
-    if (!isProfile && ordersListEl) {
+  const setAccountTab = async (tab) => {
+    activeTab = ['profile', 'orders', 'bonuses', 'promos'].includes(tab) ? tab : 'profile';
+    Object.entries(tabEls).forEach(([key, el]) => {
+      if (!el) return;
+      const isAct = key === activeTab;
+      el.setAttribute('aria-selected', String(isAct));
+      el.className = `inline-flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-bold transition-colors ${isAct ? 'bg-[#2f2f35] text-white' : 'text-slate-400 hover:text-white'}`;
+    });
+    Object.entries(panelEls).forEach(([key, el]) => {
+      el?.classList.toggle('hidden', key !== activeTab);
+    });
+
+    if (activeTab === 'orders' && ordersListEl) {
       const cached = dayzOrders.loadLocal();
       ordersListEl.innerHTML = cached.length
         ? dayzOrders.renderOrdersHtml(cached)
@@ -2418,6 +2787,14 @@ function initAuthModal() {
       const clientId = typeof getClientId === 'function' ? getClientId() : '';
       const merged = await dayzOrders.fetchMergedOrders(clientId);
       ordersListEl.innerHTML = dayzOrders.renderOrdersHtml(merged);
+    } else if (activeTab === 'bonuses' || activeTab === 'promos') {
+      if (state.clubProfile) renderClubTabs(state.clubProfile);
+      else {
+        if (bonusesContentEl) bonusesContentEl.innerHTML = '<p class="py-6 text-center text-xs text-slate-400">Загрузка DAYZDROP CLUB...</p>';
+        if (promosContentEl) promosContentEl.innerHTML = '<p class="py-6 text-center text-xs text-slate-400">Загрузка промокодов...</p>';
+      }
+      const fresh = await fetchClubProfile();
+      renderClubTabs(fresh || state.clubProfile);
     }
   };
 
@@ -2428,16 +2805,28 @@ function initAuthModal() {
     dayzFavorites.syncBadges();
     dayzOrders.syncOrderBadges();
     syncHeader();
-    setAccountTab(initialTab === 'orders' ? 'orders' : 'profile');
+    syncClubBadges();
+    setAccountTab(initialTab);
     setModalOpen('auth-modal', true);
+    if (typeof setActiveBottomTab === 'function') setActiveBottomTab('account');
+    fetchClubProfile().then((p) => {
+      if (p) renderClubTabs(p);
+    });
   };
 
-  const closeModal = () => setModalOpen('auth-modal', false);
+  const closeModal = () => {
+    setModalOpen('auth-modal', false);
+    if (typeof setActiveBottomTab === 'function' && typeof activePageTab !== 'undefined') {
+      setActiveBottomTab(activePageTab);
+    }
+  };
   openAuthModal = openModal;
   closeAuthModal = closeModal;
 
   openBtn?.addEventListener('click', () => openModal('profile'));
   $('open-orders-btn')?.addEventListener('click', () => openModal('orders'));
+  $('open-club-btn')?.addEventListener('click', () => openModal('bonuses'));
+  $('profile-go-bonuses-btn')?.addEventListener('click', () => setAccountTab('bonuses'));
   $('open-favorites-btn')?.addEventListener('click', () => {
     state.categoryTab = 'favorites';
     syncCategoryTabs();
@@ -2458,8 +2847,29 @@ function initAuthModal() {
 
   closeBtn?.addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-  tabProfile?.addEventListener('click', () => setAccountTab('profile'));
-  tabOrders?.addEventListener('click', () => setAccountTab('orders'));
+  Object.entries(tabEls).forEach(([key, el]) => el?.addEventListener('click', () => setAccountTab(key)));
+
+  promosContentEl?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-apply-club-promo]');
+    if (!btn) return;
+    const code = btn.dataset.applyClubPromo;
+    state.promoCode = code;
+    if (state.cart.length) {
+      try {
+        const res = await validatePromoServer(code, cartSubtotal());
+        state.promoDiscountAmount = Number(res.discountAmount) || 0;
+        state.promoDiscount = res.discountType === 'percent' ? (Number(res.discountValue) || 0) / 100 : 0;
+        showToast(`Промокод ${code} применён!`);
+        closeModal();
+        openCheckoutModal();
+      } catch (err) {
+        showToast(err.message || `Промокод ${code} сохранён для заказа`);
+      }
+    } else {
+      try { await navigator.clipboard.writeText(code); } catch {}
+      showToast(`Промокод ${code} сохранён — добавьте товар в корзину`);
+    }
+  });
 
   tgContactBtn?.addEventListener('click', () => {
     tgMiniApp.requestPhoneContact((phone) => {
@@ -2513,6 +2923,7 @@ function initAuthModal() {
   syncHeader();
   dayzFavorites.syncBadges();
   dayzOrders.syncOrderBadges();
+  fetchClubProfile();
 }
 
 // Глобальный клик по кнопкам «Избранное» (♥) на карточках и в модалке
@@ -2645,6 +3056,7 @@ function applyProductsCatalog(nextProducts) {
   syncSizeFilterOptions();
   spinShutterApi?.refresh();
   if (state.viewMode === 'grid') renderCatalogGrid();
+  renderRecentlyViewed();
   dayzFavorites.syncBadges();
 
   const deepLinkProdId = tgMiniApp.consumeStartProductId();
@@ -2704,7 +3116,7 @@ async function loadProductsFromSupabase() {
     writeTimedCache(CATALOG_CACHE_KEY, fresh);
     const serializeCatalog = (list) => JSON.stringify(list.map((p) => [
       p.id, p.category, p.brand, p.title, p.colorway, p.colorStatuses, p.colorImages, p.price, p.oldPrice,
-      p.inStock, p.availabilityStatus, p.material, p.season, p.description, p.images, p.sizes,
+      p.inStock, p.availabilityStatus, p.badge, p.material, p.season, p.description, p.images, p.sizes,
     ]));
     const changed = serializeCatalog(fresh) !== serializeCatalog(PRODUCTS);
     if (!siteSkeletonDismissed || changed) {

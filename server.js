@@ -25,6 +25,14 @@ const {
   notifyPriceDrop,
   listBroadcastLogs,
 } = require('./lib/features');
+const {
+  getClubProfile,
+  validatePromoCode,
+  adjustClubBonus,
+  createPromoCode,
+  deletePromoCode,
+  getAdminClubOverview,
+} = require('./lib/club');
 const { verifyAdminAuthHeader } = require('./lib/admin-auth');
 const { notifyFindRequest, notifyChatMessage } = require('./lib/telegram');
 
@@ -322,6 +330,73 @@ app.delete('/api/orders', async (req, res) => {
       return res.status(err.statusCode || 400).json({ error: err.message });
     }
     res.status(500).json({ error: 'Ошибка удаления заказа: ' + err.message });
+  }
+});
+
+// DAYZDROP CLUB: личный кабинет (бонусы, промокоды, история) и управление из админки
+app.get('/api/club/profile', async (req, res) => {
+  try {
+    const clientId = String(req.query.clientId || '').trim();
+    const telegramId = String(req.query.telegramId || '').trim();
+    const profile = await getClubProfile(clientId, telegramId);
+    res.json({ ok: true, ...profile });
+  } catch (err) {
+    res.status(500).json({ error: 'Ошибка загрузки DAYZDROP CLUB: ' + err.message });
+  }
+});
+
+app.post('/api/club/validate-promo', async (req, res) => {
+  try {
+    const { code, clientId, telegramId, subtotal } = req.body || {};
+    const result = await validatePromoCode(code, { clientId, telegramId, subtotal });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ valid: false, error: err.message });
+  }
+});
+
+app.get('/api/admin/club', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    const data = await getAdminClubOverview();
+    res.json({ ok: true, ...data });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/club/bonus', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    const out = await adjustClubBonus(req.body || {});
+    res.json(out);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/club/promos', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    const out = await createPromoCode(req.body || {});
+    res.json(out);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/admin/club/promos', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    const code = String(req.query.code || req.body?.code || '').trim();
+    const out = await deletePromoCode(code);
+    res.json(out);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 });
 
