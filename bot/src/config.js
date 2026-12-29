@@ -25,12 +25,22 @@ function pickToken(...values) {
 export const config = {
   botToken: pickToken(process.env.ORDER_BOT_TOKEN, process.env.TELEGRAM_BOT_TOKEN),
   adminChatId: (process.env.TELEGRAM_ADMIN_CHAT_ID || '').trim(),
+  channelId: (process.env.CHANNEL_ID || '').trim(),
   tursoUrl: (process.env.TURSO_DATABASE_URL || '').trim() || `file:${path.resolve(__dirname, '../data/dayzdrop.db')}`,
   tursoAuthToken: (process.env.TURSO_AUTH_TOKEN || '').trim() || undefined,
   supabaseUrl: (process.env.SUPABASE_URL || 'https://ybrwrqauestyfjigjngy.supabase.co').trim().replace(/\/$/, ''),
   supabaseAnonKey: (
     process.env.SUPABASE_ANON_KEY || 'sb_publishable_oQjPT4yvuRevEQtoKr8I-A_QVAPj2XV'
   ).trim(),
+  supabaseServiceRoleKey: (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    ''
+  ).trim(),
+  supabaseStorageBucket: (process.env.SUPABASE_STORAGE_BUCKET || 'product-images').trim(),
+  cloudinaryCloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
+  cloudinaryUploadPreset: (process.env.CLOUDINARY_UPLOAD_PRESET || '').trim(),
+  imgbbApiKey: (process.env.IMGBB_API_KEY || '').trim(),
   paymentCardInfo: (
     process.env.PAYMENT_CARD_INFO ||
     '8600 0000 0000 0000 — Dayz Drop (Click / Payme)\nПосле перевода отправьте скриншот или фото чека.'

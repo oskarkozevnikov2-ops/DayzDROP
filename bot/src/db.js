@@ -14,6 +14,7 @@ const CATEGORY_MAP = {
   pants: 'Одежда',
   jackets: 'Одежда',
   clothing: 'Одежда',
+  bags: 'Аксессуары',
   belts: 'Аксессуары',
   glasses: 'Аксессуары',
   accessories: 'Аксессуары',
@@ -94,6 +95,7 @@ export async function initDatabase() {
         image_url TEXT DEFAULT '',
         images_json TEXT DEFAULT '[]',
         is_active INTEGER NOT NULL DEFAULT 1,
+        channel_message_id INTEGER,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       )`,
       `CREATE TABLE IF NOT EXISTS product_sizes (
@@ -162,6 +164,7 @@ export async function initDatabase() {
     "ALTER TABLE products ADD COLUMN brand TEXT DEFAULT ''",
     'ALTER TABLE products ADD COLUMN old_price INTEGER',
     "ALTER TABLE products ADD COLUMN images_json TEXT DEFAULT '[]'",
+    'ALTER TABLE products ADD COLUMN channel_message_id INTEGER',
     'ALTER TABLE orders ADD COLUMN telegram_user_id INTEGER',
     "ALTER TABLE orders ADD COLUMN telegram_id TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE orders ADD COLUMN receipt_url TEXT NOT NULL DEFAULT ''",
@@ -179,6 +182,7 @@ export async function initDatabase() {
     }
   }
   await db.execute('CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(telegram_user_id)');
+  await db.execute('CREATE INDEX IF NOT EXISTS idx_products_channel_msg ON products(channel_message_id)');
 
   // Подтягиваем актуальный каталог из Supabase при старте (не падаем при ошибке сети)
   try {
@@ -196,7 +200,7 @@ export async function syncProductsFromSupabase() {
     return { ok: false, reason: 'not_configured', count: 0 };
   }
 
-  const url = `${config.supabaseUrl}/rest/v1/products?select=id,category,brand,title,price,old_price,sizes,image_url,in_stock,availability_status,colorway,material,season,description&order=id.asc`;
+  const url = `${config.supabaseUrl}/rest/v1/products?select=id,category,brand,title,price,old_price,sizes,image_url,in_stock,availability_status,colorway,material,season,description,channel_message_id&order=id.asc`;
   const res = await fetch(url, {
     headers: {
       apikey: config.supabaseAnonKey,
@@ -234,10 +238,11 @@ export async function syncProductsFromSupabase() {
     const coverImage = images[0] || '';
     const imagesJson = JSON.stringify(images);
     const isActive = r.availability_status === 'out_of_stock' ? 0 : 1;
+    const channelMessageId = r.channel_message_id != null ? Number(r.channel_message_id) : null;
 
     await db.execute({
-      sql: `INSERT INTO products (id, name, brand, category, price, old_price, description, image_url, images_json, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      sql: `INSERT INTO products (id, name, brand, category, price, old_price, description, image_url, images_json, is_active, channel_message_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
               name = excluded.name,
               brand = excluded.brand,
@@ -247,8 +252,9 @@ export async function syncProductsFromSupabase() {
               description = excluded.description,
               image_url = excluded.image_url,
               images_json = excluded.images_json,
-              is_active = excluded.is_active`,
-      args: [id, name, brand, category, price, oldPrice, description, coverImage, imagesJson, isActive],
+              is_active = excluded.is_active,
+              channel_message_id = COALESCE(excluded.channel_message_id, products.channel_message_id)`,
+      args: [id, name, brand, category, price, oldPrice, description, coverImage, imagesJson, isActive, channelMessageId],
     });
 
     const sizes = Array.isArray(r.sizes) ? r.sizes : [];
@@ -959,5 +965,467 @@ export async function getAdminStats() {
     revenue,
     subscribers: Number(subsRes.rows[0]?.cnt || 0),
     activeProducts: Number(prodsRes.rows[0]?.cnt || 0),
+  };
+}
+
+// ============================================================
+// Сквозная синхронизация товаров из Telegram-канала (Supabase + Turso)
+// ============================================================
+
+function formatSupabaseImageUrl(imageUrls) {
+  const clean = (Array.isArray(imageUrls) ? imageUrls : []).filter((u) => /^https?:\/\//i.test(String(u)));
+  if (clean.length === 0) return '';
+  if (clean.length === 1) return clean[0];
+  return JSON.stringify(clean);
+}
+
+function buildSupabaseColorFields(colors = [], imageUrls = [], isSold = false) {
+  const list = Array.isArray(colors) ? colors : [];
+  if (list.length === 0) {
+    return { colorway: '', color_statuses: {}, color_images: {} };
+  }
+
+  const colorway = list.map((c) => c.name).join(', ');
+  const color_statuses = {};
+  const color_images = {};
+  const cleanImages = (Array.isArray(imageUrls) ? imageUrls : []).filter((u) => /^https?:\/\//i.test(String(u)));
+
+  list.forEach((c, idx) => {
+    color_statuses[c.name] = isSold ? 'out_of_stock' : (c.status || 'in_stock');
+    if (cleanImages.length > 0) {
+      const targetIdx =
+        c.photoIndex !== null && c.photoIndex !== undefined && cleanImages[c.photoIndex]
+          ? c.photoIndex
+          : idx;
+      if (cleanImages[targetIdx]) {
+        color_images[c.name] = cleanImages[targetIdx];
+      }
+    }
+  });
+
+  // Если цвет один, Mini App не требует color_statuses/color_images, но для 2+ цветов заполняем полностью
+  if (list.length === 1 && !isSold && list[0].status === 'in_stock') {
+    return { colorway, color_statuses: {}, color_images: {} };
+  }
+
+  return { colorway, color_statuses, color_images };
+}
+
+function getSupabaseWriteHeaders() {
+  if (!config.supabaseUrl || !config.supabaseServiceRoleKey) return null;
+  return {
+    apikey: config.supabaseServiceRoleKey,
+    Authorization: `Bearer ${config.supabaseServiceRoleKey}`,
+    'Content-Type': 'application/json',
+    Prefer: 'return=representation',
+  };
+}
+
+async function upsertSupabaseChannelProduct(payload) {
+  const headers = getSupabaseWriteHeaders();
+  if (!headers) {
+    return { ok: false, reason: 'missing_service_role_key', id: null };
+  }
+
+  const msgId = Number(payload.channelMessageId);
+  const colorFields = buildSupabaseColorFields(payload.colors, payload.imageUrls, payload.isSold);
+  const body = {
+    category: payload.supabaseCategory || 'sneakers',
+    brand: payload.brand || '',
+    title: payload.title || payload.name,
+    price: Math.round(Number(payload.price)),
+    old_price: payload.oldPrice ? Math.round(Number(payload.oldPrice)) : null,
+    sizes: Array.isArray(payload.sizeStrings) && payload.sizeStrings.length > 0 ? payload.sizeStrings : ['One Size'],
+    image_url: formatSupabaseImageUrl(payload.imageUrls),
+    colorway: colorFields.colorway,
+    color_statuses: colorFields.color_statuses,
+    color_images: colorFields.color_images,
+    in_stock: !payload.isSold,
+    availability_status: payload.isSold ? 'out_of_stock' : 'in_stock',
+    description: payload.description || '',
+    channel_message_id: msgId,
+  };
+
+  // Проверяем, есть ли уже запись с этим channel_message_id
+  const checkRes = await fetch(
+    `${config.supabaseUrl}/rest/v1/products?channel_message_id=eq.${msgId}&select=id`,
+    { headers }
+  );
+
+  if (checkRes.ok) {
+    const existing = await checkRes.json();
+    if (Array.isArray(existing) && existing.length > 0) {
+      const existingId = Number(existing[0].id);
+      const patchRes = await fetch(
+        `${config.supabaseUrl}/rest/v1/products?id=eq.${existingId}`,
+        {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify(body),
+        }
+      );
+      if (!patchRes.ok) {
+        const errText = await patchRes.text().catch(() => '');
+        return { ok: false, reason: `supabase_patch_${patchRes.status}: ${errText.slice(0, 160)}`, id: null };
+      }
+      return { ok: true, id: existingId, updated: true };
+    }
+  }
+
+  const insertRes = await fetch(`${config.supabaseUrl}/rest/v1/products`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  });
+
+  if (!insertRes.ok) {
+    const errText = await insertRes.text().catch(() => '');
+    return { ok: false, reason: `supabase_insert_${insertRes.status}: ${errText.slice(0, 160)}`, id: null };
+  }
+
+  const rows = await insertRes.json();
+  const insertedId = Array.isArray(rows) && rows[0]?.id ? Number(rows[0].id) : null;
+  return { ok: true, id: insertedId, updated: false };
+}
+
+export async function upsertChannelProduct({
+  channelMessageId,
+  name,
+  brand = '',
+  title = '',
+  category = 'Одежда',
+  supabaseCategory = 'hoodies',
+  price,
+  oldPrice = null,
+  description = '',
+  imageUrls = [],
+  sizes = [],
+  sizeStrings = [],
+  colors = [],
+  colorway = '',
+  isSold = false,
+}) {
+  const msgId = Number(channelMessageId);
+  const safeImages = (Array.isArray(imageUrls) ? imageUrls : []).filter((u) => /^https?:\/\//i.test(String(u)));
+  const coverImage = safeImages[0] || '';
+  const imagesJson = JSON.stringify(safeImages);
+  const isActive = isSold ? 0 : 1;
+  const normalizedSizes =
+    Array.isArray(sizes) && sizes.length > 0 ? sizes : [{ size: 'One Size', stock: 5 }];
+  const normalizedSizeStrings =
+    Array.isArray(sizeStrings) && sizeStrings.length > 0
+      ? sizeStrings
+      : normalizedSizes.map((s) => String(s.size));
+  const botDescription = colorway
+    ? [description, `Цвет: ${colorway}`].filter(Boolean).join('\n\n')
+    : description;
+
+  // 1. Сначала записываем в Supabase (каталог Mini App), чтобы получить единый ID
+  let supabaseResult = { ok: false, reason: 'missing_service_role_key', id: null };
+  try {
+    supabaseResult = await upsertSupabaseChannelProduct({
+      channelMessageId: msgId,
+      name,
+      brand,
+      title: title || name,
+      supabaseCategory,
+      price,
+      oldPrice,
+      description,
+      imageUrls: safeImages,
+      sizeStrings: normalizedSizeStrings,
+      colors,
+      isSold,
+    });
+  } catch (err) {
+    supabaseResult = { ok: false, reason: err?.message || String(err), id: null };
+  }
+
+  // 2. Сохраняем / обновляем в Turso (каталог Telegram-бота)
+  const tx = await db.transaction('write');
+  try {
+    let productId = supabaseResult.id;
+
+    if (!productId) {
+      const existingTurso = await tx.execute({
+        sql: 'SELECT id FROM products WHERE channel_message_id = ? LIMIT 1',
+        args: [msgId],
+      });
+      if (existingTurso.rows.length > 0) {
+        productId = Number(existingTurso.rows[0].id);
+      }
+    }
+
+    if (productId) {
+      await tx.execute({
+        sql: `INSERT INTO products (id, name, brand, category, price, old_price, description, image_url, images_json, is_active, channel_message_id)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(id) DO UPDATE SET
+                name = excluded.name,
+                brand = excluded.brand,
+                category = excluded.category,
+                price = excluded.price,
+                old_price = excluded.old_price,
+                description = excluded.description,
+                image_url = CASE WHEN excluded.image_url != '' THEN excluded.image_url ELSE products.image_url END,
+                images_json = CASE WHEN excluded.images_json != '[]' THEN excluded.images_json ELSE products.images_json END,
+                is_active = excluded.is_active,
+                channel_message_id = excluded.channel_message_id`,
+        args: [
+          productId,
+          name,
+          brand,
+          category,
+          Math.round(Number(price)),
+          oldPrice ? Math.round(Number(oldPrice)) : null,
+          botDescription,
+          coverImage,
+          imagesJson,
+          isActive,
+          msgId,
+        ],
+      });
+    } else {
+      const insertRes = await tx.execute({
+        sql: `INSERT INTO products (name, brand, category, price, old_price, description, image_url, images_json, is_active, channel_message_id)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          name,
+          brand,
+          category,
+          Math.round(Number(price)),
+          oldPrice ? Math.round(Number(oldPrice)) : null,
+          botDescription,
+          coverImage,
+          imagesJson,
+          isActive,
+          msgId,
+        ],
+      });
+      productId = Number(insertRes.lastInsertRowid);
+    }
+
+    // Синхронизируем размеры в Turso
+    await tx.execute({
+      sql: 'DELETE FROM product_sizes WHERE product_id = ?',
+      args: [productId],
+    });
+    for (const s of normalizedSizes) {
+      await tx.execute({
+        sql: `INSERT INTO product_sizes (product_id, size, stock)
+              VALUES (?, ?, ?)
+              ON CONFLICT(product_id, size) DO UPDATE SET stock = excluded.stock`,
+        args: [productId, String(s.size).trim(), isSold ? 0 : Math.max(0, Math.round(Number(s.stock) || 5))],
+      });
+    }
+
+    await tx.commit();
+
+    return {
+      ok: true,
+      productId,
+      supabaseSynced: supabaseResult.ok,
+      supabaseReason: supabaseResult.reason || null,
+      updated: Boolean(supabaseResult.updated),
+    };
+  } catch (err) {
+    await tx.rollback();
+    throw err;
+  }
+}
+
+export async function findProductByChannelMessageId(channelMessageId) {
+  const msgId = Number(channelMessageId);
+  const tursoRes = await db.execute({
+    sql: 'SELECT id, name, brand, category, price, old_price, description, image_url, images_json, is_active, channel_message_id FROM products WHERE channel_message_id = ? LIMIT 1',
+    args: [msgId],
+  });
+
+  if (tursoRes.rows.length > 0) {
+    const r = tursoRes.rows[0];
+    return {
+      id: Number(r.id),
+      name: String(r.name),
+      brand: String(r.brand || ''),
+      category: String(r.category),
+      price: Number(r.price),
+      images: parseImageUrls(r.images_json),
+      is_active: Number(r.is_active),
+      channel_message_id: msgId,
+    };
+  }
+
+  // Подстраховка: ищем в Supabase, если локальный Turso ещё не синхронизирован
+  if (config.supabaseUrl && (config.supabaseServiceRoleKey || config.supabaseAnonKey)) {
+    const key = config.supabaseServiceRoleKey || config.supabaseAnonKey;
+    try {
+      const res = await fetch(
+        `${config.supabaseUrl}/rest/v1/products?channel_message_id=eq.${msgId}&select=id,brand,title,category,price,availability_status&limit=1`,
+        {
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+          },
+        }
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          const r = rows[0];
+          return {
+            id: Number(r.id),
+            name: r.brand ? `${r.brand} — ${r.title}` : String(r.title || ''),
+            brand: String(r.brand || ''),
+            category: CATEGORY_MAP[String(r.category || '').toLowerCase()] || 'Одежда',
+            price: Number(r.price || 0),
+            is_active: r.availability_status === 'out_of_stock' ? 0 : 1,
+            channel_message_id: msgId,
+          };
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return null;
+}
+
+export async function updateChannelProductFromEdit(channelMessageId, parsed) {
+  const msgId = Number(channelMessageId);
+  const existing = await findProductByChannelMessageId(msgId);
+  if (!existing) {
+    return { ok: false, reason: 'not_found' };
+  }
+
+  const isSold = Boolean(parsed?.isSold);
+  const hasFullFields = Boolean(parsed?.isProduct);
+
+  // 1. Обновляем в Supabase (Mini App)
+  let supabaseSynced = false;
+  let supabaseReason = null;
+  const headers = getSupabaseWriteHeaders();
+
+  if (headers) {
+    const colorPatch =
+      hasFullFields && Array.isArray(parsed.colors) && parsed.colors.length > 0
+        ? buildSupabaseColorFields(parsed.colors, existing.images || [], isSold)
+        : null;
+
+    const patchBody = isSold
+      ? {
+          in_stock: false,
+          availability_status: 'out_of_stock',
+          ...(hasFullFields
+            ? {
+                title: parsed.title || parsed.name,
+                brand: parsed.brand || '',
+                price: Math.round(Number(parsed.price)),
+                old_price: parsed.oldPrice ? Math.round(Number(parsed.oldPrice)) : null,
+                sizes: parsed.sizeStrings,
+                description: parsed.description || '',
+                category: parsed.supabaseCategory,
+                ...(colorPatch || {}),
+              }
+            : {}),
+        }
+      : {
+          title: parsed.title || parsed.name,
+          brand: parsed.brand || '',
+          price: Math.round(Number(parsed.price)),
+          old_price: parsed.oldPrice ? Math.round(Number(parsed.oldPrice)) : null,
+          sizes: parsed.sizeStrings,
+          description: parsed.description || '',
+          category: parsed.supabaseCategory,
+          ...(colorPatch || {}),
+          in_stock: true,
+          availability_status: 'in_stock',
+        };
+
+    try {
+      const res = await fetch(
+        `${config.supabaseUrl}/rest/v1/products?channel_message_id=eq.${msgId}`,
+        {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify(patchBody),
+        }
+      );
+      if (res.ok) {
+        supabaseSynced = true;
+      } else {
+        const errText = await res.text().catch(() => '');
+        supabaseReason = `supabase_patch_${res.status}: ${errText.slice(0, 160)}`;
+      }
+    } catch (err) {
+      supabaseReason = err?.message || String(err);
+    }
+  } else {
+    supabaseReason = 'missing_service_role_key';
+  }
+
+  // 2. Обновляем в Turso (бот)
+  const tx = await db.transaction('write');
+  try {
+    if (isSold && !hasFullFields) {
+      await tx.execute({
+        sql: 'UPDATE products SET is_active = 0 WHERE channel_message_id = ? OR id = ?',
+        args: [msgId, existing.id],
+      });
+    } else if (hasFullFields) {
+      const botDescription = parsed.colorway
+        ? [parsed.description || '', `Цвет: ${parsed.colorway}`].filter(Boolean).join('\n\n')
+        : (parsed.description || '');
+      await tx.execute({
+        sql: `UPDATE products
+              SET name = ?,
+                  brand = ?,
+                  category = ?,
+                  price = ?,
+                  old_price = ?,
+                  description = ?,
+                  is_active = ?
+              WHERE channel_message_id = ? OR id = ?`,
+        args: [
+          parsed.name,
+          parsed.brand || '',
+          parsed.category,
+          Math.round(Number(parsed.price)),
+          parsed.oldPrice ? Math.round(Number(parsed.oldPrice)) : null,
+          botDescription,
+          isSold ? 0 : 1,
+          msgId,
+          existing.id,
+        ],
+      });
+
+      await tx.execute({
+        sql: 'DELETE FROM product_sizes WHERE product_id = ?',
+        args: [existing.id],
+      });
+      for (const s of parsed.sizes) {
+        await tx.execute({
+          sql: `INSERT INTO product_sizes (product_id, size, stock)
+                VALUES (?, ?, ?)
+                ON CONFLICT(product_id, size) DO UPDATE SET stock = excluded.stock`,
+          args: [existing.id, String(s.size).trim(), isSold ? 0 : Math.max(0, Math.round(Number(s.stock) || 5))],
+        });
+      }
+    }
+
+    await tx.commit();
+  } catch (err) {
+    await tx.rollback();
+    throw err;
+  }
+
+  return {
+    ok: true,
+    productId: existing.id,
+    name: hasFullFields ? parsed.name : existing.name,
+    price: hasFullFields ? parsed.price : existing.price,
+    isSold,
+    supabaseSynced,
+    supabaseReason,
   };
 }

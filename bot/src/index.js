@@ -14,6 +14,7 @@ import {
   searchConversation,
   showCategoriesMenu,
 } from './handlers/catalog.js';
+import { registerChannelHandlers } from './handlers/channel.js';
 import { checkoutConversation, registerCheckoutHandlers } from './handlers/checkout.js';
 import { registerOrdersHandlers } from './handlers/orders.js';
 import { registerSupportHandlers, supportConversation } from './handlers/support.js';
@@ -113,6 +114,7 @@ async function bootstrap() {
   });
 
   // Регистрация всех обработчиков
+  registerChannelHandlers(bot);
   registerCatalogHandlers(bot);
   registerCartHandlers(bot);
   registerCheckoutHandlers(bot);
