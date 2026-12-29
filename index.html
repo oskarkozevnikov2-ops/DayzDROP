@@ -264,18 +264,19 @@
   </header>
 
   <main id="top">
-    <!-- Главный баннер (Hero) с анимированным заголовком и кнопкой-капсулой к коллекции -->
-    <section id="hero-section" class="relative overflow-hidden">
+    <!-- Главный баннер (Hero) с фирменным изображением DAYZDROP и слоганом -->
+    <section id="hero-section" class="relative overflow-hidden bg-black">
       <div id="hero-poster" class="hero-poster">
-        <!-- Giant headline with smooth animated color gradient -->
-        <h1 class="hero-poster-title" aria-label="Dayz Drop — магазин оригинальных кроссовок и одежды">DAYZ&nbsp;DRØP</h1>
+        <h1 class="sr-only">Dayz Drop — магазин оригинальных кроссовок и одежды</h1>
+        <img src="assets/hero-banner.jpg" alt="DAYZDROP" fetchpriority="high" decoding="async" class="hero-poster-img" />
+        <div class="hero-poster-fade" aria-hidden="true"></div>
 
         <!-- Фирменный двухстрочный слоган под заголовком (Editorial) -->
         <div class="absolute inset-x-0 bottom-0 z-30 mx-auto flex max-w-7xl flex-col items-center justify-center px-4 pb-7 sm:px-6 sm:pb-11 lg:px-8">
           <a href="#catalog" class="hero-tagline group flex flex-col items-center text-center">
-            <span class="text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-400 transition-colors duration-300 group-hover:text-slate-200 sm:text-xs">Твой стиль начинается с</span>
+            <span class="text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-300 transition-colors duration-300 group-hover:text-white sm:text-xs">Твой стиль начинается с</span>
             <span class="hero-tagline-brand mt-1.5 font-display text-base font-black uppercase tracking-[0.24em] text-white sm:text-lg">DAYZDROP</span>
-            <span class="hero-tagline-line mt-2.5 h-px w-20 bg-gradient-to-r from-transparent via-white/50 to-transparent transition-all duration-500 group-hover:w-28 group-hover:via-white/80" aria-hidden="true"></span>
+            <span class="hero-tagline-line mt-2.5 h-px w-20 bg-gradient-to-r from-transparent via-white/55 to-transparent transition-all duration-500 group-hover:w-28 group-hover:via-white/85" aria-hidden="true"></span>
           </a>
         </div>
       </div>
