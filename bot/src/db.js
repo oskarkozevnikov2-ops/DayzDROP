@@ -603,6 +603,13 @@ function mapOrderRow(row) {
   const rawPayMethod = String(row.payment_method || '');
   const rawPayStatus = String(row.payment_status || 'pending_payment');
   const tgId = row.telegram_id ? Number(row.telegram_id) : (row.telegram_user_id ? Number(row.telegram_user_id) : null);
+  const deliveryMethod = String(row.delivery_method || '');
+  const deliveryType =
+    deliveryMethod === 'express'
+      ? 'Экспресс-доставка'
+      : deliveryMethod === 'standard'
+        ? 'Обычная доставка'
+        : '';
 
   return {
     id: String(row.id),
@@ -611,7 +618,7 @@ function mapOrderRow(row) {
     telegram_username: String(row.telegram_username || ''),
     customer_name: String(row.customer_name || ''),
     phone: String(row.customer_phone || ''),
-    delivery_type: '',
+    delivery_type: deliveryType,
     address: String(row.delivery_address || ''),
     payment_method: PAYMENT_METHOD_LABELS[rawPayMethod] || rawPayMethod,
     payment_method_code: rawPayMethod,
@@ -622,10 +629,13 @@ function mapOrderRow(row) {
     promo_code: String(row.promo_code || ''),
     subtotal: Number(row.subtotal || row.total || 0),
     discount: Number(row.discount || 0),
+    bonus_used: Number(row.bonus_used || 0),
     total_amount: Number(row.total || 0),
     status: DB_STATUS_TO_LABEL[rawStatus] || rawStatus,
     order_status_code: rawStatus,
     stock_restored: Number(row.stock_restored || 0),
+    admin_message_id: row.admin_message_id ? Number(row.admin_message_id) : null,
+    admin_chat_id: String(row.admin_chat_id || ''),
     created_at: String(row.created_at || ''),
     items,
   };
@@ -853,6 +863,18 @@ export async function saveOrderAdminMessage(orderId, chatId, messageId) {
     sql: 'UPDATE orders SET admin_chat_id = ?, admin_message_id = ? WHERE id = ?',
     args: [String(chatId), Number(messageId), String(orderId)],
   });
+}
+
+export async function getUnnotifiedRecentOrders(sinceIso, limit = 15) {
+  const res = await db.execute({
+    sql: `SELECT * FROM orders
+          WHERE (admin_message_id IS NULL OR admin_message_id = 0)
+            AND created_at >= ?
+          ORDER BY created_at ASC
+          LIMIT ?`,
+    args: [String(sinceIso), Number(limit)],
+  });
+  return res.rows.map(mapOrderRow);
 }
 
 export async function updateOrderStatus(orderId, newStatus) {

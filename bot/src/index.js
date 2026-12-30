@@ -7,6 +7,7 @@ import {
   broadcastConversation,
   newProductConversation,
   registerAdminHandlers,
+  startMiniAppOrdersWatcher,
 } from './handlers/admin.js';
 import { registerCartHandlers } from './handlers/cart.js';
 import {
@@ -145,6 +146,9 @@ async function bootstrap() {
   }, 15 * 60 * 1000);
   syncTimer.unref?.();
 
+  // Отслеживание новых заказов из Mini App (резервный поллер, если сервер сайта не отправил уведомление)
+  const ordersWatcherTimer = startMiniAppOrdersWatcher(bot, 12_000);
+
   // Лёгкий HTTP health-check сервер для запуска на Render как бесплатный Web Service
   const port = Number(process.env.PORT || 0);
   let healthServer = null;
@@ -167,6 +171,7 @@ async function bootstrap() {
   const shutdown = (signal) => {
     console.log(`\nПолучен сигнал ${signal}. Останавливаем бота...`);
     clearInterval(syncTimer);
+    clearInterval(ordersWatcherTimer);
     if (healthServer) healthServer.close();
     bot.stop();
   };

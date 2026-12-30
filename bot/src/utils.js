@@ -193,6 +193,9 @@ export function formatOrderSummary(order) {
     order.promo_code
       ? `\n🏷 <b>Промокод:</b> <code>${escapeHtml(order.promo_code)}</code> (−${formatPrice(order.discount)})`
       : '',
+    Number(order.bonus_used) > 0
+      ? `💎 <b>Бонусы CLUB:</b> −${formatPrice(order.bonus_used)}`
+      : '',
     '',
     '━━━━━━━━━━━━━━━━',
     `💰 <b>Итого: ${formatPrice(order.total_amount)}</b>`,

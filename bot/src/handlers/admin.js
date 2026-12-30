@@ -5,6 +5,7 @@ import {
   getActiveSubscriberIds,
   getAdminStats,
   getRecentOrders,
+  getUnnotifiedRecentOrders,
   saveOrderAdminMessage,
   syncProductsFromSupabase,
   updateOrderPaymentStatus,
@@ -39,30 +40,46 @@ function parseSizesInput(raw) {
   return sizes;
 }
 
-export async function notifyAdminAboutOrder(api, order) {
+export async function notifyAdminAboutOrder(api, order, { source = 'bot' } = {}) {
   const adminChatIds = getAdminChatIds();
   if (!adminChatIds.length) {
     console.warn('TELEGRAM_ADMIN_CHAT_ID не задан — уведомление админу пропущено.');
-    return;
+    return false;
   }
 
-  const text = `<b>🆕 Новый заказ через бота!</b>\n\n${formatOrderSummary(order)}`;
+  const header =
+    source === 'miniapp'
+      ? '<b>📱 Новый заказ через Mini App!</b>'
+      : '<b>🆕 Новый заказ через бота!</b>';
+  const text = `${header}\n\n${formatOrderSummary(order)}`;
   const replyMarkup = adminOrderStatusKeyboard(order.id, order.status, order.payment_status);
+  const receiptMedia =
+    order.receipt_file_id || (/^https?:\/\//i.test(String(order.receipt_url || '')) ? String(order.receipt_url) : '');
 
+  let delivered = false;
   for (const chatId of adminChatIds) {
     try {
-      let sent;
-      if (order.receipt_file_id && text.length <= 1024) {
-        sent = await api.sendPhoto(chatId, order.receipt_file_id, {
-          caption: text,
-          parse_mode: 'HTML',
-          reply_markup: replyMarkup,
-        });
-      } else {
-        if (order.receipt_file_id) {
-          await api.sendPhoto(chatId, order.receipt_file_id, {
-            caption: `🧾 Чек к заказу ${order.order_number}`,
+      let sent = null;
+      if (receiptMedia && text.length <= 1024) {
+        try {
+          sent = await api.sendPhoto(chatId, receiptMedia, {
+            caption: text,
+            parse_mode: 'HTML',
+            reply_markup: replyMarkup,
           });
+        } catch {
+          // Если Telegram не смог скачать фото по URL — отправим текстом
+          sent = null;
+        }
+      }
+
+      if (!sent) {
+        if (receiptMedia) {
+          await api
+            .sendPhoto(chatId, receiptMedia, {
+              caption: `🧾 Чек к заказу ${order.order_number}`,
+            })
+            .catch(() => {});
         }
         sent = await api.sendMessage(chatId, text, {
           parse_mode: 'HTML',
@@ -71,12 +88,44 @@ export async function notifyAdminAboutOrder(api, order) {
       }
 
       if (sent?.message_id) {
+        delivered = true;
         await saveOrderAdminMessage(order.id, chatId, sent.message_id);
       }
     } catch (err) {
       console.error(`Ошибка отправки заказа ${order.order_number} админу ${chatId}:`, err?.message || err);
     }
   }
+  return delivered;
+}
+
+const notifyingOrderIds = new Set();
+
+export function startMiniAppOrdersWatcher(bot, intervalMs = 12_000) {
+  // Берём заказы за последние 5 минут до старта, чтобы не пропустить свежий заказ во время рестарта
+  const watchSinceIso = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+
+  const poll = async () => {
+    try {
+      const pending = await getUnnotifiedRecentOrders(watchSinceIso, 15);
+      for (const order of pending) {
+        if (notifyingOrderIds.has(order.id)) continue;
+        notifyingOrderIds.add(order.id);
+        try {
+          await notifyAdminAboutOrder(bot.api, order, { source: 'miniapp' });
+        } finally {
+          notifyingOrderIds.delete(order.id);
+        }
+      }
+    } catch (err) {
+      console.warn('[MiniApp Orders Watcher] Ошибка проверки заказов:', err?.message || err);
+    }
+  };
+
+  const timer = setInterval(poll, intervalMs);
+  timer.unref?.();
+  // Первая проверка через 3 секунды после запуска
+  setTimeout(poll, 3000).unref?.();
+  return timer;
 }
 
 export async function broadcastConversation(conversation, ctx) {
