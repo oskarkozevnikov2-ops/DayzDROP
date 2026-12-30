@@ -2446,7 +2446,11 @@ function initSmartHeader() {
   const isMenuOpen = () => (mobileMenu ? !mobileMenu.classList.contains('hidden') : false);
   const syncHeaderHeight = () => {
     if (isMenuOpen()) return;
-    const h = header.offsetHeight || 72;
+    // Измеряем именно строку шапки (без выпадающего меню настроек), с безопасным лимитом
+    const innerRow = header.firstElementChild;
+    const rawH = innerRow ? innerRow.getBoundingClientRect().height : header.offsetHeight;
+    const headerPadTop = parseFloat(getComputedStyle(header).paddingTop) || 0;
+    const h = Math.min(130, Math.max(56, Math.round((rawH || 68) + headerPadTop)));
     headerH = h;
     document.documentElement.style.setProperty('--header-h', `${h}px`);
   };

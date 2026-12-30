@@ -22,8 +22,9 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%}
 /* Поведение шапки при прокрутке и тёмный фон выпадающих списков */
 .site-header{position:fixed;top:0;left:0;right:0;z-index:40;transform:translate3d(0,0,0);-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .28s cubic-bezier(.22,1,.36,1);will-change:transform}
 .site-header.is-hidden{transform:translate3d(0,-100%,0)}
-#top{padding-top:var(--header-h,69px)}
-@media (min-width:640px){#top{padding-top:var(--header-h,73px)}}
+#top{padding-top:clamp(64px,var(--header-h,69px),120px)}
+@media (min-width:640px){#top{padding-top:clamp(68px,var(--header-h,73px),130px)}}
+#mobile-menu{position:absolute;right:0;top:calc(100% + 10px);width:min(320px,calc(100vw - 24px))}
 select option{background-color:#171411;color:#f1f5f9}
 
 /* Матовая текстура фона (Film Grain) без лишнего освещения */
@@ -150,7 +151,7 @@ html[data-theme="light"] .btn-added-feedback{background:rgba(16,185,129,.15)!imp
 .cart-row-item.cart-row-exit{opacity:0;transform:translateX(22px) scale(.96);max-height:0;margin-top:0!important;padding-top:0!important;padding-bottom:0!important;border-width:0}
 
 /* Главный баннер (Hero): фирменный постер DAYZDROP + мягкое растворение краёв */
-.hero-poster{position:relative;width:100%;min-height:370px;height:58svh;max-height:470px;background:#000;overflow:hidden}
+.hero-poster{position:relative;width:100%;min-height:360px;height:52svh;max-height:460px;background:#000;overflow:hidden}
 @media (min-width:640px){.hero-poster{min-height:540px;height:calc(100svh - 72px);max-height:820px}}
 .hero-poster-img{position:absolute;left:50%;top:0;z-index:1;width:100%;height:100%;max-width:980px;transform:translateX(-50%);object-fit:cover;object-position:center 46%;pointer-events:none;user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 90%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 90%,transparent 100%)}
 @media (max-width:639px){.hero-poster-img{-webkit-mask-image:none;mask-image:none}}
