@@ -120,6 +120,7 @@
         <nav id="admin-tabs-bar" class="hidden mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-[#171411]/85 p-2 backdrop-blur-xl">
           <button type="button" data-admin-tab="products" class="admin-tab-btn rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground transition-colors">Товары</button>
           <button type="button" data-admin-tab="orders" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Заказы <span id="admin-orders-badge" class="ml-1 hidden rounded-full bg-sky-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
+          <button type="button" data-admin-tab="analytics" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Аналитика</button>
           <button type="button" data-admin-tab="reviews" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Отзывы <span id="admin-reviews-count-badge" class="ml-1 hidden rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">0</span></button>
           <button type="button" data-admin-tab="broadcasts" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Рассылки <span id="admin-subs-badge" class="ml-1 hidden rounded-full bg-purple-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
           <button type="button" data-admin-tab="find" class="admin-tab-btn rounded-xl px-4 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white">Поиск по фото <span id="admin-find-badge" class="ml-1 hidden rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">0</span></button>
@@ -673,7 +674,7 @@
                   <div class="grid grid-cols-2 gap-2.5">
                     <div>
                       <label for="club-bonus-amount" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Сумма бонусов</label>
-                      <input id="club-bonus-amount" type="number" min="1" step="1000" required placeholder="50000" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
+                      <input id="club-bonus-amount" type="number" min="1" step="1" required placeholder="50000" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
                     </div>
                     <div>
                       <label for="club-bonus-reason" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Причина</label>
@@ -711,19 +712,13 @@
                       <input id="club-promo-value" type="number" min="1" required placeholder="15 или 50000" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
                     </div>
                     <div>
-                      <label for="club-promo-min" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Мин. заказ (сум)</label>
-                      <input id="club-promo-min" type="number" min="0" step="10000" placeholder="0" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
-                    </div>
-                  </div>
-                  <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label for="club-promo-expires" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Действует до</label>
-                      <input id="club-promo-expires" type="date" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 focus:border-white/30 focus:outline-none" />
-                    </div>
-                    <div>
                       <label for="club-promo-max-uses" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Лимит использований</label>
                       <input id="club-promo-max-uses" type="number" min="0" placeholder="0 = без лимита" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 placeholder:text-slate-600 focus:border-white/30 focus:outline-none" />
                     </div>
+                  </div>
+                  <div>
+                    <label for="club-promo-expires" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Действует до (опционально)</label>
+                    <input id="club-promo-expires" type="date" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 focus:border-white/30 focus:outline-none" />
                   </div>
                   <div>
                     <label for="club-promo-user" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Персонально для клиента (опционально)</label>
@@ -738,9 +733,32 @@
                   <button type="submit" class="btn-dynamic btn-shine h-9 w-full rounded-xl bg-primary text-xs font-extrabold text-primary-foreground hover:bg-primary-hover">Создать промокод</button>
                 </form>
               </div>
+
+              <!-- Реферальная программа -->
+              <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl">
+                <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Реферальная программа</h3>
+                <p class="mt-0.5 text-[11px] text-slate-400">Друг получает бонус сразу по ссылке, а пригласивший — после оплаты или доставки первого заказа друга.</p>
+                <form id="club-referral-form" class="mt-3.5 space-y-3">
+                  <label class="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-[#100e0b] px-3 py-2 text-xs">
+                    <span class="font-bold text-slate-200">Реферальная программа активна</span>
+                    <input id="club-ref-enabled" type="checkbox" checked class="h-4 w-4 accent-white" />
+                  </label>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="club-ref-referrer-bonus" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Бонус пригласившему</label>
+                      <input id="club-ref-referrer-bonus" type="number" min="0" step="1" value="30000" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 focus:border-white/30 focus:outline-none" />
+                    </div>
+                    <div>
+                      <label for="club-ref-friend-bonus" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Бонус другу сразу</label>
+                      <input id="club-ref-friend-bonus" type="number" min="0" step="1" value="20000" class="mt-1 h-9 w-full rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 focus:border-white/30 focus:outline-none" />
+                    </div>
+                  </div>
+                  <button type="submit" class="btn-dynamic h-9 w-full rounded-xl border border-white/15 bg-white/[0.08] text-xs font-extrabold text-white hover:bg-white/[0.15]">Сохранить условия</button>
+                </form>
+              </div>
             </div>
 
-            <!-- Правая колонка: промокоды, участники клуба и история операций -->
+            <!-- Правая колонка: промокоды, участники клуба, рефералы и история операций -->
             <div class="space-y-5 lg:col-span-7">
               <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl">
                 <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Промокоды</h3>
@@ -753,10 +771,84 @@
               </div>
 
               <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl">
+                <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Приглашённые друзья (Рефералы)</h3>
+                <div id="club-referrals-list" class="mt-3 space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+              </div>
+
+              <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl">
                 <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Последние бонусные операции</h3>
                 <div id="club-tx-list" class="mt-3 space-y-2 max-h-56 overflow-y-auto pr-1"></div>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- Раздел: Аналитика продаж и брошенные корзины -->
+        <section id="admin-analytics-section" class="hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#171411]/85 p-5 backdrop-blur-xl">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Статистика магазина</span>
+                <span id="analytics-demo-badge" class="hidden rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[9px] font-extrabold uppercase text-amber-200">Демо-пример</span>
+              </div>
+              <h2 class="mt-0.5 font-display text-lg font-black uppercase tracking-tight text-white">Анализ продаж и корзины</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-xl border border-white/10 bg-[#100e0b] p-1">
+                <button type="button" data-analytics-days="7" class="analytics-period-btn rounded-lg px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-white">7 дней</button>
+                <button type="button" data-analytics-days="30" class="analytics-period-btn rounded-lg bg-white text-black px-3 py-1.5 text-xs font-extrabold">30 дней</button>
+                <button type="button" data-analytics-days="all" class="analytics-period-btn rounded-lg px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-white">Всё время</button>
+              </div>
+              <button id="refresh-analytics-btn" type="button" class="btn-dynamic rounded-xl border border-slate-400/25 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-white/[0.1]">Обновить</button>
+            </div>
+          </div>
+
+          <!-- 4 KPI карточки -->
+          <div id="analytics-kpi-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+
+          <!-- График динамики и топ товаров -->
+          <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl lg:col-span-7">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Динамика выручки по дням</h3>
+                <span id="analytics-chart-caption" class="text-[11px] text-slate-400"></span>
+              </div>
+              <div id="analytics-daily-chart" class="mt-4 flex h-44 items-end gap-1.5 rounded-xl border border-white/[0.06] bg-[#100e0b]/70 p-3"></div>
+              <div id="analytics-pay-breakdown" class="mt-3 grid grid-cols-3 gap-2 text-xs"></div>
+            </div>
+
+            <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl lg:col-span-5">
+              <h3 class="font-display text-sm font-black uppercase tracking-tight text-white">Топ продаваемых позиций</h3>
+              <div id="analytics-top-products" class="mt-3 space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <!-- Брошенные корзины и авто-напоминания в Telegram -->
+          <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-5 backdrop-blur-xl space-y-4">
+            <div class="flex flex-col gap-3 border-b border-white/[0.07] pb-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <span class="text-[10px] font-black uppercase tracking-[0.2em] text-amber-200">Удержание клиентов</span>
+                <h3 class="mt-0.5 font-display text-base font-black uppercase tracking-tight text-white">Напоминания о брошенной корзине</h3>
+                <p class="text-xs text-slate-400">Если покупатель оставил товары в корзине и не оформил заказ, бот автоматически напомнит в Telegram.</p>
+              </div>
+              <form id="cart-reminder-settings-form" class="flex flex-wrap items-center gap-2.5">
+                <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-[#100e0b] px-3 py-2 text-xs font-bold text-slate-200">
+                  <input id="cart-rem-enabled" type="checkbox" checked class="h-4 w-4 accent-white" />
+                  <span>Авто-напоминания</span>
+                </label>
+                <select id="cart-rem-delay" class="h-9 rounded-xl border border-white/10 bg-[#100e0b] px-3 text-xs text-slate-100 focus:border-white/30 focus:outline-none">
+                  <option value="2">Через 2 часа</option>
+                  <option value="6">Через 6 часов</option>
+                  <option value="12">Через 12 часов</option>
+                  <option value="24" selected>Через 24 часа</option>
+                  <option value="48">Через 48 часов</option>
+                </select>
+                <button type="submit" class="btn-dynamic h-9 rounded-xl bg-primary px-4 text-xs font-extrabold text-primary-foreground hover:bg-primary-hover">Сохранить</button>
+              </form>
+            </div>
+
+            <div id="abandoned-carts-stats" class="grid grid-cols-2 gap-2.5 sm:grid-cols-4"></div>
+            <div id="abandoned-carts-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
           </div>
         </section>
       </main>
@@ -1396,6 +1488,7 @@
       activeAdminTab = tab;
       $('admin-workspace').classList.toggle('hidden', tab !== 'products');
       $('admin-orders-section')?.classList.toggle('hidden', tab !== 'orders');
+      $('admin-analytics-section')?.classList.toggle('hidden', tab !== 'analytics');
       $('admin-reviews-section').classList.toggle('hidden', tab !== 'reviews');
       $('admin-broadcasts-section')?.classList.toggle('hidden', tab !== 'broadcasts');
       $('admin-find-section').classList.toggle('hidden', tab !== 'find');
@@ -1411,6 +1504,10 @@
         if (adminOrders.length) renderAdminOrders();
         fetchAdminOrders(false);
         fetchAdminPaymentSettings();
+      }
+      if (tab === 'analytics') {
+        fetchAdminAnalytics();
+        fetchAdminAbandonedCarts();
       }
       if (tab === 'reviews') fetchAdminReviews();
       if (tab === 'broadcasts') {
@@ -1432,6 +1529,7 @@
         $('admin-tabs-bar').classList.add('hidden');
         $('admin-workspace').classList.add('hidden');
         $('admin-orders-section')?.classList.add('hidden');
+        $('admin-analytics-section')?.classList.add('hidden');
         $('admin-reviews-section').classList.add('hidden');
         $('admin-broadcasts-section')?.classList.add('hidden');
         $('admin-find-section').classList.add('hidden');
@@ -1467,6 +1565,7 @@
       } else {
         $('admin-workspace').classList.add('hidden');
         $('admin-orders-section')?.classList.add('hidden');
+        $('admin-analytics-section')?.classList.add('hidden');
         $('admin-reviews-section').classList.add('hidden');
         $('admin-broadcasts-section')?.classList.add('hidden');
         $('admin-find-section').classList.add('hidden');
@@ -3188,7 +3287,10 @@
         }
 
         sel.addEventListener('change', sync);
+        sel.addEventListener('dd-sync', sync);
         sel.form?.addEventListener('reset', () => requestAnimationFrame(sync));
+        const optObs = new MutationObserver(() => sync());
+        optObs.observe(sel, { childList: true });
         sync();
 
         btn.addEventListener('click', (e) => {
@@ -3245,7 +3347,7 @@
     }
 
     // ================= DAYZDROP CLUB (Админ-управление бонусами и промокодами) =================
-    let adminClubData = { members: [], promos: [], recentTransactions: [] };
+    let adminClubData = { members: [], promos: [], transactions: [] };
 
     async function fetchAdminClub() {
       const token = await getAdminAccessToken();
@@ -3264,11 +3366,13 @@
     function renderAdminClub() {
       const members = Array.isArray(adminClubData.members) ? adminClubData.members : [];
       const promos = Array.isArray(adminClubData.promos) ? adminClubData.promos : [];
-      const txs = Array.isArray(adminClubData.recentTransactions) ? adminClubData.recentTransactions : [];
+      const txs = Array.isArray(adminClubData.transactions) ? adminClubData.transactions : [];
 
       const memberOpts = members.map((m) => {
-        const val = JSON.stringify({ clientId: m.clientId || '', telegramId: m.telegramId || '', telegramUsername: m.telegramUsername || '', customerName: m.customerName || '' });
-        const label = [m.customerName || 'Покупатель', m.telegramUsername ? `@${m.telegramUsername}` : '', m.telegramId ? `TG:${m.telegramId}` : m.clientId, `(${PRICE_FMT.format(Math.floor(m.balance || 0))} бон.)`].filter(Boolean).join(' • ');
+        const mName = m.name || m.customerName || '';
+        const mUser = m.username || m.telegramUsername || '';
+        const val = JSON.stringify({ clientId: m.clientId || '', telegramId: m.telegramId || '', username: mUser, customerName: mName });
+        const label = [mName || 'Покупатель', mUser ? `@${mUser}` : '', m.telegramId ? `TG:${m.telegramId}` : m.clientId, `(${PRICE_FMT.format(Math.floor(m.balance || 0))} бон.)`].filter(Boolean).join(' • ');
         return `<option value="${esc(val)}">${esc(label)}</option>`;
       }).join('');
 
@@ -3311,7 +3415,9 @@
       if (membersList) {
         membersList.innerHTML = members.length
           ? members.map((m) => {
-              const title = [m.customerName || 'Покупатель', m.telegramUsername ? `@${m.telegramUsername}` : ''].filter(Boolean).join(' • ');
+              const mName = m.name || m.customerName || 'Покупатель';
+              const mUser = m.username || m.telegramUsername || '';
+              const title = [mName, mUser ? `@${mUser}` : ''].filter(Boolean).join(' • ');
               const sub = [m.telegramId ? `TG: ${m.telegramId}` : '', m.clientId ? `ID: ${m.clientId.slice(0, 12)}` : '', `Заказов: ${m.ordersCount || 0}`].filter(Boolean).join(' • ');
               return `<div class="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#100e0b]/80 px-3.5 py-2.5 text-xs">
                 <div class="min-w-0">
@@ -3333,15 +3439,43 @@
           ? txs.map((tx) => {
               const isPos = Number(tx.amount) >= 0;
               const dateStr = tx.createdAt ? new Date(tx.createdAt).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+              const who = tx.telegramId ? `TG:${tx.telegramId}` : (tx.clientId || 'Клиент');
               return `<div class="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-[#100e0b]/70 px-3 py-2 text-xs">
                 <div class="min-w-0">
                   <p class="truncate font-semibold text-slate-200">${esc(tx.reason || 'Операция')}</p>
-                  <p class="truncate text-[10px] text-slate-400">${esc(tx.ownerKey)} • ${esc(dateStr)}${tx.orderId ? ` • ${esc(tx.orderId)}` : ''}</p>
+                  <p class="truncate text-[10px] text-slate-400">${esc(who)} • ${esc(dateStr)}${tx.orderId ? ` • ${esc(tx.orderId)}` : ''}</p>
                 </div>
                 <span class="shrink-0 font-display font-black ${isPos ? 'text-emerald-300' : 'text-rose-300'}">${isPos ? '+' : ''}${PRICE_FMT.format(Math.round(tx.amount))}</span>
               </div>`;
             }).join('')
           : '<p class="py-4 text-center text-xs text-slate-500">Операций пока нет.</p>';
+      }
+
+      const refSet = adminClubData.referralSettings || { enabled: true, referrerBonus: 30000, friendBonus: 20000 };
+      if ($('club-ref-enabled')) $('club-ref-enabled').checked = refSet.enabled !== false;
+      if ($('club-ref-referrer-bonus')) $('club-ref-referrer-bonus').value = refSet.referrerBonus ?? 30000;
+      if ($('club-ref-friend-bonus')) $('club-ref-friend-bonus').value = refSet.friendBonus ?? 20000;
+
+      const refs = Array.isArray(adminClubData.referrals) ? adminClubData.referrals : [];
+      const refsList = $('club-referrals-list');
+      if (refsList) {
+        refsList.innerHTML = refs.length
+          ? refs.map((r) => {
+              const isRewarded = r.status === 'rewarded';
+              const dateStr = r.createdAt ? new Date(r.createdAt).toLocaleDateString('ru-RU') : '';
+              return `<div class="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#100e0b]/80 px-3.5 py-2.5 text-xs">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-white">${esc(r.friendName || 'Друг')}</span>
+                    <span class="rounded bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-slate-300">${esc(r.refCode)}</span>
+                    <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${isRewarded ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-200'}">${isRewarded ? 'Бонус начислен' : 'Ждёт 1-го заказа'}</span>
+                  </div>
+                  <p class="mt-0.5 text-[10px] text-slate-400">${esc(dateStr)}${r.friendBonus ? ` • другу +${PRICE_FMT.format(r.friendBonus)}` : ''}${r.orderId ? ` • заказ ${esc(r.orderId)}` : ''}</p>
+                </div>
+                ${isRewarded ? `<span class="shrink-0 font-display text-xs font-black text-emerald-300">+${PRICE_FMT.format(r.referrerBonus)}</span>` : ''}
+              </div>`;
+            }).join('')
+          : '<p class="py-4 text-center text-xs text-slate-500">Пока нет приглашённых друзей.</p>';
       }
     }
 
@@ -3407,7 +3541,6 @@
             code,
             discountType,
             discountValue,
-            minOrder: Number($('club-promo-min').value) || 0,
             expiresAt: $('club-promo-expires').value || '',
             maxUses: Number($('club-promo-max-uses').value) || 0,
             targetClientId: target.clientId || '',
@@ -3442,6 +3575,320 @@
         fetchAdminClub();
       } catch (err) {
         showToast(err.message || 'Ошибка удаления');
+      }
+    });
+
+    $('club-referral-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      try {
+        const res = await fetch('/api/admin/club/referral-settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            enabled: Boolean($('club-ref-enabled')?.checked),
+            referrerBonus: Number($('club-ref-referrer-bonus')?.value) || 0,
+            friendBonus: Number($('club-ref-friend-bonus')?.value) || 0,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Не удалось сохранить настройки');
+        showToast('Условия реферальной программы сохранены');
+        fetchAdminClub();
+      } catch (err) {
+        showToast(err.message || 'Ошибка сохранения');
+      }
+    });
+
+    // ================= АНАЛИТИКА ПРОДАЖ И БРОШЕННЫЕ КОРЗИНЫ =================
+    let activeAnalyticsDays = 30;
+
+    function buildMockAnalytics() {
+      const series = [];
+      const sampleVals = [0, 620000, 1290000, 0, 890000, 1840000, 740000, 2150000, 620000, 1480000, 950000, 2410000, 1120000, 1690000];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400 * 1000).toISOString().slice(0, 10);
+        const rev = sampleVals[13 - i] || 0;
+        series.push({ date: d, revenue: rev, orders: rev > 0 ? Math.max(1, Math.round(rev / 780000)) : 0 });
+      }
+      return {
+        isDemo: true,
+        summary: {
+          totalOrders: 19,
+          activeOrders: 18,
+          deliveredOrders: 14,
+          cancelledOrders: 1,
+          revenue: 15800000,
+          confirmedRevenue: 13450000,
+          avgOrderValue: 877778,
+          totalDiscount: 640000,
+          totalBonusUsed: 250000,
+          totalItemsSold: 24,
+          totalWeightGrams: 19450,
+          uniqueCustomers: 15,
+          repeatCustomers: 4,
+          expressOrders: 5,
+          standardOrders: 13,
+        },
+        paymentCounts: { uzcard_humo: 12, visa: 3, cash: 3, other: 0 },
+        dailySeries: series,
+        topProducts: [
+          { title: 'UGG • Lowmel', qty: 6, revenue: 3720000, weightGrams: 1050 },
+          { title: 'Nike • Air Jordan 1', qty: 5, revenue: 4450000, weightGrams: 1150 },
+          { title: 'Essentials • Худи', qty: 4, revenue: 2760000, weightGrams: 850 },
+          { title: 'Stone Island • Куртки', qty: 3, revenue: 2670000, weightGrams: 850 },
+          { title: 'Corteiz • Штаны', qty: 3, revenue: 1560000, weightGrams: 720 },
+        ],
+      };
+    }
+
+    function fmtWeight(grams) {
+      const g = Math.max(0, Math.round(Number(grams) || 0));
+      if (!g) return '0 г';
+      if (g >= 1000) return `${(g / 1000).toFixed(2).replace(/\.?0+$/, '')} кг (${PRICE_FMT.format(g)} г)`;
+      return `${PRICE_FMT.format(g)} г`;
+    }
+
+    async function fetchAdminAnalytics() {
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      try {
+        const res = await fetch(`/api/admin/analytics?days=${encodeURIComponent(activeAnalyticsDays)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Не удалось загрузить аналитику');
+        renderAdminAnalytics(data.hasRealOrders ? data : buildMockAnalytics());
+      } catch (err) {
+        showToast(err.message || 'Ошибка загрузки аналитики');
+      }
+    }
+
+    function renderAdminAnalytics(data) {
+      const s = data.summary || {};
+      $('analytics-demo-badge')?.classList.toggle('hidden', !data.isDemo);
+
+      const kpiEl = $('analytics-kpi-grid');
+      if (kpiEl) {
+        kpiEl.innerHTML = `
+          <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-4 backdrop-blur-xl">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Общая выручка</span>
+            <p class="mt-1 font-display text-xl font-black text-white">${fmtPrice(s.revenue || 0)}</p>
+            <p class="mt-1 text-[11px] text-emerald-300">Подтверждено: ${fmtPrice(s.confirmedRevenue || 0)}</p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-4 backdrop-blur-xl">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Заказы и средний чек</span>
+            <p class="mt-1 font-display text-xl font-black text-white">${s.activeOrders || 0} <span class="text-xs font-semibold text-slate-400">заказов (${s.totalItemsSold || 0} шт.)</span></p>
+            <p class="mt-1 text-[11px] text-slate-300">Средний чек: <strong class="text-white">${fmtPrice(s.avgOrderValue || 0)}</strong></p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-4 backdrop-blur-xl">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Клиенты и доставка</span>
+            <p class="mt-1 font-display text-xl font-black text-white">${s.uniqueCustomers || 0} <span class="text-xs font-semibold text-slate-400">(повторных: ${s.repeatCustomers || 0})</span></p>
+            <p class="mt-1 text-[11px] text-slate-300">Обычная: ${s.standardOrders || 0} • <span class="text-amber-200">Экспресс: ${s.expressOrders || 0}</span></p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-[#171411]/90 p-4 backdrop-blur-xl">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Логистика (общий вес)</span>
+            <p class="mt-1 font-display text-xl font-black text-amber-200">${fmtWeight(s.totalWeightGrams || 0)}</p>
+            <p class="mt-1 text-[11px] text-slate-400">Скидки и бонусы: −${fmtPrice((s.totalDiscount || 0) + (s.totalBonusUsed || 0))}</p>
+          </div>`;
+      }
+
+      const series = Array.isArray(data.dailySeries) ? data.dailySeries : [];
+      const maxRev = Math.max(1, ...series.map((d) => Number(d.revenue) || 0));
+      const chartEl = $('analytics-daily-chart');
+      if ($('analytics-chart-caption')) {
+        $('analytics-chart-caption').textContent = data.isDemo ? 'Демо-данные (скроются после 1-го заказа)' : `Дней на графике: ${series.length}`;
+      }
+      if (chartEl) {
+        chartEl.innerHTML = series.length
+          ? series.map((d) => {
+              const pct = d.revenue > 0 ? Math.max(8, Math.round((d.revenue / maxRev) * 100)) : 3;
+              const shortDay = d.date ? d.date.slice(8, 10) + '.' + d.date.slice(5, 7) : '';
+              return `<div title="${esc(shortDay)}: ${fmtPrice(d.revenue)} (${d.orders} зак.)" class="group flex flex-1 flex-col items-center justify-end gap-1 h-full min-w-0">
+                <div class="w-full rounded-t-md transition-all ${d.revenue > 0 ? 'bg-white/85 group-hover:bg-emerald-300' : 'bg-white/10'}" style="height:${pct}%"></div>
+                <span class="truncate text-[9px] text-slate-500">${esc(shortDay)}</span>
+              </div>`;
+            }).join('')
+          : '<p class="m-auto text-xs text-slate-500">Нет данных за период</p>';
+      }
+
+      const pc = data.paymentCounts || {};
+      const payEl = $('analytics-pay-breakdown');
+      if (payEl) {
+        payEl.innerHTML = `
+          <div class="rounded-xl border border-white/[0.06] bg-[#100e0b]/70 px-3 py-2">
+            <span class="text-[10px] text-slate-400">Uzcard / Humo</span>
+            <p class="font-display text-sm font-black text-white">${pc.uzcard_humo || 0}</p>
+          </div>
+          <div class="rounded-xl border border-white/[0.06] bg-[#100e0b]/70 px-3 py-2">
+            <span class="text-[10px] text-slate-400">Visa</span>
+            <p class="font-display text-sm font-black text-white">${pc.visa || 0}</p>
+          </div>
+          <div class="rounded-xl border border-white/[0.06] bg-[#100e0b]/70 px-3 py-2">
+            <span class="text-[10px] text-slate-400">При получении</span>
+            <p class="font-display text-sm font-black text-white">${pc.cash || 0}</p>
+          </div>`;
+      }
+
+      const topList = Array.isArray(data.topProducts) ? data.topProducts : [];
+      const topEl = $('analytics-top-products');
+      if (topEl) {
+        topEl.innerHTML = topList.length
+          ? topList.map((p, idx) => `
+              <div class="flex items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#100e0b]/80 px-3 py-2.5 text-xs">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/[0.08] font-display text-[11px] font-black text-slate-200">${idx + 1}</span>
+                  <div class="min-w-0">
+                    <p class="truncate font-bold text-white">${esc(p.title)}</p>
+                    <p class="text-[10px] text-slate-400">Продано: ${p.qty} шт.${p.weightGrams ? ` • вес: ${p.weightGrams * p.qty} г` : ''}</p>
+                  </div>
+                </div>
+                <span class="shrink-0 font-display font-black text-slate-100">${fmtPrice(p.revenue)}</span>
+              </div>`).join('')
+          : '<p class="py-6 text-center text-xs text-slate-500">За выбранный период продаж пока нет.</p>';
+      }
+    }
+
+    document.querySelectorAll('[data-analytics-days]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.analyticsDays;
+        activeAnalyticsDays = val === 'all' ? 'all' : Number(val) || 30;
+        document.querySelectorAll('[data-analytics-days]').forEach((b) => {
+          const act = b === btn;
+          b.className = act
+            ? 'analytics-period-btn rounded-lg bg-white text-black px-3 py-1.5 text-xs font-extrabold'
+            : 'analytics-period-btn rounded-lg px-3 py-1.5 text-xs font-bold text-slate-400 hover:text-white';
+        });
+        fetchAdminAnalytics();
+      });
+    });
+
+    $('refresh-analytics-btn')?.addEventListener('click', () => {
+      fetchAdminAnalytics();
+      fetchAdminAbandonedCarts();
+    });
+
+    async function fetchAdminAbandonedCarts() {
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      try {
+        const res = await fetch('/api/admin/abandoned-carts', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Не удалось загрузить брошенные корзины');
+        renderAdminAbandonedCarts(data);
+      } catch (err) {
+        showToast(err.message || 'Ошибка загрузки корзин');
+      }
+    }
+
+    function renderAdminAbandonedCarts(data) {
+      const set = data.settings || { enabled: true, delayHours: 24 };
+      if ($('cart-rem-enabled')) $('cart-rem-enabled').checked = set.enabled !== false;
+      if ($('cart-rem-delay')) {
+        $('cart-rem-delay').value = String(set.delayHours || 24);
+      }
+
+      const st = data.stats || { activeCount: 0, withTelegramCount: 0, remindedCount: 0, potentialRevenue: 0 };
+      const statsEl = $('abandoned-carts-stats');
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <div class="rounded-xl border border-white/10 bg-[#100e0b]/75 p-3">
+            <span class="text-[10px] font-semibold uppercase text-slate-400">Активных корзин</span>
+            <p class="mt-0.5 font-display text-lg font-black text-white">${st.activeCount || 0}</p>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-[#100e0b]/75 p-3">
+            <span class="text-[10px] font-semibold uppercase text-slate-400">Доступны в Telegram</span>
+            <p class="mt-0.5 font-display text-lg font-black text-sky-300">${st.withTelegramCount || 0}</p>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-[#100e0b]/75 p-3">
+            <span class="text-[10px] font-semibold uppercase text-slate-400">Потенциальная сумма</span>
+            <p class="mt-0.5 font-display text-lg font-black text-amber-200">${fmtPrice(st.potentialRevenue || 0)}</p>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-[#100e0b]/75 p-3">
+            <span class="text-[10px] font-semibold uppercase text-slate-400">Уже напомнили</span>
+            <p class="mt-0.5 font-display text-lg font-black text-emerald-300">${st.remindedCount || 0}</p>
+          </div>`;
+      }
+
+      const carts = Array.isArray(data.carts) ? data.carts : [];
+      const listEl = $('abandoned-carts-list');
+      if (!listEl) return;
+      if (!carts.length) {
+        listEl.innerHTML = '<div class="rounded-xl border border-white/10 bg-[#100e0b]/60 p-6 text-center text-xs text-slate-400">Сейчас нет брошенных корзин. Как только покупатель положит товары в корзину и отложит покупку, она отобразится здесь.</div>';
+        return;
+      }
+
+      listEl.innerHTML = carts.map((c) => {
+        const who = [c.customerName || 'Покупатель', c.username ? `@${c.username}` : '', c.telegramId ? `TG:${c.telegramId}` : ''].filter(Boolean).join(' • ');
+        const updatedStr = c.updatedAt ? new Date(c.updatedAt).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+        const itemsText = (c.items || []).map((it) => `${it.title}${it.size ? ` (${it.size})` : ''} × ${it.qty}`).join(', ');
+        return `<div class="flex flex-col gap-2.5 rounded-xl border border-white/10 bg-[#100e0b]/85 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold text-white">${esc(who)}</span>
+              <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${c.reminded ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-200'}">${c.reminded ? 'Напоминание отправлено' : 'Ждёт оформления'}</span>
+              <span class="text-[10px] text-slate-500">${esc(updatedStr)}</span>
+            </div>
+            <p class="truncate text-slate-300">${esc(itemsText)}</p>
+            <p class="font-display font-black text-white">${fmtPrice(c.subtotal)} <span class="font-sans text-[11px] font-normal text-slate-400">(${c.itemCount} шт.)</span></p>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            ${c.telegramId
+              ? `<button type="button" data-remind-cart="${esc(c.clientId)}" class="btn-dynamic rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2 text-[11px] font-extrabold text-white hover:bg-white/[0.16]">${c.reminded ? 'Напомнить повторно' : 'Напомнить в TG'}</button>`
+              : `<span class="rounded-xl border border-white/10 px-3 py-1.5 text-[10px] text-slate-500">Нет Telegram</span>`}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    $('cart-reminder-settings-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      try {
+        const res = await fetch('/api/admin/abandoned-carts/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            enabled: Boolean($('cart-rem-enabled')?.checked),
+            delayHours: Number($('cart-rem-delay')?.value) || 24,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Не удалось сохранить настройки');
+        showToast('Настройки напоминаний о корзине сохранены');
+        fetchAdminAbandonedCarts();
+      } catch (err) {
+        showToast(err.message || 'Ошибка сохранения');
+      }
+    });
+
+    $('abandoned-carts-list')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-remind-cart]');
+      if (!btn) return;
+      const clientId = btn.dataset.remindCart;
+      const token = await getAdminAccessToken();
+      if (!token) return;
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Отправка...';
+      try {
+        const res = await fetch('/api/admin/abandoned-carts/remind', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ clientId }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Не удалось отправить напоминание');
+        showToast('Напоминание отправлено покупателю в Telegram!');
+        fetchAdminAbandonedCarts();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = prev;
+        showToast(err.message || 'Ошибка отправки');
       }
     });
 

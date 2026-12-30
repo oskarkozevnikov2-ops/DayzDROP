@@ -566,6 +566,7 @@ function addToCart(productId, size, color = '', sourceBtn = null) {
   existing ? (existing.qty += 1) : state.cart.push({ productId, size: normSize, color: normColor, qty: 1 });
   saveStored(STORAGE_KEYS.cart, state.cart);
   renderCartBadge();
+  scheduleAbandonedCartSync();
   const cartBtn = $('open-cart-btn');
   if (cartBtn) {
     cartBtn.classList.remove('cart-pop');
@@ -2654,6 +2655,40 @@ function renderClubBonusesHtml(profile) {
     </div>
   </div>`;
 
+  const ref = profile?.referral || { enabled: true, refCode: '', referredBy: '', referrerBonus: 30000, friendBonus: 20000, invitedCount: 0, rewardedCount: 0, earnedTotal: 0 };
+  const refUrl = ref.refCode && typeof tgMiniApp?.buildReferralUrl === 'function'
+    ? tgMiniApp.buildReferralUrl(ref.refCode)
+    : (ref.refCode ? `${window.location.origin}/?ref=${encodeURIComponent(ref.refCode)}` : '');
+
+  const referralHtml = ref.enabled !== false && ref.refCode
+    ? `<div class="rounded-2xl border border-white/10 bg-black/30 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">Пригласи друга</p>
+            <p class="mt-0.5 text-[11px] leading-snug text-slate-400">
+              ${ref.friendBonus > 0 ? `Другу <span class="font-bold text-slate-200">+${PRICE_FMT.format(ref.friendBonus)}</span> сразу • ` : ''}Вам <span class="font-bold text-amber-200">+${PRICE_FMT.format(ref.referrerBonus || 0)}</span> после его заказа
+            </p>
+          </div>
+          <span class="rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-1 font-mono text-xs font-black tracking-wider text-white">${escapeHtml(ref.refCode)}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-share-ref="${escapeHtml(ref.refCode)}" data-friend-bonus="${Number(ref.friendBonus) || 0}" class="btn-dynamic btn-shine rounded-xl bg-primary py-2 text-[11px] font-extrabold text-primary-foreground hover:bg-primary-hover">Поделиться</button>
+          <button type="button" data-copy-ref="${escapeHtml(refUrl)}" class="btn-dynamic rounded-xl border border-white/12 bg-white/[0.05] py-2 text-[11px] font-bold text-slate-200 hover:bg-white/[0.12] hover:text-white">Копировать ссылку</button>
+        </div>
+        <div class="flex items-center justify-between border-t border-white/[0.06] pt-2 text-[11px] text-slate-400">
+          <span>Приглашено друзей: <strong class="text-white">${Number(ref.invitedCount) || 0}</strong></span>
+          <span>Заработано: <strong class="text-emerald-300">+${PRICE_FMT.format(Math.floor(ref.earnedTotal || 0))}</strong></span>
+        </div>
+        ${!ref.referredBy && !(Number(profile?.ordersCount) > 0) ? `<details class="border-t border-white/[0.06] pt-2">
+          <summary class="cursor-pointer select-none text-[11px] font-medium text-slate-400 hover:text-slate-200">Есть код приглашения от друга?</summary>
+          <div class="mt-2 flex gap-1.5">
+            <input id="manual-ref-input" type="text" maxlength="20" placeholder="Код друга (например DD1A2B3C)" class="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#1e1e22] px-3 py-1.5 font-mono text-xs uppercase text-white placeholder:text-slate-500 focus:border-white/30 focus:outline-none" />
+            <button id="apply-manual-ref-btn" type="button" class="btn-dynamic shrink-0 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-1.5 text-xs font-bold text-white hover:bg-white/[0.15]">ОК</button>
+          </div>
+        </details>` : ''}
+      </div>`
+    : '';
+
   const historyHtml = txs.length
     ? `<div class="space-y-2">
         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">История операций</p>
@@ -2674,7 +2709,7 @@ function renderClubBonusesHtml(profile) {
         <p class="mt-1 text-[11px] text-slate-400">Начисленные и списанные бонусы DAYZDROP CLUB появятся здесь.</p>
       </div>`;
 
-  return headerHtml + historyHtml;
+  return headerHtml + referralHtml + historyHtml;
 }
 
 function renderClubPromosHtml(profile) {
@@ -2687,7 +2722,7 @@ function renderClubPromosHtml(profile) {
         ${avail.map((p) => {
           const discLabel = p.discountType === 'percent' ? `−${p.discountValue}%` : `−${formatPrice(p.discountValue)}`;
           const expStr = p.expiresAt ? `До ${new Date(p.expiresAt).toLocaleDateString('ru-RU')}` : 'Бессрочный';
-          const isPersonal = Boolean(p.targetClientId || p.targetTelegramId);
+          const isPersonal = Boolean(p.isPersonal || p.targetClientId || p.targetTelegramId);
           return `<div class="rounded-2xl border border-white/10 bg-black/30 p-3.5 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
@@ -2698,7 +2733,7 @@ function renderClubPromosHtml(profile) {
             </div>
             ${p.note ? `<p class="text-[11px] text-slate-300">${escapeHtml(p.note)}</p>` : ''}
             <div class="flex items-center justify-between gap-2 pt-1">
-              <span class="text-[10px] text-slate-400">${escapeHtml(expStr)}${p.minOrder > 0 ? ` • от ${formatPrice(p.minOrder)}` : ''}</span>
+              <span class="text-[10px] text-slate-400">${escapeHtml(expStr)}</span>
               <button type="button" data-apply-club-promo="${escapeHtml(p.code)}" class="btn-dynamic rounded-xl bg-primary px-3 py-1.5 text-[11px] font-extrabold text-primary-foreground hover:bg-primary-hover">Применить</button>
             </div>
           </div>`;
@@ -2852,6 +2887,39 @@ function initAuthModal() {
   closeBtn?.addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   Object.entries(tabEls).forEach(([key, el]) => el?.addEventListener('click', () => setAccountTab(key)));
+
+  bonusesContentEl?.addEventListener('click', async (e) => {
+    const shareBtn = e.target.closest('[data-share-ref]');
+    if (shareBtn) {
+      tgMiniApp.shareReferral(shareBtn.dataset.shareRef, Number(shareBtn.dataset.friendBonus) || 0);
+      return;
+    }
+    const copyBtn = e.target.closest('[data-copy-ref]');
+    if (copyBtn) {
+      const url = copyBtn.dataset.copyRef || '';
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Реферальная ссылка скопирована');
+      } catch {
+        showToast(url);
+      }
+      return;
+    }
+    if (e.target.closest('#apply-manual-ref-btn')) {
+      const inp = $('manual-ref-input');
+      const code = inp?.value.trim().toUpperCase();
+      if (!code) return showToast('Введите код приглашения');
+      await submitReferralClaim(code, false);
+      const fresh = await fetchClubProfile();
+      renderClubTabs(fresh || state.clubProfile);
+    }
+  });
+  bonusesContentEl?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'manual-ref-input') {
+      e.preventDefault();
+      $('apply-manual-ref-btn')?.click();
+    }
+  });
 
   promosContentEl?.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-apply-club-promo]');
@@ -3067,7 +3135,88 @@ function applyProductsCatalog(nextProducts) {
   if (deepLinkProdId && PRODUCT_MAP.has(deepLinkProdId)) {
     setTimeout(() => openProductModal(deepLinkProdId), 120);
   }
+  if (state.cart.length) scheduleAbandonedCartSync();
 }
+
+// Синхронизация корзины с сервером для напоминаний о брошенной корзине в Telegram
+let cartSyncTimer = null;
+function scheduleAbandonedCartSync() {
+  clearTimeout(cartSyncTimer);
+  cartSyncTimer = setTimeout(() => {
+    try {
+      const clientId = typeof getClientId === 'function' ? getClientId() : '';
+      const tgUid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || state.user?.telegramId || '';
+      if (!clientId && !tgUid) return;
+      const items = state.cart
+        .map((c) => {
+          const p = findProduct(c.productId) || c.customProduct;
+          if (!p) return null;
+          return {
+            productId: c.productId,
+            title: formatProductDisplayName(p),
+            size: c.size || '',
+            color: c.color || '',
+            qty: Number(c.qty) || 1,
+            price: Number(p.price) || 0,
+            image: p.image || '',
+          };
+        })
+        .filter(Boolean);
+      fetch('/api/cart/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientId,
+          telegramId: tgUid ? String(tgUid) : '',
+          username: window.Telegram?.WebApp?.initDataUnsafe?.user?.username || state.user?.telegramUsername || '',
+          customerName: state.user?.name || '',
+          items,
+        }),
+      }).catch(() => {});
+    } catch { /* ignore */ }
+  }, 1200);
+}
+
+async function submitReferralClaim(refCode, silentIfDuplicate = true) {
+  const clean = String(refCode || '').trim().toUpperCase();
+  if (!clean) return;
+  const clientId = typeof getClientId === 'function' ? getClientId() : '';
+  const tgUid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || state.user?.telegramId || '';
+  try {
+    const res = await fetch('/api/club/referral', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        refCode: clean,
+        clientId,
+        telegramId: tgUid ? String(tgUid) : '',
+        username: window.Telegram?.WebApp?.initDataUnsafe?.user?.username || state.user?.telegramUsername || '',
+        customerName: state.user?.name || '',
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      try { localStorage.setItem('dayz_drop_claimed_ref_v1', clean); } catch {}
+      const bonusMsg = Number(data.friendBonus) > 0 ? ` Начислено +${formatPrice(data.friendBonus)} бонусов!` : '';
+      showToast(`Приглашение активировано!${bonusMsg}`);
+      fetchClubProfile();
+      return true;
+    }
+    if (!silentIfDuplicate && data.error) showToast(data.error);
+  } catch {
+    if (!silentIfDuplicate) showToast('Не удалось применить код приглашения');
+  }
+  return false;
+}
+
+setTimeout(() => {
+  const incomingRef = typeof tgMiniApp?.consumeStartReferralCode === 'function' ? tgMiniApp.consumeStartReferralCode() : '';
+  if (incomingRef) {
+    let already = '';
+    try { already = localStorage.getItem('dayz_drop_claimed_ref_v1') || ''; } catch {}
+    if (already !== incomingRef) submitReferralClaim(incomingRef, true);
+  }
+}, 600);
 
 let catalogLoaded = false;
 // Подгрузка актуального каталога из Supabase REST API с мгновенным кешем (SWR)

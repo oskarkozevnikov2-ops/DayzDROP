@@ -133,9 +133,13 @@ const dayzOrders = (() => {
   const fetchMergedOrders = async (clientId) => {
     const localList = loadLocal();
     let serverList = [];
-    if (clientId) {
+    const tgUid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || (typeof state !== 'undefined' ? state.user?.telegramId : '') || '';
+    if (clientId || tgUid) {
       try {
-        const res = await fetch(`/api/orders?clientId=${encodeURIComponent(clientId)}`);
+        const qs = new URLSearchParams();
+        if (clientId) qs.set('clientId', clientId);
+        if (tgUid) qs.set('telegramId', String(tgUid));
+        const res = await fetch(`/api/orders?${qs.toString()}`);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.orders)) serverList = data.orders;

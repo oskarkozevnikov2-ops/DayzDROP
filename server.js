@@ -32,7 +32,17 @@ const {
   createPromoCode,
   deletePromoCode,
   getAdminClubOverview,
+  saveReferralSettings,
+  applyReferralCode,
 } = require('./lib/club');
+const {
+  saveCartReminderSettings,
+  syncAbandonedCart,
+  sendCartReminderManual,
+  processDueAbandonedCarts,
+  listAbandonedCartsAdmin,
+  getSalesAnalytics,
+} = require('./lib/growth');
 const { verifyAdminAuthHeader } = require('./lib/admin-auth');
 const { notifyFindRequest, notifyChatMessage } = require('./lib/telegram');
 
@@ -157,8 +167,9 @@ app.get('/api/health', async (_req, res) => {
 app.get('/api/orders', async (req, res) => {
   try {
     const clientId = String(req.query.clientId || '').trim();
-    if (clientId) {
-      const orders = await listCustomerOrders(clientId);
+    const telegramId = String(req.query.telegramId || '').trim();
+    if (clientId || telegramId) {
+      const orders = await listCustomerOrders(clientId, telegramId);
       return res.json({ ok: true, orders });
     }
     const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
@@ -338,7 +349,9 @@ app.get('/api/club/profile', async (req, res) => {
   try {
     const clientId = String(req.query.clientId || '').trim();
     const telegramId = String(req.query.telegramId || '').trim();
-    const profile = await getClubProfile(clientId, telegramId);
+    const username = String(req.query.telegramUsername || '').trim();
+    const customerName = String(req.query.customerName || '').trim();
+    const profile = await getClubProfile(clientId, telegramId, { username, customerName });
     res.json({ ok: true, ...profile });
   } catch (err) {
     res.status(500).json({ error: 'Ошибка загрузки DAYZDROP CLUB: ' + err.message });
@@ -397,6 +410,84 @@ app.delete('/api/admin/club/promos', async (req, res) => {
     res.json(out);
   } catch (err) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+// Реферальная программа DAYZDROP CLUB
+app.post('/api/club/referral', async (req, res) => {
+  try {
+    const out = await applyReferralCode(req.body || {});
+    if (!out.ok) return res.status(400).json(out);
+    res.json(out);
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+app.put('/api/admin/club/referral-settings', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    const settings = await saveReferralSettings(req.body || {});
+    res.json({ ok: true, settings });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Брошенные корзины: синхронизация с витрины и управление напоминаниями в Telegram
+app.post('/api/cart/sync', async (req, res) => {
+  try {
+    const out = await syncAbandonedCart(req.body || {});
+    res.json(out);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/admin/abandoned-carts', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    const data = await listAbandonedCartsAdmin();
+    res.json({ ok: true, ...data });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/admin/abandoned-carts/settings', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    const settings = await saveCartReminderSettings(req.body || {});
+    res.json({ ok: true, settings });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/abandoned-carts/remind', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    const out = await sendCartReminderManual(req.body?.clientId);
+    res.json(out);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Аналитика продаж для админ-панели
+app.get('/api/admin/analytics', async (req, res) => {
+  try {
+    const adminUser = await verifyAdminAuthHeader(req.headers.authorization);
+    if (!adminUser) return res.status(401).json({ error: 'Требуется авторизация администратора' });
+    const days = req.query.days === 'all' ? 'all' : (Number(req.query.days) || 30);
+    const data = await getSalesAnalytics({ days });
+    res.json({ ok: true, ...data });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
@@ -482,6 +573,10 @@ ensureSchema()
       const target = process.env.TURSO_DATABASE_URL ? 'Turso' : 'local.db (локальный SQLite)';
       console.log(`Dayz Drop запущен: http://localhost:${PORT} [Заказы/Оплата: ${target}, Товары: Supabase]`);
       startEmbeddedTelegramBot();
+      // Автоматическая проверка брошенных корзин каждые 15 минут
+      setInterval(() => {
+        processDueAbandonedCarts().catch(() => {});
+      }, 15 * 60 * 1000);
     });
   })
   .catch((err) => {

@@ -5,6 +5,7 @@ const tgMiniApp = (() => {
   let mainBtnHandler = null;
   let themeApplyCallback = null;
   let deepLinkConsumed = false;
+  let refLinkConsumed = false;
 
   const isVisible = (id) => {
     const el = document.getElementById(id);
@@ -193,7 +194,64 @@ const tgMiniApp = (() => {
     return '';
   };
 
-  // Поделиться ссылкой на конкретный товар (в Telegram, через Web Share API или буфер обмена)
+  // Чтение реферального параметра запуска (?startapp=ref_CODE или ?ref=CODE)
+  const consumeStartReferralCode = () => {
+    if (refLinkConsumed) return '';
+    let rawParam = String(tg?.initDataUnsafe?.start_param || '').trim();
+    const sp = new URLSearchParams(window.location.search);
+    if (!rawParam) {
+      rawParam = (sp.get('startapp') || sp.get('tgWebAppStartParam') || '').trim();
+    }
+    if (rawParam && /^ref_/i.test(rawParam)) {
+      refLinkConsumed = true;
+      return decodeURIComponent(rawParam.replace(/^ref_/i, '')).trim().toUpperCase();
+    }
+    const qRef = (sp.get('ref') || '').trim();
+    if (qRef) {
+      refLinkConsumed = true;
+      return qRef.replace(/^ref_/i, '').toUpperCase();
+    }
+    return '';
+  };
+
+  const buildReferralUrl = (refCode) => {
+    const baseOrigin = window.location.origin + window.location.pathname.replace(/\/index\.html$/i, '/');
+    return `${baseOrigin.replace(/\/$/, '')}/?ref=${encodeURIComponent(refCode)}`;
+  };
+
+  const shareReferral = async (refCode, friendBonus = 0) => {
+    if (!refCode) return;
+    haptic('impact', 'light');
+    const shareUrl = buildReferralUrl(refCode);
+    const bonusPart = friendBonus > 0 && typeof formatPrice === 'function'
+      ? ` — переходи по ссылке и получи +${formatPrice(friendBonus)} приветственных бонусов в DAYZDROP CLUB!`
+      : ' — оригинальные кроссовки и стритвир с проверкой качества!';
+    const shareText = `DAYZ DROP${bonusPart}`;
+
+    if (active && tg?.openTelegramLink) {
+      const tgShare = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+      try {
+        tg.openTelegramLink(tgShare);
+        return;
+      } catch { /* fallback below */ }
+    }
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'DAYZ DROP CLUB', text: shareText, url: shareUrl });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      if (typeof showToast === 'function') showToast('Реферальная ссылка скопирована');
+    } catch {
+      if (typeof showToast === 'function') showToast(shareUrl);
+    }
+  };
   const shareProduct = async (product) => {
     if (!product) return;
     haptic('impact', 'light');
@@ -273,6 +331,9 @@ const tgMiniApp = (() => {
     canRequestContact,
     requestPhoneContact,
     consumeStartProductId,
+    consumeStartReferralCode,
+    buildReferralUrl,
+    shareReferral,
     shareProduct,
     isActive: () => active,
   };
