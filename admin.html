@@ -3513,7 +3513,11 @@
         if (!res.ok) throw new Error(data.error || 'Не удалось обновить бонусы');
         $('club-bonus-amount').value = '';
         $('club-bonus-reason').value = '';
-        showToast(op === 'deduct' ? `Списано ${PRICE_FMT.format(rawAmount)} бонусов` : `Начислено +${PRICE_FMT.format(rawAmount)} бонусов`);
+        const baseMsg = op === 'deduct' ? `Списано ${PRICE_FMT.format(rawAmount)} бонусов` : `Начислено +${PRICE_FMT.format(rawAmount)} бонусов`;
+        const tgNote = data.telegramNotified
+          ? ' • уведомление отправлено в бот'
+          : (data.hasTelegramTarget ? ' • уведомление передано в бот' : ' (Telegram не привязан)');
+        showToast(baseMsg + tgNote);
         fetchAdminClub();
       } catch (err) {
         showToast(err.message || 'Ошибка операции с бонусами');

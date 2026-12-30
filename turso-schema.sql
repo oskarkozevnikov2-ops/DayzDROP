@@ -103,6 +103,7 @@ CREATE TABLE IF NOT EXISTS bonus_transactions (
   kind TEXT NOT NULL DEFAULT 'earn',
   reason TEXT NOT NULL DEFAULT '',
   order_id TEXT NOT NULL DEFAULT '',
+  bot_notified INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 

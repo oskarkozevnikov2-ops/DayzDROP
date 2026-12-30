@@ -7,6 +7,7 @@ import {
   broadcastConversation,
   newProductConversation,
   registerAdminHandlers,
+  startBonusNotificationsWatcher,
   startMiniAppOrdersWatcher,
 } from './handlers/admin.js';
 import { registerCartHandlers } from './handlers/cart.js';
@@ -146,8 +147,9 @@ async function bootstrap() {
   }, 15 * 60 * 1000);
   syncTimer.unref?.();
 
-  // Отслеживание новых заказов из Mini App (резервный поллер, если сервер сайта не отправил уведомление)
+  // Отслеживание новых заказов из Mini App и начислений бонусов DAYZDROP CLUB
   const ordersWatcherTimer = startMiniAppOrdersWatcher(bot, 12_000);
+  const bonusWatcherTimer = startBonusNotificationsWatcher(bot, 10_000);
 
   // Лёгкий HTTP health-check сервер для запуска на Render как бесплатный Web Service
   const port = Number(process.env.PORT || 0);
@@ -172,6 +174,7 @@ async function bootstrap() {
     console.log(`\nПолучен сигнал ${signal}. Останавливаем бота...`);
     clearInterval(syncTimer);
     clearInterval(ordersWatcherTimer);
+    clearInterval(bonusWatcherTimer);
     if (healthServer) healthServer.close();
     bot.stop();
   };

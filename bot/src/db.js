@@ -173,6 +173,7 @@ export async function initDatabase() {
     'ALTER TABLE orders ADD COLUMN stock_restored INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE orders ADD COLUMN admin_message_id INTEGER',
     'ALTER TABLE orders ADD COLUMN admin_chat_id TEXT',
+    'ALTER TABLE bonus_transactions ADD COLUMN bot_notified INTEGER NOT NULL DEFAULT 0',
   ];
   for (const sql of alterStatements) {
     try {
@@ -875,6 +876,45 @@ export async function getUnnotifiedRecentOrders(sinceIso, limit = 15) {
     args: [String(sinceIso), Number(limit)],
   });
   return res.rows.map(mapOrderRow);
+}
+
+export async function getUnnotifiedBonusTransactions(sinceIso, limit = 20) {
+  try {
+    const res = await db.execute({
+      sql: `SELECT bt.*,
+                   COALESCE(cw.balance, 0) AS wallet_balance,
+                   COALESCE(NULLIF(bt.telegram_id, ''), NULLIF(cw.telegram_id, ''), s.telegram_id, '') AS resolved_tg
+            FROM bonus_transactions bt
+            LEFT JOIN club_wallets cw ON cw.client_id = bt.client_id
+            LEFT JOIN subscribers s ON s.client_id = bt.client_id
+            WHERE COALESCE(bt.bot_notified, 0) = 0
+              AND COALESCE(bt.order_id, '') = ''
+              AND bt.created_at >= ?
+            ORDER BY bt.created_at ASC
+            LIMIT ?`,
+      args: [String(sinceIso), Number(limit)],
+    });
+    return (res.rows || []).map((r) => ({
+      id: String(r.id || ''),
+      clientId: String(r.client_id || ''),
+      telegramId: String(r.resolved_tg || '').replace(/\D/g, '').trim(),
+      amount: Number(r.amount) || 0,
+      kind: String(r.kind || ''),
+      reason: String(r.reason || ''),
+      walletBalance: Math.max(0, Number(r.wallet_balance) || 0),
+      createdAt: String(r.created_at || ''),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function markBonusTransactionNotified(txId) {
+  const res = await db.execute({
+    sql: `UPDATE bonus_transactions SET bot_notified = 1 WHERE id = ? AND COALESCE(bot_notified, 0) = 0`,
+    args: [String(txId || '')],
+  });
+  return Number(res.rowsAffected || 0) > 0;
 }
 
 export async function updateOrderStatus(orderId, newStatus) {

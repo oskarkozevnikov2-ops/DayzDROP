@@ -5,7 +5,9 @@ import {
   getActiveSubscriberIds,
   getAdminStats,
   getRecentOrders,
+  getUnnotifiedBonusTransactions,
   getUnnotifiedRecentOrders,
+  markBonusTransactionNotified,
   saveOrderAdminMessage,
   syncProductsFromSupabase,
   updateOrderPaymentStatus,
@@ -125,6 +127,60 @@ export function startMiniAppOrdersWatcher(bot, intervalMs = 12_000) {
   timer.unref?.();
   // Первая проверка через 3 секунды после запуска
   setTimeout(poll, 3000).unref?.();
+  return timer;
+}
+
+const notifyingBonusIds = new Set();
+
+export function startBonusNotificationsWatcher(bot, intervalMs = 10_000) {
+  const watchSinceIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+
+  const poll = async () => {
+    try {
+      const pending = await getUnnotifiedBonusTransactions(watchSinceIso, 20);
+      for (const tx of pending) {
+        if (!tx.id || !tx.telegramId || notifyingBonusIds.has(tx.id)) continue;
+        notifyingBonusIds.add(tx.id);
+        try {
+          const claimed = await markBonusTransactionNotified(tx.id);
+          if (!claimed) continue;
+          const isPositive = tx.amount >= 0;
+          const msg = isPositive
+            ? [
+                `🎁 <b>DAYZDROP CLUB: начислены бонусы!</b>`,
+                `Вам начислено <b>+${escapeHtml(formatPrice(tx.amount))}</b>`,
+                tx.reason ? `📝 ${escapeHtml(tx.reason)}` : '',
+                `💎 Текущий баланс: <b>${escapeHtml(formatPrice(tx.walletBalance))}</b>`,
+                `\nИспользуйте бонусы при оформлении следующего заказа в приложении!`,
+              ].filter(Boolean).join('\n')
+            : [
+                `💎 <b>DAYZDROP CLUB: списание бонусов</b>`,
+                `Списано: <b>−${escapeHtml(formatPrice(Math.abs(tx.amount)))}</b>`,
+                tx.reason ? `📝 ${escapeHtml(tx.reason)}` : '',
+                `Остаток на балансе: <b>${escapeHtml(formatPrice(tx.walletBalance))}</b>`,
+              ].filter(Boolean).join('\n');
+          const webUrl = String(config.webAppUrl || '').trim().replace(/\/$/, '');
+          const replyMarkup = webUrl && /^https:\/\//i.test(webUrl) && !/localhost|127\.0\.0\.1|your-dayz-drop-site/i.test(webUrl)
+            ? new InlineKeyboard().webApp('💎 Открыть DAYZDROP CLUB', webUrl)
+            : undefined;
+          await bot.api.sendMessage(tx.telegramId, msg, {
+            parse_mode: 'HTML',
+            reply_markup: replyMarkup,
+          });
+        } catch (err) {
+          console.warn(`[Bonus Watcher] Не удалось отправить уведомление (${tx.id}):`, err?.message || err);
+        } finally {
+          notifyingBonusIds.delete(tx.id);
+        }
+      }
+    } catch (err) {
+      console.warn('[Bonus Watcher] Ошибка проверки бонусов:', err?.message || err);
+    }
+  };
+
+  const timer = setInterval(poll, intervalMs);
+  timer.unref?.();
+  setTimeout(poll, 4000).unref?.();
   return timer;
 }
 
