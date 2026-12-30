@@ -21,13 +21,13 @@ export const STATUS_EMOJI = {
 
 export const CATEGORY_EMOJI = {
   Кроссовки: '👟',
-  Одежда: '👕',
-  Аксессуары: '🧢',
+  Одежда: '🖤',
+  Аксессуары: '🕶',
 };
 
 export function getCategoryLabel(category, count) {
-  const emoji = CATEGORY_EMOJI[category] || '📦';
-  return count !== undefined ? `${emoji} ${category} (${count})` : `${emoji} ${category}`;
+  const emoji = CATEGORY_EMOJI[category] || '✦';
+  return count !== undefined ? `${emoji} ${category} · ${count}` : `${emoji} ${category}`;
 }
 
 export function stepProgress(current, total = 6) {
@@ -93,43 +93,43 @@ export function formatProductCaption(product, index, total, photoIndex = 0) {
   const sizesText =
     availableSizes.length > 0
       ? availableSizes.map((s) => `<code>${escapeHtml(s.size)}</code>`).join('  ')
-      : '<i>Нет в наличии</i>';
+      : '<i>Распродано</i>';
 
-  const catEmoji = CATEGORY_EMOJI[product.category] || '📦';
+  const catEmoji = CATEGORY_EMOJI[product.category] || '✦';
   const { mainText, metaLines } = formatProductMetaLines(product.description);
   const isPreorder = String(product.description || '').toLowerCase().includes('предзаказ');
   const photosCount = Array.isArray(product.images) ? product.images.length : 0;
 
-  let priceLine = `💰 <b>${formatPrice(product.price)}</b>`;
+  let priceLine = `💎 <b>${formatPrice(product.price)}</b>`;
   if (product.old_price && product.old_price > product.price) {
     const pct = Math.round(((product.old_price - product.price) / product.old_price) * 100);
-    priceLine = `💰 <b>${formatPrice(product.price)}</b>  <s>${formatPrice(product.old_price)}</s>  <b>−${pct}%</b>`;
+    priceLine = `💎 <b>${formatPrice(product.price)}</b>  <s>${formatPrice(product.old_price)}</s>  <code>−${pct}%</code>`;
   }
   if (isPreorder) {
-    priceLine += '   ·   <i>⏳ Предзаказ</i>';
+    priceLine += '   ·   <i>⏳ Под заказ</i>';
   }
 
   const lines = [
-    `<b>${escapeHtml(product.name)}</b>`,
-    `${catEmoji} ${escapeHtml(product.category)}  ·  <code>${index + 1} / ${total}</code>${
-      photosCount > 1 ? `  ·  📷 ${photoIndex + 1}/${photosCount}` : ''
+    `<b>✦ ${escapeHtml(product.name)}</b>`,
+    `<i>${catEmoji} ${escapeHtml(product.category)}</i>  ·  <code>${index + 1}/${total}</code>${
+      photosCount > 1 ? `  ·  📷 <code>${photoIndex + 1}/${photosCount}</code>` : ''
     }`,
-    '━━━━━━━━━━━━━━━━',
+    '',
     priceLine,
   ];
 
   if (mainText) {
-    lines.push('', mainText);
+    lines.push('', `<blockquote>${mainText}</blockquote>`);
   }
 
   if (metaLines.length > 0) {
     lines.push('', ...metaLines);
   }
 
-  lines.push('', `📏 <b>В наличии:</b>  ${sizesText}`);
+  lines.push('', `📏 <b>Размеры:</b>  ${sizesText}`);
 
   if (availableSizes.length > 0) {
-    lines.push('', '👇 <i>Нажмите на нужный размер, чтобы добавить в корзину</i>');
+    lines.push('<i>Нажмите на размер ниже, чтобы добавить в корзину 👇</i>');
   }
 
   // Telegram ограничивает caption для фото 1024 символами
@@ -140,30 +140,25 @@ export function formatProductCaption(product, index, total, photoIndex = 0) {
 export function formatCartText(cart) {
   if (!cart.items.length) {
     return [
-      '<b>🛒 Ваша корзина пуста</b>',
-      '━━━━━━━━━━━━━━━━',
+      '<b>🛍 Ваша корзина пуста</b>',
       '',
-      'Добавьте понравившиеся вещи из каталога, и они появятся здесь.',
+      '<blockquote>Выберите кроссовки, одежду или аксессуары в каталоге — все выбранные позиции появятся здесь.</blockquote>',
     ].join('\n');
   }
 
-  const lines = ['<b>🛒 Ваша корзина</b>', '━━━━━━━━━━━━━━━━', ''];
+  const lines = ['<b>🛍 ВАША КОРЗИНА · DAYZ DROP</b>', ''];
   cart.items.forEach((item, idx) => {
     lines.push(
       `<b>${idx + 1}. ${escapeHtml(item.name)}</b>\n` +
-        `   Размер: <code>${escapeHtml(item.size)}</code>  ·  ${item.quantity} × ${formatPrice(item.price)}\n` +
-        `   Сумма: <b>${formatPrice(item.lineTotal)}</b>`
+        `   Размер: <code>${escapeHtml(item.size)}</code>  ·  ${item.quantity} × ${formatPrice(item.price)} = <b>${formatPrice(item.lineTotal)}</b>`
     );
     if (idx < cart.items.length - 1) lines.push('');
   });
 
   lines.push(
     '',
-    '━━━━━━━━━━━━━━━━',
-    `🛍 Товаров: <b>${cart.totalCount} шт.</b>`,
-    `💳 Итого к оплате: <b>${formatPrice(cart.totalAmount)}</b>`,
-    '',
-    '<i>💡 Есть промокод? Его можно ввести при оформлении заказа.</i>'
+    `<blockquote>📦 Позиций: <b>${cart.totalCount} шт.</b>\n💎 Итого к оплате: <b>${formatPrice(cart.totalAmount)}</b></blockquote>`,
+    '<i>💡 Промокод на скидку можно ввести на шаге оформления заказа.</i>'
   );
   return lines.join('\n');
 }

@@ -5,7 +5,7 @@ import {
   ALL_MENU_TEXTS,
   categoriesKeyboard,
   mainMenuKeyboard,
-  MENU_BUTTONS,
+  MENU_MATCHERS,
   productCarouselKeyboard,
 } from '../keyboards.js';
 import { escapeHtml, formatProductCaption } from '../utils.js';
@@ -22,11 +22,15 @@ export async function showCategoriesMenu(ctx, { edit = false } = {}) {
     counts[p.category] = (counts[p.category] || 0) + 1;
   }
 
+  const totalCount = allProducts.length;
   const text = [
-    '<b>👟 Каталог Dayz Drop</b>',
-    '━━━━━━━━━━━━━━━━',
+    '<b>✦ DAYZ DROP · КАТАЛОГ</b>',
     '',
-    'Выберите категорию — откроется удобная карусель с фото, описанием и размерами:',
+    `<blockquote>Актуальная селекция кроссовок, одежды и аксессуаров.${
+      totalCount > 0 ? ` Сейчас в наличии — <b>${totalCount} поз.</b>` : ''
+    }</blockquote>`,
+    '',
+    'Выберите категорию ниже или откройте полную интерактивную витрину <b>Mini App</b> 👇',
   ].join('\n');
   const replyMarkup = categoriesKeyboard(categories, counts, config.webAppUrl);
 
@@ -129,11 +133,10 @@ export async function searchConversation(conversation, ctx) {
   const cancelKb = new Keyboard().text('❌ Отмена').resized();
   await ctx.reply(
     [
-      '<b>🔍 Поиск по каталогу Dayz Drop</b>',
-      '━━━━━━━━━━━━━━━━',
+      '<b>🔎 ПОИСК ПО КАТАЛОГУ</b>',
       '',
-      'Введите название, бренд или цвет:',
-      '<i>Например: Nike, Corteiz, худи, куртка, чёрный</i>',
+      '<blockquote>Введите бренд, модель, категорию или цвет — я сразу покажу подходящие карточки.</blockquote>',
+      '<i>Например: Nike, Corteiz, UGG, худи, куртка, чёрный</i>',
     ].join('\n'),
     { parse_mode: 'HTML', reply_markup: cancelKb }
   );
@@ -149,7 +152,7 @@ export async function searchConversation(conversation, ctx) {
   if (results.length === 0) {
     await ctx.reply(
       `По запросу «<b>${escapeHtml(query)}</b>» ничего не найдено.\n\n` +
-        'Попробуйте другое слово или отправьте фото нужной вещи через «💬 Поддержка / Поиск по фото» — мы найдём её для вас!',
+        'Попробуйте другое слово или нажмите <b>«📸 Поиск по фото»</b> — найдём и привезём нужную вещь под заказ!',
       { parse_mode: 'HTML', reply_markup: mainMenuKeyboard() }
     );
     return;
@@ -174,7 +177,7 @@ export async function searchConversation(conversation, ctx) {
 }
 
 export function registerCatalogHandlers(bot) {
-  bot.hears(MENU_BUTTONS.CATALOG, async (ctx) => {
+  bot.hears(MENU_MATCHERS.CATALOG, async (ctx) => {
     await showCategoriesMenu(ctx);
   });
 
@@ -182,7 +185,7 @@ export function registerCatalogHandlers(bot) {
     await showCategoriesMenu(ctx);
   });
 
-  bot.hears(MENU_BUTTONS.SEARCH, async (ctx) => {
+  bot.hears(MENU_MATCHERS.SEARCH, async (ctx) => {
     await ctx.conversation.enter('search');
   });
 

@@ -513,7 +513,7 @@ export function registerAdminHandlers(bot) {
       const msg =
         payStatus === 'paid'
           ? `✅ <b>Оплата по заказу ${escapeHtml(order.order_number)} подтверждена!</b>\n\n💰 Сумма: <b>${formatPrice(order.total_amount)}</b>\n📦 Мы уже начали подготовку вашего заказа.`
-          : `❌ <b>Оплата по заказу ${escapeHtml(order.order_number)} отклонена.</b>\n\nПожалуйста, свяжитесь с поддержкой через кнопку «💬 Поддержка / Поиск по фото».`;
+          : `❌ <b>Оплата по заказу ${escapeHtml(order.order_number)} отклонена.</b>\n\nПожалуйста, свяжитесь с менеджером через кнопку <b>«📸 Поиск по фото»</b>.`;
 
       try {
         await ctx.api.sendMessage(order.telegram_user_id, msg, { parse_mode: 'HTML' });

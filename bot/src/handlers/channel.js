@@ -161,14 +161,14 @@ function enqueueAlbumMessage(api, post) {
       channelMessageId: messageId,
       hasCaptionMsgId: false,
       caption: '',
-      photoFileIds: [],
+      photos: [],
       timer: null,
     };
     albumBuffers.set(key, entry);
   }
 
-  if (fileId && !entry.photoFileIds.includes(fileId)) {
-    entry.photoFileIds.push(fileId);
+  if (fileId && !entry.photos.some((p) => p.fileId === fileId)) {
+    entry.photos.push({ messageId, fileId });
   }
 
   // Запоминаем message_id именно того сообщения, к которому прикреплена подпись
@@ -184,10 +184,16 @@ function enqueueAlbumMessage(api, post) {
   if (entry.timer) clearTimeout(entry.timer);
   entry.timer = setTimeout(() => {
     albumBuffers.delete(key);
+    // Сортируем фото строго по message_id, чтобы порядок в Mini App совпадал с порядком в альбоме
+    const sortedFileIds = entry.photos
+      .slice()
+      .sort((a, b) => a.messageId - b.messageId)
+      .map((p) => p.fileId);
+
     processAggregatedChannelPost(api, {
       channelMessageId: entry.channelMessageId,
       caption: entry.caption,
-      photoFileIds: entry.photoFileIds,
+      photoFileIds: sortedFileIds,
     }).catch((err) => {
       console.error(`[Channel] Ошибка обработки альбома ${key}:`, err);
     });
@@ -246,6 +252,7 @@ async function handleEditedChannelPost(api, post) {
       parsed.isProduct && parsed.sizeStrings?.length
         ? `📏 <b>Размеры:</b> ${parsed.sizeStrings.map((s) => `<code>${escapeHtml(s)}</code>`).join(', ')}`
         : '',
+      parsed.isProduct && parsed.colorway ? `🎨 <b>Цвета:</b> ${escapeHtml(parsed.colorway)}` : '',
       buildMiniAppSyncLine(res.supabaseSynced, res.supabaseReason),
     ].filter(Boolean);
 

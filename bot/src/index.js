@@ -18,7 +18,7 @@ import { registerChannelHandlers } from './handlers/channel.js';
 import { checkoutConversation, registerCheckoutHandlers } from './handlers/checkout.js';
 import { registerOrdersHandlers } from './handlers/orders.js';
 import { registerSupportHandlers, supportConversation } from './handlers/support.js';
-import { entryChoiceKeyboard, mainMenuKeyboard, MENU_BUTTONS } from './keyboards.js';
+import { entryChoiceKeyboard, mainMenuKeyboard, MENU_MATCHERS } from './keyboards.js';
 import { escapeHtml } from './utils.js';
 
 async function bootstrap() {
@@ -39,21 +39,43 @@ async function bootstrap() {
   bot.use(createConversation(supportConversation, 'support'));
   bot.use(createConversation(broadcastConversation, 'broadcast'));
 
-  // Старт и выбор формата (Mini App или бот)
+  const infoMessageHtml = [
+    '<b>✨ ДОСТАВКА И ОПЛАТА · DAYZ DROP</b>',
+    '',
+    '<blockquote>Оригинальный стритвир, лимитированные кроссовки и аксессуары с быстрой доставкой до двери.</blockquote>',
+    '',
+    '🚚 <b>Доставка</b>',
+    '• <b>Ташкент</b> — курьером в день заказа или на следующий день',
+    '• <b>По Узбекистану</b> — экспресс-почтой / BTS (1–3 дня)',
+    '',
+    '💳 <b>Оплата</b>',
+    '• Переводом на карту (<b>Uzcard · Humo · Click · Payme</b>) со скриншотом чека',
+    '• Наличными курьеру при получении',
+    '',
+    '🏷 <b>Привилегии и сервис</b>',
+    '• Промокоды применяются прямо при оформлении заказа',
+    '• Статус каждого заказа отслеживается в разделе <b>«🧾 Мои заказы»</b>',
+    '• Не нашли нужную пару? Нажмите <b>«📸 Поиск по фото»</b> — привезём под вас',
+  ].join('\n');
+
+  // Старт: сразу обновляем нижнюю клавиатуру на новый дизайн и показываем карточку выбора
   bot.command('start', async (ctx) => {
     registerSubscriber(ctx.from).catch(() => {});
 
     const firstName = ctx.from?.first_name ? `, ${escapeHtml(ctx.from.first_name)}` : '';
+    await ctx.reply(`<b>✦ DAYZ DROP</b>  ·  Добро пожаловать${firstName}!`, {
+      parse_mode: 'HTML',
+      reply_markup: mainMenuKeyboard(config.webAppUrl),
+    });
+
     await ctx.reply(
       [
-        `<b>DAYZ DROP${firstName ? ` · Привет${firstName}!` : ''}</b>`,
-        '━━━━━━━━━━━━━━━━',
+        '<b>STREETWEAR &amp; SNEAKERS BOUTIQUE</b>',
         '',
-        'Кроссовки, одежда и аксессуары с доставкой по Ташкенту и Узбекистану.',
+        '<blockquote>Лимитированные дропы, одежда и аксессуары с доставкой по Ташкенту и всему Узбекистану.</blockquote>',
         '',
-        '<b>Как удобнее сделать заказ?</b>',
-        '• <b>📱 Mini App</b> — полный каталог в удобном веб-формате прямо внутри Telegram',
-        '• <b>🤖 Через бота</b> — быстрый заказ, поиск и поддержка прямо в этом чате',
+        '⚡ <b>Mini App</b> — интерактивная витрина со всеми цветами и фото прямо в Telegram',
+        '🖤 <b>Каталог в боте</b> — быстрый выбор размеров, корзина и заказ в пару кликов',
       ].join('\n'),
       {
         parse_mode: 'HTML',
@@ -65,15 +87,7 @@ async function bootstrap() {
   bot.callbackQuery('entry:bot', async (ctx) => {
     await ctx.answerCallbackQuery();
     registerSubscriber(ctx.from).catch(() => {});
-    try {
-      await ctx.deleteMessage();
-    } catch {
-      // ignore
-    }
-    await ctx.reply('Отлично! Пользуйтесь меню внизу экрана 👇', {
-      reply_markup: mainMenuKeyboard(),
-    });
-    await showCategoriesMenu(ctx);
+    await showCategoriesMenu(ctx, { edit: true });
   });
 
   bot.callbackQuery('entry:miniapp_unset', async (ctx) => {
@@ -83,29 +97,14 @@ async function bootstrap() {
     });
   });
 
+  bot.callbackQuery('info:open', async (ctx) => {
+    await ctx.answerCallbackQuery();
+    await ctx.reply(infoMessageHtml, { parse_mode: 'HTML', reply_markup: mainMenuKeyboard() });
+  });
+
   // Информация о доставке и оплате
-  bot.hears(MENU_BUTTONS.INFO, async (ctx) => {
-    await ctx.reply(
-      [
-        '<b>ℹ️ Доставка и оплата — Dayz Drop</b>',
-        '━━━━━━━━━━━━━━━━',
-        '',
-        '<b>🚚 Доставка:</b>',
-        '• <b>Ташкент</b> — курьером в день заказа или на следующий день',
-        '• <b>Узбекистан</b> — почтой / BTS (1–3 дня)',
-        '',
-        '<b>💳 Оплата:</b>',
-        '• Переводом на карту (Uzcard / Humo / Click / Payme) с фото чека',
-        '• Наличными при получении',
-        '',
-        '<b>🏷 Промокоды:</b>',
-        'Можно ввести при оформлении заказа для получения скидки.',
-        '',
-        '<b>📦 Отслеживание:</b>',
-        'Статус каждого заказа обновляется в разделе <b>«📦 Мои заказы»</b> и приходит уведомлением сюда.',
-      ].join('\n'),
-      { parse_mode: 'HTML', reply_markup: mainMenuKeyboard() }
-    );
+  bot.hears(MENU_MATCHERS.INFO, async (ctx) => {
+    await ctx.reply(infoMessageHtml, { parse_mode: 'HTML', reply_markup: mainMenuKeyboard() });
   });
 
   // Команда отмены вне диалога

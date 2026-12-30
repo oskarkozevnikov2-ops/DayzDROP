@@ -1,5 +1,5 @@
 import { clearCart, getCart, removeCartItem, updateCartItemQty } from '../db.js';
-import { cartKeyboard, MENU_BUTTONS } from '../keyboards.js';
+import { cartKeyboard, MENU_MATCHERS } from '../keyboards.js';
 import { formatCartText } from '../utils.js';
 
 function isNotModifiedError(err) {
@@ -24,7 +24,7 @@ export async function showCart(ctx, { edit = false } = {}) {
 }
 
 export function registerCartHandlers(bot) {
-  bot.hears(MENU_BUTTONS.CART, async (ctx) => {
+  bot.hears(MENU_MATCHERS.CART, async (ctx) => {
     await showCart(ctx);
   });
 

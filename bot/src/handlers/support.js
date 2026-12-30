@@ -1,6 +1,6 @@
 import { Keyboard } from 'grammy';
 import { getAdminChatIds } from '../config.js';
-import { ALL_MENU_TEXTS, mainMenuKeyboard, MENU_BUTTONS } from '../keyboards.js';
+import { ALL_MENU_TEXTS, mainMenuKeyboard, MENU_MATCHERS } from '../keyboards.js';
 import { escapeHtml } from '../utils.js';
 
 export async function supportConversation(conversation, ctx) {
@@ -8,12 +8,10 @@ export async function supportConversation(conversation, ctx) {
 
   await ctx.reply(
     [
-      '<b>💬 Поддержка / Поиск по фото</b>',
-      '━━━━━━━━━━━━━━━━',
+      '<b>📸 ПОИСК ПО ФОТО · ПОДДЕРЖКА</b>',
       '',
-      'Напишите ваш вопрос или отправьте <b>фото кроссовок / одежды</b>, которые вы ищете (можно с подписью и нужным размером).',
-      '',
-      'Менеджер Dayz Drop получит сообщение и ответит вам лично.',
+      '<blockquote>Отправьте <b>фото любой пары или вещи</b> (можно указать размер) либо напишите ваш вопрос текстом.</blockquote>',
+      'Менеджер Dayz Drop получит запрос и ответит вам лично.',
     ].join('\n'),
     { parse_mode: 'HTML', reply_markup: cancelKb }
   );
@@ -66,7 +64,12 @@ export async function supportConversation(conversation, ctx) {
 }
 
 export function registerSupportHandlers(bot) {
-  bot.hears(MENU_BUTTONS.SUPPORT, async (ctx) => {
+  bot.hears(MENU_MATCHERS.SUPPORT, async (ctx) => {
+    await ctx.conversation.enter('support');
+  });
+
+  bot.callbackQuery('support:start', async (ctx) => {
+    await ctx.answerCallbackQuery();
     await ctx.conversation.enter('support');
   });
 

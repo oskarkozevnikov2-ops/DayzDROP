@@ -1056,12 +1056,16 @@ async function upsertSupabaseChannelProduct(payload) {
     const existing = await checkRes.json();
     if (Array.isArray(existing) && existing.length > 0) {
       const existingId = Number(existing[0].id);
+      const patchBody = { ...body };
+      if (!patchBody.image_url) {
+        delete patchBody.image_url;
+      }
       const patchRes = await fetch(
         `${config.supabaseUrl}/rest/v1/products?id=eq.${existingId}`,
         {
           method: 'PATCH',
           headers,
-          body: JSON.stringify(body),
+          body: JSON.stringify(patchBody),
         }
       );
       if (!patchRes.ok) {
@@ -1211,11 +1215,12 @@ export async function upsertChannelProduct({
       args: [productId],
     });
     for (const s of normalizedSizes) {
+      const stockVal = Number.isFinite(Number(s.stock)) ? Math.max(0, Math.round(Number(s.stock))) : 5;
       await tx.execute({
         sql: `INSERT INTO product_sizes (product_id, size, stock)
               VALUES (?, ?, ?)
               ON CONFLICT(product_id, size) DO UPDATE SET stock = excluded.stock`,
-        args: [productId, String(s.size).trim(), isSold ? 0 : Math.max(0, Math.round(Number(s.stock) || 5))],
+        args: [productId, String(s.size).trim(), isSold ? 0 : stockVal],
       });
     }
 
@@ -1260,7 +1265,7 @@ export async function findProductByChannelMessageId(channelMessageId) {
     const key = config.supabaseServiceRoleKey || config.supabaseAnonKey;
     try {
       const res = await fetch(
-        `${config.supabaseUrl}/rest/v1/products?channel_message_id=eq.${msgId}&select=id,brand,title,category,price,availability_status&limit=1`,
+        `${config.supabaseUrl}/rest/v1/products?channel_message_id=eq.${msgId}&select=id,brand,title,category,price,image_url,availability_status&limit=1`,
         {
           headers: {
             apikey: key,
@@ -1278,6 +1283,7 @@ export async function findProductByChannelMessageId(channelMessageId) {
             brand: String(r.brand || ''),
             category: CATEGORY_MAP[String(r.category || '').toLowerCase()] || 'Одежда',
             price: Number(r.price || 0),
+            images: parseImageUrls(r.image_url),
             is_active: r.availability_status === 'out_of_stock' ? 0 : 1,
             channel_message_id: msgId,
           };
@@ -1404,11 +1410,12 @@ export async function updateChannelProductFromEdit(channelMessageId, parsed) {
         args: [existing.id],
       });
       for (const s of parsed.sizes) {
+        const stockVal = Number.isFinite(Number(s.stock)) ? Math.max(0, Math.round(Number(s.stock))) : 5;
         await tx.execute({
           sql: `INSERT INTO product_sizes (product_id, size, stock)
                 VALUES (?, ?, ?)
                 ON CONFLICT(product_id, size) DO UPDATE SET stock = excluded.stock`,
-          args: [existing.id, String(s.size).trim(), isSold ? 0 : Math.max(0, Math.round(Number(s.stock) || 5))],
+          args: [existing.id, String(s.size).trim(), isSold ? 0 : stockVal],
         });
       }
     }

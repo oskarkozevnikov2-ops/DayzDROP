@@ -292,7 +292,7 @@ export async function checkoutConversation(conversation, ctx) {
       `Оплата: <i>${escapeHtml(order.payment_status_label)}</i>`,
       `Сумма: <b>${formatPrice(order.total_amount)}</b>`,
       '',
-      'Мы скоро свяжемся с вами для подтверждения. Статус заказа можно отслеживать в разделе <b>«📦 Мои заказы»</b>.',
+      'Мы скоро свяжемся с вами для подтверждения. Статус заказа можно отслеживать в разделе <b>«🧾 Мои заказы»</b>.',
     ].join('\n'),
     { parse_mode: 'HTML', reply_markup: mainMenuKeyboard() }
   );

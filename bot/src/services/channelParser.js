@@ -51,10 +51,10 @@ const CATEGORY_RULES = [
   },
 ];
 
-// Убираем ведущие эмодзи, маркеры списка и спецсимволы в начале строки
+// Убираем любые ведущие эмодзи (включая 🎨, 🔥, 💎, вариационные селекторы), маркеры списка и спецсимволы
 function stripLeadingDecor(str) {
   return String(str || '')
-    .replace(/^[\s•·▪▫►▶▸★☆🔥⚡💥✨🆕✅📌🏷💰💸📏👟👕🧢📦👉👇\-–—*_#]+/gu, '')
+    .replace(/^[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D\s•·▪▫►▶▸★☆\-–—*_#]+/gu, '')
     .trim();
 }
 
@@ -282,10 +282,9 @@ export function isSoldPost(rawText) {
  */
 export function parseChannelPost(rawText) {
   const text = String(rawText || '').replace(/\r\n/g, '\n').trim();
-  const isSold = isSoldPost(text);
 
   if (!text) {
-    return { isProduct: false, hasPriceLabel: false, isSold, reason: 'empty_text' };
+    return { isProduct: false, hasPriceLabel: false, isSold: false, reason: 'empty_text' };
   }
 
   const lines = text
@@ -294,7 +293,7 @@ export function parseChannelPost(rawText) {
     .filter(Boolean);
 
   if (lines.length === 0) {
-    return { isProduct: false, hasPriceLabel: false, isSold, reason: 'empty_text' };
+    return { isProduct: false, hasPriceLabel: false, isSold: false, reason: 'empty_text' };
   }
 
   // 1-я непустая строка — название товара
@@ -306,6 +305,7 @@ export function parseChannelPost(rawText) {
   let rawCategory = '';
   let rawBrand = '';
   let rawColors = '';
+  let isSold = isSoldPost(rawTitle);
   const descriptionLines = [];
 
   for (let i = 1; i < lines.length; i++) {
@@ -348,15 +348,20 @@ export function parseChannelPost(rawText) {
       continue;
     }
 
-    // Цвет / Цвета (опционально)
+    // Цвет / Цвета (опционально) — здесь "(продано)" относится только к конкретному цвету, а не ко всему товару
     const colorMatch = cleanLine.match(/^(?:цвет(?:а|ов)?|расцветк(?:а|и)|colors?|colorway)\s*[:\-–—]?\s*(.+)$/iu);
     if (colorMatch) {
       rawColors = colorMatch[1].trim();
       continue;
     }
 
+    // Проверяем маркер ПРОДАНО / #продано в обычных строках поста
+    if (isSoldPost(line)) {
+      isSold = true;
+    }
+
     // Пропускаем чисто служебную строку с "#продано" / "ПРОДАНО" из описания
-    if (/^[#!\s🔴❌]*(?:продано|sold)[#!\s🔴❌]*$/iu.test(line)) {
+    if (/^[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D#!\s]*(?:продано|sold)[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D#!\s]*$/iu.test(line)) {
       continue;
     }
 
@@ -383,6 +388,10 @@ export function parseChannelPost(rawText) {
   const { supabaseCategory, botCategory } = resolveCategory(rawCategory, fullName, sizes);
   const colors = parseColorsLine(rawColors);
   const colorway = colors.map((c) => c.name).join(', ');
+  // Если указаны цвета и абсолютно все они помечены как проданные — скрываем весь товар
+  if (!isSold && colors.length > 0 && colors.every((c) => c.status === 'out_of_stock')) {
+    isSold = true;
+  }
   const description = descriptionLines.join('\n').trim();
 
   return {
