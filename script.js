@@ -643,7 +643,7 @@ const renderCartBadge = () => {
 let spinShutterApi = null;
 
 // Открытие, закрытие и анимация «перелёта» фото кроссовка в модальное окно товара
-let productModalCloseTimer = null, productModalAnimSeq = 0, activeFlyGhost = null;
+let productModalCloseTimer = null, productModalAnimSeq = 0, activeFlyGhost = null, lastProductSourceEl = null;
 function clearFlyGhost() {
   if (activeFlyGhost) { activeFlyGhost.remove(); activeFlyGhost = null; }
 }
@@ -653,6 +653,7 @@ function openProductModal(id, sourceEl = null) {
   if (!p) return;
   clearTimeout(productModalCloseTimer);
   clearFlyGhost();
+  lastProductSourceEl = sourceEl || null;
   const seq = ++productModalAnimSeq;
   const modal = $('product-modal'), panel = modal.querySelector('.modal-panel');
   const reducedMotion = REDUCED_MOTION_MQ.matches;
@@ -668,7 +669,7 @@ function openProductModal(id, sourceEl = null) {
   state.selectedImageIdx = initIdx >= 0 ? initIdx : 0;
   renderProductModal(true);
 
-  modal.classList.remove('hidden', 'is-open');
+  modal.classList.remove('hidden', 'is-open', 'is-closing');
   syncBodyScrollLock(true);
   if (panel) panel.scrollTop = 0;
 
@@ -734,25 +735,78 @@ function openProductModal(id, sourceEl = null) {
         clearFlyGhost();
       };
       ghost.addEventListener('transitionend', (e) => { if (e.propertyName === 'transform') finishFly(); }, { once: true });
-      setTimeout(finishFly, 520);
+      setTimeout(finishFly, 860);
     }
   });
 }
 
 function closeProductModal() {
   const modal = $('product-modal');
-  if (modal.classList.contains('hidden') && !modal.classList.contains('is-open')) return;
+  if (modal.classList.contains('hidden') || modal.classList.contains('is-closing')) return;
   clearTimeout(productModalCloseTimer);
   clearFlyGhost();
   const seq = ++productModalAnimSeq;
-  const dstImg = modal.querySelector('#product-modal-body img');
-  if (dstImg) dstImg.style.opacity = '';
+  const reducedMotion = REDUCED_MOTION_MQ.matches;
+  const activeSlides = modal.querySelectorAll('#modal-gallery-track img');
+  const modalImg = activeSlides[state.selectedImageIdx] || modal.querySelector('#product-modal-body img');
+
+  let flyBackGhost = null;
+  if (!reducedMotion && modalImg && lastProductSourceEl && document.body.contains(lastProductSourceEl)) {
+    const fromRect = modalImg.getBoundingClientRect();
+    const toRect = lastProductSourceEl.getBoundingClientRect();
+    const inView = toRect.width > 12 && toRect.height > 12 && toRect.bottom > 0 && toRect.top < window.innerHeight;
+    if (inView && fromRect.width > 12 && fromRect.height > 12) {
+      const dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
+      const dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
+      const scale = Math.max(0.25, Math.min(1.6, Math.min(toRect.width / fromRect.width, toRect.height / fromRect.height)));
+      const toRadiusPx = parseFloat(getComputedStyle(lastProductSourceEl).borderRadius) || 16;
+      const fromRadius = getComputedStyle(modalImg).borderRadius || '16px';
+
+      flyBackGhost = document.createElement('img');
+      flyBackGhost.src = modalImg.currentSrc || modalImg.src || '';
+      flyBackGhost.alt = '';
+      flyBackGhost.setAttribute('aria-hidden', 'true');
+      flyBackGhost.className = 'sneaker-fly-ghost is-closing';
+      flyBackGhost.style.objectFit = getComputedStyle(modalImg).objectFit || 'cover';
+      flyBackGhost.style.left = `${fromRect.left}px`;
+      flyBackGhost.style.top = `${fromRect.top}px`;
+      flyBackGhost.style.width = `${fromRect.width}px`;
+      flyBackGhost.style.height = `${fromRect.height}px`;
+      flyBackGhost.style.borderRadius = fromRadius;
+      flyBackGhost.style.transform = 'translate3d(0, 0, 0) scale(1)';
+      flyBackGhost.style.opacity = '1';
+      document.body.appendChild(flyBackGhost);
+      activeFlyGhost = flyBackGhost;
+      modalImg.style.opacity = '0';
+      void flyBackGhost.offsetWidth;
+      flyBackGhost.dataset.dx = String(dx);
+      flyBackGhost.dataset.dy = String(dy);
+      flyBackGhost.dataset.scale = String(scale);
+      flyBackGhost.dataset.toRadius = `${(toRadiusPx / scale).toFixed(2)}px`;
+    }
+  }
+
   state.selectedId = null;
+  modal.classList.add('is-closing');
   modal.classList.remove('is-open');
-  syncBodyScrollLock();
-  const delay = REDUCED_MOTION_MQ.matches ? 0 : 350;
+
+  if (flyBackGhost) {
+    requestAnimationFrame(() => {
+      if (seq !== productModalAnimSeq) return;
+      flyBackGhost.style.borderRadius = flyBackGhost.dataset.toRadius || '16px';
+      flyBackGhost.style.transform = `translate3d(${flyBackGhost.dataset.dx}px, ${flyBackGhost.dataset.dy}px, 0) scale(${flyBackGhost.dataset.scale})`;
+      flyBackGhost.style.opacity = '0.92';
+    });
+  }
+
+  const delay = reducedMotion ? 0 : 720;
   productModalCloseTimer = setTimeout(() => {
-    if (seq === productModalAnimSeq) modal.classList.add('hidden');
+    if (seq !== productModalAnimSeq) return;
+    if (modalImg) modalImg.style.opacity = '';
+    clearFlyGhost();
+    modal.classList.remove('is-closing');
+    modal.classList.add('hidden');
+    syncBodyScrollLock();
   }, delay);
 }
 
