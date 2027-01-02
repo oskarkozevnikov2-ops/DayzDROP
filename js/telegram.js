@@ -225,7 +225,7 @@ const tgMiniApp = (() => {
     const shareUrl = buildReferralUrl(refCode);
     const bonusPart = friendBonus > 0 && typeof formatPrice === 'function'
       ? ` — переходи по ссылке и получи +${formatPrice(friendBonus)} приветственных бонусов в DAYZDROP CLUB!`
-      : ' — оригинальные кроссовки и стритвир с проверкой качества!';
+      : ' — кроссовки, стритвир и аксессуары с контролем качества!';
     const shareText = `DAYZ DROP${bonusPart}`;
 
     if (active && tg?.openTelegramLink) {

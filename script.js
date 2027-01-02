@@ -455,7 +455,7 @@ function showToast(msg) {
 }
 
 // Блокировка прокрутки фона при открытии любого модального окна или офлайн-экрана
-const MODAL_IDS = ['product-modal', 'cart-drawer', 'checkout-modal', 'auth-modal', 'find-modal', 'chat-modal', 'photo-lightbox', 'offline-overlay'];
+const MODAL_IDS = ['product-modal', 'cart-drawer', 'checkout-modal', 'auth-modal', 'find-modal', 'chat-modal', 'legal-modal', 'photo-lightbox', 'offline-overlay'];
 let lockedScrollY = 0, isScrollLocked = false;
 const syncBodyScrollLock = (forceLock = false) => {
   const shouldLock = forceLock || MODAL_IDS.some((id) => {
@@ -662,10 +662,13 @@ function openProductModal(id, sourceEl = null) {
 
   state.selectedId = id;
   state.selectedSize = (state.sizeFilter && p.sizes.includes(state.sizeFilter)) ? state.sizeFilter : defaultSize(p.sizes);
-  state.selectedColor = getDefaultAvailableColor(p);
-  const initMappedUrl = state.selectedColor && p.colorImages && p.colorImages[state.selectedColor];
-  const initIdx = initMappedUrl && Array.isArray(p.images) ? p.images.indexOf(initMappedUrl) : -1;
-  state.selectedImageIdx = initIdx >= 0 ? initIdx : 0;
+  // Открываем карточку строго на том же фото, что на обложке, и подбираем соответствующий ему цвет
+  const coverUrl = (Array.isArray(p.images) && p.images[0]) || p.image || '';
+  const coverColorEntry = coverUrl && p.colorImages
+    ? Object.entries(p.colorImages).find(([c, url]) => url === coverUrl && getColorStatus(p, c) !== 'out_of_stock')
+    : null;
+  state.selectedColor = coverColorEntry ? coverColorEntry[0] : getDefaultAvailableColor(p);
+  state.selectedImageIdx = 0;
   renderProductModal(true);
 
   modal.classList.remove('hidden', 'is-open', 'is-closing');
@@ -673,23 +676,34 @@ function openProductModal(id, sourceEl = null) {
   if (panel) panel.scrollTop = 0;
 
   let ghost = null, dstImg = null;
-  if (canFly && panel) {
+  const openTrack = $('modal-gallery-track');
+  if (panel) {
     panel.style.transition = 'none';
     panel.style.transform = 'none';
-    dstImg = modal.querySelector('#product-modal-body img');
-    const dstRect = dstImg ? dstImg.getBoundingClientRect() : null;
+    if (openTrack && state.selectedImageIdx > 0 && openTrack.clientWidth > 0) {
+      openTrack.style.scrollBehavior = 'auto';
+      openTrack.scrollLeft = state.selectedImageIdx * openTrack.clientWidth;
+      openTrack.style.scrollBehavior = '';
+    }
+    const openSlides = modal.querySelectorAll('#modal-gallery-track img');
+    dstImg = openSlides[state.selectedImageIdx] || modal.querySelector('#product-modal-body img');
+    const dstRect = canFly && dstImg ? dstImg.getBoundingClientRect() : null;
     panel.style.transform = '';
     void modal.offsetWidth;
     panel.style.transition = '';
 
-    if (dstImg && dstRect && dstRect.width > 12 && dstRect.height > 12) {
+    const dstInView = Boolean(
+      dstRect && dstRect.width > 12 && dstRect.height > 12 &&
+      dstRect.right > 0 && dstRect.left < window.innerWidth
+    );
+    if (canFly && dstImg && dstInView) {
       const dx = (srcRect.left + srcRect.width / 2) - (dstRect.left + dstRect.width / 2);
       const dy = (srcRect.top + srcRect.height / 2) - (dstRect.top + dstRect.height / 2);
       const scale = Math.max(0.25, Math.min(1.6, Math.min(srcRect.width / dstRect.width, srcRect.height / dstRect.height)));
       dstImg.style.opacity = '0';
 
       ghost = document.createElement('img');
-      ghost.src = sourceEl.currentSrc || sourceEl.src || p.image;
+      ghost.src = dstImg.currentSrc || dstImg.src || sourceEl.currentSrc || sourceEl.src || p.image;
       ghost.alt = '';
       ghost.setAttribute('aria-hidden', 'true');
       ghost.className = 'sneaker-fly-ghost';
@@ -740,16 +754,23 @@ function closeProductModal() {
   clearFlyGhost();
   const seq = ++productModalAnimSeq;
   const reducedMotion = REDUCED_MOTION_MQ.matches;
+  const track = $('modal-gallery-track');
   const activeSlides = modal.querySelectorAll('#modal-gallery-track img');
-  const modalImg = activeSlides[state.selectedImageIdx] || modal.querySelector('#product-modal-body img');
+  activeSlides.forEach((img) => { img.style.opacity = ''; });
+  let visibleIdx = state.selectedImageIdx;
+  if (track && track.clientWidth > 0 && activeSlides.length > 1) {
+    visibleIdx = Math.max(0, Math.min(activeSlides.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
+  }
+  const modalImg = activeSlides[visibleIdx] || modal.querySelector('#product-modal-body img');
   if (modalImg) modalImg.style.opacity = '';
 
   let flyBackGhost = null;
   if (!reducedMotion && modalImg && lastProductSourceEl && document.body.contains(lastProductSourceEl)) {
     const fromRect = modalImg.getBoundingClientRect();
     const toRect = lastProductSourceEl.getBoundingClientRect();
+    const fromInView = fromRect.width > 12 && fromRect.height > 12 && fromRect.right > 0 && fromRect.left < window.innerWidth && fromRect.bottom > 0 && fromRect.top < window.innerHeight;
     const inView = toRect.width > 12 && toRect.height > 12 && toRect.bottom > 0 && toRect.top < window.innerHeight;
-    if (inView && fromRect.width > 12 && fromRect.height > 12) {
+    if (inView && fromInView) {
       const dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
       const dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
       const scale = Math.max(0.25, Math.min(1.6, Math.min(toRect.width / fromRect.width, toRect.height / fromRect.height)));
@@ -1229,7 +1250,7 @@ const closeCheckoutModal = () => setModalOpen('checkout-modal', false);
 // Блок реквизитов для перевода (Uzcard / Humo, Visa) и загрузки чека
 function renderPaymentDetailsHtml() {
   if (state.paymentMethod === 'cash') {
-    return `<p class="mt-2.5 rounded-xl border border-border bg-background px-3 py-2.5 text-xs text-secondary-foreground">Оплата курьеру после примерки — наличными или картой.</p>`;
+    return `<p class="mt-2.5 rounded-xl border border-border bg-background px-3 py-2.5 text-xs text-secondary-foreground">Оплата курьеру при получении — наличными или картой.</p>`;
   }
 
   const isVisa = state.paymentMethod === 'visa';
@@ -1408,10 +1429,16 @@ function renderCheckoutModal() {
       ${renderPaymentDetailsHtml()}
     </div>
 
+    <label class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[11px] leading-snug text-slate-300">
+      <input id="co-legal-consent" type="checkbox" ${state.checkoutLegalAccepted ? 'checked' : ''} required class="mt-0.5 h-4 w-4 shrink-0 rounded border-white/25 bg-black/40 accent-white" />
+      <span>Я согласен(на) с <button type="button" data-legal-tab="offer" class="font-semibold text-white underline decoration-white/30 underline-offset-2 hover:decoration-white">Публичной офертой</button>, <button type="button" data-legal-tab="privacy" class="font-semibold text-white underline decoration-white/30 underline-offset-2 hover:decoration-white">Политикой конфиденциальности</button> и <button type="button" data-legal-tab="delivery" class="font-semibold text-white underline decoration-white/30 underline-offset-2 hover:decoration-white">условиями доставки и возврата</button>.</span>
+    </label>
+
     <button type="submit" ${state.checkoutReceiptUploading ? 'disabled' : ''} class="btn-dynamic btn-shine w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:bg-primary-hover disabled:opacity-60">${isCash ? `Подтвердить заказ • ${formatPrice(total)}` : (state.checkoutReceiptUrl ? `Я оплатил • ${formatPrice(total)}` : `Оформить заказ • ${formatPrice(total)}`)}</button>
   </form>`;
 
   ['name', 'phone', 'address'].forEach((f) => $('co-' + f)?.addEventListener('input', (e) => { state.checkoutForm[f] = e.target.value; }));
+  $('co-legal-consent')?.addEventListener('change', (e) => { state.checkoutLegalAccepted = Boolean(e.target.checked); });
   $('co-tg-contact-btn')?.addEventListener('click', () => {
     tgMiniApp.requestPhoneContact((phone) => {
       state.checkoutForm.phone = phone;
@@ -1502,6 +1529,7 @@ function renderCheckoutModal() {
     const customerAddress = $('co-address').value.trim();
     if (!customerName || !customerAddress) return showToast('Заполните имя и адрес доставки');
     if (customerPhone.replace(/\D/g, '').length < 7) return showToast('Введите корректный номер телефона');
+    if (!$('co-legal-consent')?.checked) return showToast('Подтвердите согласие с офертой и политикой конфиденциальности');
     if (state.checkoutReceiptUploading) return showToast('Дождитесь завершения загрузки чека');
 
     const submitBtn = e.target.querySelector('button[type="submit"]');
@@ -3371,4 +3399,47 @@ document.addEventListener('error', (e) => {
     }
   });
 }, true);
+
+// Модальное окно правовой информации (Оферта, Политика конфиденциальности, Доставка и возврат)
+(() => {
+  const modal = $('legal-modal');
+  if (!modal) return;
+  const tabs = ['offer', 'privacy', 'delivery'];
+  const switchLegalTab = (tab) => {
+    const active = tabs.includes(tab) ? tab : 'offer';
+    tabs.forEach((t) => {
+      const panel = $(`legal-panel-${t}`);
+      if (panel) panel.classList.toggle('hidden', t !== active);
+      const btn = modal.querySelector(`[data-legal-switch="${t}"]`);
+      if (btn) {
+        const isCur = t === active;
+        btn.setAttribute('aria-selected', String(isCur));
+        btn.classList.toggle('bg-[#2f2f35]', isCur);
+        btn.classList.toggle('text-white', isCur);
+        btn.classList.toggle('text-slate-400', !isCur);
+      }
+    });
+  };
+  const openLegalModal = (tab = 'offer') => {
+    switchLegalTab(tab);
+    setModalOpen('legal-modal', true);
+  };
+  const closeLegalModal = () => setModalOpen('legal-modal', false);
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-legal-tab]');
+    if (!trigger) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openLegalModal(trigger.dataset.legalTab || 'offer');
+  });
+  modal.querySelectorAll('[data-legal-switch]').forEach((btn) => {
+    btn.addEventListener('click', () => switchLegalTab(btn.dataset.legalSwitch));
+  });
+  $('close-legal-btn')?.addEventListener('click', closeLegalModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeLegalModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeLegalModal();
+  });
+})();
 
