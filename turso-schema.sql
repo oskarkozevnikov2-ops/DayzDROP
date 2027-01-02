@@ -127,6 +127,7 @@ CREATE TABLE IF NOT EXISTS promo_usages (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL,
   client_id TEXT NOT NULL,
+  telegram_id TEXT NOT NULL DEFAULT '',
   order_id TEXT NOT NULL DEFAULT '',
   discount_amount REAL NOT NULL DEFAULT 0,
   used_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))

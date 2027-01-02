@@ -642,7 +642,7 @@ const renderCartBadge = () => {
 
 let spinShutterApi = null;
 
-// Открытие, закрытие и анимация «перелёта» фото кроссовка в модальное окно товара
+// Открытие, закрытие и плавная анимация «перелёта» фото в карточку товара и обратно
 let productModalCloseTimer = null, productModalAnimSeq = 0, activeFlyGhost = null, lastProductSourceEl = null;
 function clearFlyGhost() {
   if (activeFlyGhost) { activeFlyGhost.remove(); activeFlyGhost = null; }
@@ -661,7 +661,6 @@ function openProductModal(id, sourceEl = null) {
   const canFly = Boolean(srcRect && srcRect.width > 12 && srcRect.height > 12);
 
   state.selectedId = id;
-  if (typeof trackRecentlyViewed === 'function') trackRecentlyViewed(id);
   state.selectedSize = (state.sizeFilter && p.sizes.includes(state.sizeFilter)) ? state.sizeFilter : defaultSize(p.sizes);
   state.selectedColor = getDefaultAvailableColor(p);
   const initMappedUrl = state.selectedColor && p.colorImages && p.colorImages[state.selectedColor];
@@ -689,12 +688,6 @@ function openProductModal(id, sourceEl = null) {
       const scale = Math.max(0.25, Math.min(1.6, Math.min(srcRect.width / dstRect.width, srcRect.height / dstRect.height)));
       dstImg.style.opacity = '0';
 
-      const srcRadiusPx = parseFloat(getComputedStyle(sourceEl).borderRadius) || 16;
-      const panelRadius = getComputedStyle(panel).borderRadius || '16px';
-      const rawDstRadius = parseFloat(getComputedStyle(dstImg).borderRadius) || 0;
-      const dstRadius = rawDstRadius > 0
-        ? getComputedStyle(dstImg).borderRadius
-        : (window.innerWidth < 768 ? `${panelRadius} ${panelRadius} 0px 0px` : `${panelRadius} 0px 0px ${panelRadius}`);
       ghost = document.createElement('img');
       ghost.src = sourceEl.currentSrc || sourceEl.src || p.image;
       ghost.alt = '';
@@ -705,50 +698,51 @@ function openProductModal(id, sourceEl = null) {
       ghost.style.top = `${dstRect.top}px`;
       ghost.style.width = `${dstRect.width}px`;
       ghost.style.height = `${dstRect.height}px`;
-      ghost.style.borderRadius = `${(srcRadiusPx / scale).toFixed(2)}px`;
       ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
       document.body.appendChild(ghost);
       activeFlyGhost = ghost;
-      void ghost.offsetWidth;
-      ghost.dataset.dstRadius = dstRadius;
     }
-  } else {
-    void modal.offsetWidth;
   }
 
+  // Двойной rAF гарантирует отрисовку стартового кадра до запуска GPU-перехода
   requestAnimationFrame(() => {
-    if (seq !== productModalAnimSeq) return;
-    modal.classList.add('is-open');
-    if (ghost) {
-      ghost.style.borderRadius = ghost.dataset.dstRadius || '12px';
-      ghost.style.transform = 'translate3d(0, 0, 0) scale(1)';
-      let finished = false;
-      const finishFly = () => {
-        if (finished || seq !== productModalAnimSeq) return;
-        finished = true;
-        if (dstImg) {
-          dstImg.style.transition = 'none';
-          dstImg.style.opacity = '';
-          void dstImg.offsetWidth;
-          dstImg.style.transition = '';
-        }
-        clearFlyGhost();
-      };
-      ghost.addEventListener('transitionend', (e) => { if (e.propertyName === 'transform') finishFly(); }, { once: true });
-      setTimeout(finishFly, 860);
-    }
+    requestAnimationFrame(() => {
+      if (seq !== productModalAnimSeq) return;
+      modal.classList.add('is-open');
+      if (ghost) {
+        ghost.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        let finished = false;
+        const finishFly = () => {
+          if (finished || seq !== productModalAnimSeq) return;
+          finished = true;
+          if (dstImg) {
+            dstImg.style.transition = 'none';
+            dstImg.style.opacity = '';
+            void dstImg.offsetWidth;
+            dstImg.style.transition = '';
+          }
+          clearFlyGhost();
+          if (typeof trackRecentlyViewed === 'function') trackRecentlyViewed(id);
+        };
+        ghost.addEventListener('transitionend', (e) => { if (e.propertyName === 'transform') finishFly(); }, { once: true });
+        setTimeout(finishFly, 880);
+      } else if (typeof trackRecentlyViewed === 'function') {
+        trackRecentlyViewed(id);
+      }
+    });
   });
 }
 
 function closeProductModal() {
   const modal = $('product-modal');
-  if (modal.classList.contains('hidden') || modal.classList.contains('is-closing')) return;
+  if (!modal || modal.classList.contains('hidden')) return;
   clearTimeout(productModalCloseTimer);
   clearFlyGhost();
   const seq = ++productModalAnimSeq;
   const reducedMotion = REDUCED_MOTION_MQ.matches;
   const activeSlides = modal.querySelectorAll('#modal-gallery-track img');
   const modalImg = activeSlides[state.selectedImageIdx] || modal.querySelector('#product-modal-body img');
+  if (modalImg) modalImg.style.opacity = '';
 
   let flyBackGhost = null;
   if (!reducedMotion && modalImg && lastProductSourceEl && document.body.contains(lastProductSourceEl)) {
@@ -759,8 +753,6 @@ function closeProductModal() {
       const dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
       const dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
       const scale = Math.max(0.25, Math.min(1.6, Math.min(toRect.width / fromRect.width, toRect.height / fromRect.height)));
-      const toRadiusPx = parseFloat(getComputedStyle(lastProductSourceEl).borderRadius) || 16;
-      const fromRadius = getComputedStyle(modalImg).borderRadius || '16px';
 
       flyBackGhost = document.createElement('img');
       flyBackGhost.src = modalImg.currentSrc || modalImg.src || '';
@@ -772,42 +764,46 @@ function closeProductModal() {
       flyBackGhost.style.top = `${fromRect.top}px`;
       flyBackGhost.style.width = `${fromRect.width}px`;
       flyBackGhost.style.height = `${fromRect.height}px`;
-      flyBackGhost.style.borderRadius = fromRadius;
       flyBackGhost.style.transform = 'translate3d(0, 0, 0) scale(1)';
       flyBackGhost.style.opacity = '1';
       document.body.appendChild(flyBackGhost);
       activeFlyGhost = flyBackGhost;
       modalImg.style.opacity = '0';
-      void flyBackGhost.offsetWidth;
       flyBackGhost.dataset.dx = String(dx);
       flyBackGhost.dataset.dy = String(dy);
       flyBackGhost.dataset.scale = String(scale);
-      flyBackGhost.dataset.toRadius = `${(toRadiusPx / scale).toFixed(2)}px`;
     }
   }
 
   state.selectedId = null;
-  modal.classList.add('is-closing');
-  modal.classList.remove('is-open');
 
-  if (flyBackGhost) {
-    requestAnimationFrame(() => {
-      if (seq !== productModalAnimSeq) return;
-      flyBackGhost.style.borderRadius = flyBackGhost.dataset.toRadius || '16px';
-      flyBackGhost.style.transform = `translate3d(${flyBackGhost.dataset.dx}px, ${flyBackGhost.dataset.dy}px, 0) scale(${flyBackGhost.dataset.scale})`;
-      flyBackGhost.style.opacity = '0.92';
-    });
-  }
-
-  const delay = reducedMotion ? 0 : 720;
-  productModalCloseTimer = setTimeout(() => {
+  const finalizeClose = () => {
     if (seq !== productModalAnimSeq) return;
+    clearTimeout(productModalCloseTimer);
     if (modalImg) modalImg.style.opacity = '';
     clearFlyGhost();
-    modal.classList.remove('is-closing');
+    modal.classList.remove('is-closing', 'is-open');
     modal.classList.add('hidden');
     syncBodyScrollLock();
-  }, delay);
+  };
+
+  if (reducedMotion) {
+    finalizeClose();
+    return;
+  }
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (seq !== productModalAnimSeq) return;
+      modal.classList.add('is-closing');
+      modal.classList.remove('is-open');
+      if (flyBackGhost) {
+        flyBackGhost.style.transform = `translate3d(${flyBackGhost.dataset.dx}px, ${flyBackGhost.dataset.dy}px, 0) scale(${flyBackGhost.dataset.scale})`;
+        flyBackGhost.style.opacity = '0';
+      }
+      productModalCloseTimer = setTimeout(finalizeClose, 620);
+    });
+  });
 }
 
 // Отрисовка содержимого карточки товара (галерея, универсальные размеры, цена, наличие)

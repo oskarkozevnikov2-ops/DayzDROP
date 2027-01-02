@@ -299,6 +299,26 @@ const tgMiniApp = (() => {
       tg.disableVerticalSwipes?.();
     } catch { /* ignore */ }
 
+    // Автоматически передаём подписанный Telegram initData во все запросы к /api/* для серверной HMAC-проверки
+    if (tg.initData && !window.__dayzTgFetchPatched) {
+      window.__dayzTgFetchPatched = true;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = (input, init = {}) => {
+        try {
+          const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+          const isSameOriginApi = urlStr.startsWith('/api/') || urlStr.startsWith(window.location.origin + '/api/');
+          if (isSameOriginApi && tg.initData) {
+            const headers = new Headers(init.headers || (typeof input !== 'string' ? input?.headers : undefined) || {});
+            if (!headers.has('X-Telegram-Init-Data')) {
+              headers.set('X-Telegram-Init-Data', tg.initData);
+            }
+            return origFetch(input, { ...init, headers });
+          }
+        } catch { /* ignore */ }
+        return origFetch(input, init);
+      };
+    }
+
     applyTelegramUser();
 
     try {

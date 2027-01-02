@@ -3,20 +3,29 @@
 // ============================================================================
 
 const CLIENT_ID_KEY = 'dayz_drop_client_id_v1';
+function generateSecureClientId() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+    return window.crypto.randomUUID();
+  }
+  if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return 'dz-' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return 'dz-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);
+}
+
 function getClientId() {
-  const tgUid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
-  if (tgUid) return `tg_${tgUid}`;
   try {
     let id = localStorage.getItem(CLIENT_ID_KEY);
-    if (!id || id.length < 12) {
-      id = (window.crypto && crypto.randomUUID)
-        ? crypto.randomUUID()
-        : ('dz-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
+    if (!id || id.length < 16 || id.startsWith('tg_')) {
+      id = generateSecureClientId();
       localStorage.setItem(CLIENT_ID_KEY, id);
     }
     return id;
   } catch {
-    return 'dz-session-' + Math.random().toString(36).slice(2, 12);
+    if (!window.__dayzSessionClientId) window.__dayzSessionClientId = generateSecureClientId();
+    return window.__dayzSessionClientId;
   }
 }
 

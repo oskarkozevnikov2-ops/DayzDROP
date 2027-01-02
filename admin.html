@@ -1539,7 +1539,16 @@
         clearInterval(adminPollTimer);
         return;
       }
-      const { data: { session } } = await sb.auth.getSession();
+      let { data: { session } } = await sb.auth.getSession();
+      if (session && session.user?.app_metadata?.role !== 'admin') {
+        const refreshed = await sb.auth.refreshSession().catch(() => ({ data: { session: null } }));
+        if (refreshed?.data?.session) session = refreshed.data.session;
+      }
+      if (session && session.user?.app_metadata?.role !== 'admin') {
+        await sb.auth.signOut().catch(() => {});
+        session = null;
+        showToast('Доступ запрещён: у аккаунта нет прав администратора');
+      }
       const loggedIn = Boolean(session);
       $('admin-login-section').classList.toggle('hidden', loggedIn);
       $('admin-tabs-bar').classList.toggle('hidden', !loggedIn);
